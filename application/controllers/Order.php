@@ -490,7 +490,7 @@ class Order extends CI_Controller
 
 
         $this->session->set_flashdata('success', 'Order status updated successfully.');
-        redirect('order/view/' . $order_id);
+        redirect('admin/order/view/' . $order_id);
     }
 
     public function delete_order($order_id)

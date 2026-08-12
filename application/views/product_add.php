@@ -7,12 +7,12 @@
         <h4>Add Product</h4>
         <p>Add a new product to your shop.</p>
     </div>
-    <a href="<?= site_url('product') ?>" class="btn-outline-light-custom">
+    <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom">
         <i class="fas fa-arrow-left"></i> Back
     </a>
 </div>
 
-<form method="POST" action="<?= site_url('product/store') ?>" enctype="multipart/form-data">
+<form method="POST" action="<?= site_url('admin/product/store') ?>" enctype="multipart/form-data">
     <input type="hidden"
         name="<?= $this->security->get_csrf_token_name(); ?>"
         value="<?= $this->security->get_csrf_hash(); ?>">
@@ -152,7 +152,7 @@
                     <button type="submit" class="btn-red w-100 justify-content-center">
                         <i class="fas fa-save"></i> Save Product
                     </button>
-                    <a href="<?= site_url('product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2">
+                    <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2">
                         Cancel
                     </a>
                 </div>

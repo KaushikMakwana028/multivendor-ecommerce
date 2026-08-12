@@ -13,7 +13,7 @@
     </div>
 </div>
 
-<form method="POST" action="<?= site_url('profile') ?>" enctype="multipart/form-data">
+<form method="POST" action="<?= site_url('admin/profile') ?>" enctype="multipart/form-data">
     <input type="hidden"
         name="<?= $this->security->get_csrf_token_name(); ?>"
         value="<?= $this->security->get_csrf_hash(); ?>">
@@ -126,7 +126,7 @@
         <div class="col-12">
             <div class="card-dark">
                 <div class="card-body-dark action-bar-body">
-                    <a href="<?= site_url('dashboard') ?>" class="btn-cancel-custom">
+                    <a href="<?= site_url('admin/dashboard') ?>" class="btn-cancel-custom">
                         <i class="fas fa-times me-1"></i> Cancel
                     </a>
                     <button type="submit" class="btn-red px-4 py-2" style="font-size:14px; font-weight:600;">

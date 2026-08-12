@@ -14,7 +14,7 @@
 
 <div class="page-header">
     <div>
-        <a href="<?= site_url('home_banners') ?>" class="btn-outline-light-custom" style="margin-bottom: 10px;">
+        <a href="<?= site_url('admin/home_banners') ?>" class="btn-outline-light-custom" style="margin-bottom: 10px;">
             <i class="fas fa-arrow-left"></i> Back to Banners
         </a>
         <h4><?= isset($banner) ? 'Edit Banner' : 'Add New Banner' ?></h4>
@@ -22,7 +22,7 @@
     </div>
 </div>
 
-<form action="<?= isset($banner) ? site_url('home_banners/update/' . $banner['id']) : site_url('home_banners/store') ?>" 
+<form action="<?= isset($banner) ? site_url('admin/home_banners/update/' . $banner['id']) : site_url('admin/home_banners/store') ?>" 
       method="post" 
       enctype="multipart/form-data">
 <input type="hidden"
@@ -207,7 +207,7 @@
                     <button type="submit" class="btn-red" style="width:100%;margin-bottom:10px;">
                         <i class="fas fa-save"></i> <?= isset($banner) ? 'Update Banner' : 'Save Banner' ?>
                     </button>
-                    <a href="<?= site_url('home_banners') ?>" class="btn-outline-light-custom" style="width:100%;">
+                    <a href="<?= site_url('admin/home_banners') ?>" class="btn-outline-light-custom" style="width:100%;">
                         <i class="fas fa-times"></i> Cancel
                     </a>
                 </div>

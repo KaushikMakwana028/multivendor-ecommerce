@@ -396,7 +396,7 @@
             showLoading();
 
             $.ajax({
-                url: '<?= site_url("order/get_orders") ?>',
+                url: '<?= site_url("admin/order/get_orders") ?>',
                 type: 'POST',
                 data: {
                     page: currentPage,
@@ -482,7 +482,7 @@
 
     function updateStatus(orderId, status) {
         if (!confirm('Are you sure you want to update this order status to ' + status + '?')) return false;
-        window.location.href = '<?= site_url("order/update_status/") ?>' + orderId + '/' + status;
+        window.location.href = '<?= site_url("admin/order/update_status/") ?>' + orderId + '/' + status;
     }
 
     let currentOrderId = null;
@@ -493,7 +493,7 @@
         const modal = new bootstrap.Modal(document.getElementById('courierModal'));
         modal.show();
 
-        fetch('<?= site_url("order/get_couriers/") ?>' + orderId)
+        fetch('<?= site_url("admin/order/get_couriers/") ?>' + orderId)
             .then(res => res.json())
             .then(res => {
                 let html = '';
@@ -515,7 +515,7 @@
     function selectCourier(courierId, etd) {
         if (!confirm('Assign this courier and generate AWB?')) return;
 
-        fetch('<?= site_url("order/assign_courier/") ?>' + currentOrderId, {
+        fetch('<?= site_url("admin/order/assign_courier/") ?>' + currentOrderId, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded'
@@ -532,13 +532,13 @@
     }
 
     function refreshTracking(orderId) {
-        fetch('<?= site_url("order/refresh_tracking/") ?>' + orderId)
+        fetch('<?= site_url("admin/order/refresh_tracking/") ?>' + orderId)
             .then(res => res.json()).then(() => location.reload());
     }
 
     function schedulePickup(orderId) {
         if (!confirm('Schedule pickup for this shipment?')) return;
-        fetch('<?= site_url("order/schedule_pickup/") ?>' + orderId)
+        fetch('<?= site_url("admin/order/schedule_pickup/") ?>' + orderId)
             .then(res => res.json()).then(res => {
                 alert(res.message);
                 if (res.status) location.reload();
@@ -546,7 +546,7 @@
     }
 
     function downloadLabel(orderId) {
-        fetch('<?= site_url("order/download_label/") ?>' + orderId)
+        fetch('<?= site_url("admin/order/download_label/") ?>' + orderId)
             .then(res => res.json()).then(res => {
                 if (res.status) window.open(res.url, '_blank');
                 else alert('Failed: ' + res.message);
@@ -554,7 +554,7 @@
     }
 
     function downloadInvoice(orderId) {
-        fetch('<?= site_url("order/download_invoice/") ?>' + orderId)
+        fetch('<?= site_url("admin/order/download_invoice/") ?>' + orderId)
             .then(res => res.json()).then(res => {
                 if (res.status) window.open(res.url, '_blank');
                 else alert('Failed: ' + res.message);
@@ -564,7 +564,7 @@
     function markLocalDelivery(orderId) {
         if (!confirm('Mark this order for local delivery? It will NOT be sent to Shiprocket.')) return;
 
-        fetch('<?= site_url("order/mark_local_delivery/") ?>' + orderId)
+        fetch('<?= site_url("admin/order/mark_local_delivery/") ?>' + orderId)
             .then(res => res.json())
             .then(res => {
                 if (res.status) location.reload();
@@ -574,7 +574,7 @@
     function deleteOrder(orderId) {
         if (!confirm('Are you sure you want to permanently delete this order? This cannot be undone.')) return;
 
-        fetch('<?= site_url("order/delete_order/") ?>' + orderId, {
+        fetch('<?= site_url("admin/order/delete_order/") ?>' + orderId, {
                 method: 'POST',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',

@@ -17,7 +17,7 @@
         <h4>Edit Category</h4>
         <p>Update category details.</p>
     </div>
-    <a href="<?= site_url('category') ?>" class="btn-outline-light-custom">
+    <a href="<?= site_url('admin/category') ?>" class="btn-outline-light-custom">
         <i class="fas fa-arrow-left"></i> Back
     </a>
 </div>
@@ -29,7 +29,7 @@
                 <h6><i class="fas fa-pencil-alt me-2" style="color:var(--primary-red);"></i>Edit: <?= htmlspecialchars($category->name ?? '') ?></h6>
             </div>
             <div class="card-body-dark">
-                <form method="POST" action="<?= site_url('category/update/' . $category->id) ?>" enctype="multipart/form-data">
+                <form method="POST" action="<?= site_url('admin/category/update/' . $category->id) ?>" enctype="multipart/form-data">
                     <input type="hidden"
                         name="<?= $this->security->get_csrf_token_name(); ?>"
                         value="<?= $this->security->get_csrf_hash(); ?>">
@@ -65,7 +65,7 @@
                     <button type="submit" class="btn-red">
                         <i class="fas fa-save"></i> Update Category
                     </button>
-                    <a href="<?= site_url('category') ?>" class="btn-outline-light-custom ms-2">Cancel</a>
+                    <a href="<?= site_url('admin/category') ?>" class="btn-outline-light-custom ms-2">Cancel</a>
                 </form>
             </div>
         </div>

@@ -17,7 +17,7 @@
         <h4>Categories</h4>
         <p>Manage your product categories</p>
     </div>
-    <a href="<?= site_url('category/add') ?>" class="btn-red">
+    <a href="<?= site_url('admin/category/add') ?>" class="btn-red">
         <i class="fas fa-plus"></i> Add Category
     </a>
 </div>
@@ -105,8 +105,8 @@
                                 </td>
                                 <td style="color:#666;font-size:12px;"><?= !empty($cat->created_at) ? date('d M Y', strtotime($cat->created_at)) : '-' ?></td>
                                 <td>
-                                    <a href="<?= site_url('category/edit/' . $cat->id) ?>" class="action-btn edit" title="Edit"><i class="fas fa-pencil-alt"></i></a>
-                                    <a href="<?= site_url('category/delete/' . $cat->id) ?>" class="action-btn delete" title="Delete" onclick="return confirm('Delete this category?')"><i class="fas fa-trash-alt"></i></a>
+                                    <a href="<?= site_url('admin/category/edit/' . $cat->id) ?>" class="action-btn edit" title="Edit"><i class="fas fa-pencil-alt"></i></a>
+                                    <a href="<?= site_url('admin/category/delete/' . $cat->id) ?>" class="action-btn delete" title="Delete" onclick="return confirm('Delete this category?')"><i class="fas fa-trash-alt"></i></a>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -383,7 +383,7 @@
             showLoading();
 
             $.ajax({
-                url: '<?= site_url("category/get_categories") ?>',
+                url: '<?= site_url("admin/category/get_categories") ?>',
                 type: 'POST',
                 data: {
                     page: currentPage,

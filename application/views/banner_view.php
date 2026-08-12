@@ -17,7 +17,7 @@
         <h4>Home Banners</h4>
         <p>Manage all homepage banners</p>
     </div>
-    <a href="<?= site_url('home_banners/create') ?>" class="btn-red">
+    <a href="<?= site_url('admin/home_banners/create') ?>" class="btn-red">
         <i class="fas fa-plus"></i> Add Banner
     </a>
 </div>
@@ -203,19 +203,19 @@
                                 <!-- Actions -->
                                 <td>
                                     <div style="display:flex;gap:5px;">
-                                        <a href="<?= site_url('home_banners/edit/' . $banner['id']) ?>"
+                                        <a href="<?= site_url('admin/home_banners/edit/' . $banner['id']) ?>"
                                             class="action-btn edit"
                                             title="Edit">
                                             <i class="fas fa-pencil-alt"></i>
                                         </a>
 
-                                        <a href="<?= site_url('home_banners/change_status/' . $banner['id']) ?>"
+                                        <a href="<?= site_url('admin/home_banners/change_status/' . $banner['id']) ?>"
                                             class="action-btn <?= $banner['is_active'] ? 'delete' : 'view' ?>"
                                             title="<?= $banner['is_active'] ? 'Deactivate' : 'Activate' ?>">
                                             <i class="fas fa-<?= $banner['is_active'] ? 'eye-slash' : 'eye' ?>"></i>
                                         </a>
 
-                                        <a href="<?= site_url('home_banners/delete/' . $banner['id']) ?>"
+                                        <a href="<?= site_url('admin/home_banners/delete/' . $banner['id']) ?>"
                                             class="action-btn delete"
                                             title="Delete"
                                             onclick="return confirm('Are you sure you want to delete this banner? This will also delete the uploaded image.')">
@@ -532,7 +532,7 @@
             showLoading();
 
             $.ajax({
-                url: '<?= site_url("home_banners/get_banners") ?>',
+                url: '<?= site_url("admin/home_banners/get_banners") ?>',
                 type: 'POST',
                 data: {
                     page: currentPage,

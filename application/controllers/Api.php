@@ -1009,7 +1009,7 @@ class Api extends CI_Controller
     | GET /api/get_product_list  [Auth required]
     | Query params: ?page=1 &category_id=2 &search=keyword
     |-----------------------------------------------------------------------*/
-    public function get_product_list(): void
+    public function get_product_list(): void 
     {
         $this->validate_token();
 
@@ -2691,5 +2691,758 @@ subtotal
             'youtube_link'    => $settings->youtube_link ?? '',
             'updated_at'      => $settings->updated_at ?? date('Y-m-d H:i:s')
         ]);
+    }
+
+    /*=======================================================================
+    | UNSECURED (NO-JWT) ENDPOINTS
+    |=======================================================================*/
+
+    /*-----------------------------------------------------------------------
+    | GET HOME DATA (WITHOUT JWT TOKEN)
+    | GET /api/get_home_data_no_auth
+    |-----------------------------------------------------------------------*/
+    public function get_home_data_no_auth(): void
+    {
+        // Get featured banners
+        $banners = $this->db
+            ->where('is_active', 1)
+            ->where('banner_type', 'home')
+            ->where('(start_date IS NULL OR start_date <= CURDATE())', null, false)
+            ->where('(end_date IS NULL OR end_date >= CURDATE())', null, false)
+            ->order_by('display_order', 'ASC')
+            ->limit(5)
+            ->get('home_banners')
+            ->result_array();
+
+        $banners = array_map(function ($b) {
+            return [
+                'id' => $b['id'],
+                'title' => $b['title'],
+                'image' => base_url('uploads/banners/' . $b['image']),
+                'button_text' => $b['button_text'],
+                'button_link' => $b['button_link'],
+            ];
+        }, $banners);
+
+        // Get random 5 categories with products
+        $categories = $this->db
+            ->where('is_active', 1)
+            ->order_by('RAND()')
+            ->limit(5)
+            ->get('categories')
+            ->result_array();
+
+        $categories_data = [];
+        foreach ($categories as $cat) {
+            $products = $this->db
+                ->select('id, name, image, price, mrp, stock')
+                ->where('category_id', $cat['id'])
+                ->where('is_active', 1)
+                ->order_by('RAND()')
+                ->limit(6)
+                ->get('products')
+                ->result_array();
+
+            $products = array_map(function ($p) {
+                return [
+                    'id' => $p['id'],
+                    'name' => $p['name'],
+                    'image' => base_url('uploads/products/' . $p['image']),
+                    'price' => (float) $p['price'],
+                    'mrp' => (float) $p['mrp'],
+                    'stock' => (int) $p['stock'],
+                ];
+            }, $products);
+
+            $categories_data[] = [
+                'id' => $cat['id'],
+                'name' => $cat['name'],
+                'products' => $products
+            ];
+        }
+
+        // Get featured offers
+        $offers = $this->db
+            ->where('is_active', 1)
+            ->where('is_featured', 1)
+            ->where('start_date <=', date('Y-m-d'))
+            ->where('end_date >=', date('Y-m-d'))
+            ->order_by('display_order', 'ASC')
+            ->limit(3)
+            ->get('offers')
+            ->result_array();
+
+        $offers = array_map(function ($o) {
+            return [
+                'id' => $o['id'],
+                'title' => $o['title'],
+                'offer_type' => $o['offer_type'],
+                'discount_value' => (float) $o['discount_value'],
+                'discount_type' => $o['discount_type'],
+                'coupon_code' => $o['coupon_code'],
+                'image' => base_url('uploads/offers/' . $o['image']),
+            ];
+        }, $offers);
+
+        // Get best sellers (top 8 products by sales)
+        $best_sellers = $this->db
+            ->select('p.id, p.name, p.image, p.price, p.mrp, COUNT(oi.id) as sales_count')
+            ->from('products p')
+            ->join('order_items oi', 'oi.product_id = p.id', 'left')
+            ->where('p.is_active', 1)
+            ->group_by('p.id')
+            ->order_by('sales_count', 'DESC')
+            ->limit(8)
+            ->get()
+            ->result_array();
+
+        $best_sellers = array_map(function ($p) {
+            return [
+                'id' => $p['id'],
+                'name' => $p['name'],
+                'image' => base_url('uploads/products/' . $p['image']),
+                'price' => (float) $p['price'],
+                'mrp' => (float) $p['mrp'],
+            ];
+        }, $best_sellers);
+
+        $this->send_response(true, 'Home data fetched successfully.', [
+            'banners' => $banners,
+            'featured_offers' => $offers,
+            'categories_with_products' => $categories_data,
+            'best_sellers' => $best_sellers,
+        ]);
+    }
+
+    /*-----------------------------------------------------------------------
+    | GET PRODUCT LIST (WITHOUT JWT TOKEN)
+    | GET /api/get_product_list_no_auth
+    | Query params: ?page=1 &category_id=2 &search=keyword &sort=sort_type
+    |-----------------------------------------------------------------------*/
+    public function get_product_list_no_auth(): void
+    {
+        $current_page   = max(1, (int) ($this->input->get('page') ?? 1));
+        $items_per_page = 20;
+        $offset         = ($current_page - 1) * $items_per_page;
+        $filter_cat_id  = (int) ($this->input->get('category_id') ?? 0);
+        $search_keyword = trim($this->input->get('search') ?? '');
+        $sort_by        = trim($this->input->get('sort') ?? 'name');
+
+        $this->db
+            ->select('p.id, p.name, p.price, p.mrp, p.image, p.stock, p.hsn_code, p.sku,
+          c.id AS category_id, c.name AS category_name')
+            ->from('products p')
+            ->join('categories c', 'c.id = p.category_id', 'left')
+            ->where('p.is_active', 1);
+
+        if ($filter_cat_id > 0) {
+            $this->db->where('p.category_id', $filter_cat_id);
+        }
+
+        if (!empty($search_keyword)) {
+            $this->db->group_start()
+                ->like('p.name', $search_keyword)
+                ->or_like('p.sku', $search_keyword)
+                ->or_like('c.name', $search_keyword)
+                ->group_end();
+        }
+
+        $total_products = $this->db->count_all_results('', false);
+
+        // Apply sorting
+        switch ($sort_by) {
+            case 'price_low_high':
+                $this->db->order_by('p.price', 'ASC');
+                break;
+            case 'price_high_low':
+                $this->db->order_by('p.price', 'DESC');
+                break;
+            default:
+                $this->db->order_by('p.name', 'ASC');
+        }
+
+        $this->db->limit($items_per_page, $offset);
+        $product_rows = $this->db->get()->result();
+
+        // Fetch gallery images
+        $product_ids = array_map(function ($p) {
+            return (int) $p->id;
+        }, $product_rows);
+
+        $gallery_by_product = [];
+
+        if (!empty($product_ids)) {
+            $gallery_rows = $this->db
+                ->select('id, product_id, image')
+                ->from('product_images')
+                ->where_in('product_id', $product_ids)
+                ->order_by('id', 'ASC')
+                ->get()
+                ->result();
+
+            foreach ($gallery_rows as $g) {
+                $gallery_by_product[$g->product_id][] = [
+                    'id'    => (int) $g->id,
+                    'image' => $this->get_product_image_url($g->image ?? ''),
+                ];
+            }
+        }
+
+        $product_list = array_map(function ($p) use ($gallery_by_product) {
+            $images = [];
+
+            if (!empty($p->image)) {
+                $images[] = [
+                    'id'    => null,
+                    'image' => $this->get_product_image_url($p->image ?? ''),
+                ];
+            }
+
+            if (!empty($gallery_by_product[$p->id])) {
+                $images = array_merge($images, $gallery_by_product[$p->id]);
+            }
+
+            return [
+                'id'            => (int) $p->id,
+                'name'          => $p->name,
+                'price'         => (float) $p->price,
+                'mrp'           => (float) $p->mrp,
+                'image'         => $this->get_product_image_url($p->image ?? ''),
+                'images'        => $images,
+                'in_stock'      => ((int) $p->stock > 0),
+                'category_id'   => (int) $p->category_id,
+                'category_name' => $p->category_name ?? '',
+                'hsn_code'      => $p->hsn_code ?? '',
+                'sku'           => $p->sku ?? '',
+            ];
+        }, $product_rows);
+
+        $this->send_response(true, 'Product list fetched successfully.', [
+            'total_products' => $total_products,
+            'current_page'   => $current_page,
+            'items_per_page' => $items_per_page,
+            'total_pages'    => (int) ceil($total_products / $items_per_page),
+            'products'       => $product_list,
+        ]);
+    }
+
+    /*-----------------------------------------------------------------------
+    | GET CATEGORY LIST (WITHOUT JWT TOKEN)
+    | GET /api/get_category_list_no_auth
+    |-----------------------------------------------------------------------*/
+    public function get_category_list_no_auth(): void
+    {
+        $rows = $this->db
+            ->where('is_active', 1)
+            ->order_by('name', 'ASC')
+            ->get('categories')
+            ->result();
+
+        $category_list = array_map(function ($cat) {
+            return [
+                'id'    => (int) $cat->id,
+                'name'  => $cat->name,
+                'image' => $this->get_category_image_url($cat->image ?? ''),
+            ];
+        }, $rows);
+
+        $this->send_response(true, 'Category list fetched successfully.', [
+            'total_categories' => count($category_list),
+            'categories'       => $category_list,
+        ]);
+    }
+
+    private function calculate_no_auth_shipping_charge(int $user_id, array $cart): float
+    {
+        $pincode = $this->input->get('pincode') ?? $this->input->post('pincode') ?? '';
+        if (empty($pincode)) {
+            // Find default address
+            $default_address = $this->db->get_where('user_addresses', [
+                'user_id'    => $user_id,
+                'is_default' => 1
+            ])->row();
+            if (!$default_address) {
+                // Find any address
+                $default_address = $this->db->where('user_id', $user_id)->limit(1)->get('user_addresses')->row();
+            }
+            if ($default_address) {
+                $pincode = $default_address->pincode;
+            }
+        }
+
+        if (empty($pincode)) {
+            return 0.0;
+        }
+
+        try {
+            $this->load->library('shiprocket');
+            $pickup_pincode = $this->config->item('shiprocket_pickup_pincode') ?: '360001';
+            $cod_param = (int) ($this->input->get('cod') ?? $this->input->post('cod') ?? 0);
+            $total_weight = (float) ($cart['total_weight'] ?? 0.5);
+
+            $result = $this->shiprocket->check_serviceability($pickup_pincode, $pincode, $total_weight, $cod_param);
+
+            if (isset($result['data']['available_courier_companies']) && is_array($result['data']['available_courier_companies'])) {
+                $cheapest_rate = null;
+                foreach ($result['data']['available_courier_companies'] as $courier) {
+                    if (isset($courier['rate'])) {
+                        $rate = round((float)$courier['rate']);
+                        if ($cheapest_rate === null || $rate < $cheapest_rate) {
+                            $cheapest_rate = $rate;
+                        }
+                    }
+                }
+                if ($cheapest_rate !== null) {
+                    return (float) $cheapest_rate;
+                }
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Error in calculate_no_auth_shipping_charge: ' . $e->getMessage());
+        }
+
+        return 0.0;
+    }
+
+    private function return_no_auth_cart_response(bool $status, string $message, int $user_id): void
+    {
+        $cart = $this->get_cart_summary($user_id);
+        $shipping = $this->calculate_no_auth_shipping_charge($user_id, $cart);
+        $cart['delivery_charge'] = $shipping;
+        $cart['shipping_charge'] = $shipping;
+        $cart['grand_total'] = round($cart['subtotal'] + $cart['total_gst'] + $shipping, 2);
+
+        // ✅ Convert image filenames to full URLs
+        foreach ($cart['items'] as &$item) {
+            $item['image'] = $this->get_product_image_url($item['image']);
+        }
+
+        $this->send_response($status, $message, $cart);
+    }
+
+    /*-----------------------------------------------------------------------
+    | GET CART (WITHOUT JWT TOKEN)
+    | GET /api/get_cart_no_auth
+    | Params: ?user_id=123
+    |-----------------------------------------------------------------------*/
+    public function get_cart_no_auth(): void
+    {
+        $user_id = (int) ($this->input->get('user_id') ?? $this->input->post('user_id') ?? 0);
+        if ($user_id <= 0) {
+            $this->send_response(false, 'User ID is required.', null, 400);
+        }
+
+        $user = $this->db->get_where('users', [
+            'id'        => $user_id,
+            'is_active' => 1,
+        ])->row();
+
+        if (!$user) {
+            $this->send_response(false, 'User account not found or inactive.', null, 404);
+        }
+
+        $this->ensure_cart_table();
+
+        $this->return_no_auth_cart_response(true, 'Cart fetched successfully.', $user_id);
+    }
+
+    /*-----------------------------------------------------------------------
+    | GET CATEGORY DETAIL (WITHOUT JWT TOKEN)
+    | GET /api/get_category_detail_no_auth/{id}
+    |-----------------------------------------------------------------------*/
+    public function get_category_detail_no_auth(int $category_id = 0): void
+    {
+        if ($category_id <= 0) {
+            $this->send_response(false, 'A valid category ID is required.', null, 400);
+        }
+
+        $category = $this->db->get_where('categories', [
+            'id'        => $category_id,
+            'is_active' => 1,
+        ])->row();
+
+        if (!$category) {
+            $this->send_response(false, 'Category not found.', null, 404);
+        }
+
+        $total_products_in_category = $this->db->where([
+            'category_id' => $category_id,
+            'is_active'   => 1,
+        ])->count_all_results('products');
+
+        $this->send_response(true, 'Category detail fetched successfully.', [
+            'id'                         => (int) $category->id,
+            'name'                       => $category->name,
+            'image'                      => $this->get_category_image_url($category->image ?? ''),
+            'is_active'                  => (int) $category->is_active,
+            'total_products_in_category' => $total_products_in_category,
+            'created_at'                 => $category->created_at,
+            'updated_at'                 => $category->updated_at,
+        ]);
+    }
+
+    /*-----------------------------------------------------------------------
+    | GET PRODUCTS BY CATEGORY (WITHOUT JWT TOKEN)
+    | GET /api/get_products_by_category_no_auth/{id}
+    |-----------------------------------------------------------------------*/
+    public function get_products_by_category_no_auth(int $category_id = 0): void
+    {
+        if ($category_id <= 0) {
+            $this->send_response(false, 'A valid category ID is required.', null, 400);
+        }
+
+        $category = $this->db->get_where('categories', [
+            'id'        => $category_id,
+            'is_active' => 1,
+        ])->row();
+
+        if (!$category) {
+            $this->send_response(false, 'Category not found.', null, 404);
+        }
+
+        $current_page   = max(1, (int) ($this->input->get('page') ?? 1));
+        $items_per_page = 20;
+        $offset         = ($current_page - 1) * $items_per_page;
+
+        $total_products = $this->db->where([
+            'category_id' => $category_id,
+            'is_active'   => 1,
+        ])->count_all_results('products');
+
+        $product_rows = $this->db
+            ->select('id, name, price, mrp, image, stock, hsn_code, sku')
+            ->where(['category_id' => $category_id, 'is_active' => 1])
+            ->order_by('name', 'ASC')
+            ->limit($items_per_page, $offset)
+            ->get('products')
+            ->result();
+
+        // Fetch gallery images
+        $product_ids = array_map(function ($p) {
+            return (int) $p->id;
+        }, $product_rows);
+
+        $gallery_by_product = [];
+
+        if (!empty($product_ids)) {
+            $gallery_rows = $this->db
+                ->select('id, product_id, image')
+                ->from('product_images')
+                ->where_in('product_id', $product_ids)
+                ->order_by('id', 'ASC')
+                ->get()
+                ->result();
+
+            foreach ($gallery_rows as $g) {
+                $gallery_by_product[$g->product_id][] = [
+                    'id'    => (int) $g->id,
+                    'image' => $this->get_product_image_url($g->image ?? ''),
+                ];
+            }
+        }
+
+        $product_list = array_map(function ($p) use ($gallery_by_product) {
+            $images = [];
+
+            if (!empty($p->image)) {
+                $images[] = [
+                    'id'    => null,
+                    'image' => $this->get_product_image_url($p->image ?? ''),
+                ];
+            }
+
+            if (!empty($gallery_by_product[$p->id])) {
+                $images = array_merge($images, $gallery_by_product[$p->id]);
+            }
+
+            return [
+                'id'       => (int) $p->id,
+                'name'     => $p->name,
+                'price'    => (float) $p->price,
+                'mrp'      => (float) $p->mrp,
+                'image'    => $this->get_product_image_url($p->image ?? ''),
+                'images'   => $images,
+                'in_stock' => ((int) $p->stock > 0),
+                'hsn_code' => $p->hsn_code ?? '',
+                'sku'      => $p->sku ?? '',
+            ];
+        }, $product_rows);
+
+        $this->send_response(true, 'Products for this category fetched successfully.', [
+            'category'       => ['id' => (int) $category->id, 'name' => $category->name],
+            'total_products' => $total_products,
+            'current_page'   => $current_page,
+            'items_per_page' => $items_per_page,
+            'total_pages'    => (int) ceil($total_products / $items_per_page),
+            'products'       => $product_list,
+        ]);
+    }
+
+    /*-----------------------------------------------------------------------
+    | GET PRODUCT DETAIL (WITHOUT JWT TOKEN)
+    | GET /api/get_product_detail_no_auth/{id}
+    |-----------------------------------------------------------------------*/
+    public function get_product_detail_no_auth(int $product_id = 0): void
+    {
+        if ($product_id <= 0) {
+            $this->send_response(false, 'A valid product ID is required.', null, 400);
+        }
+
+        $this->db
+            ->select('p.*, c.name AS category_name')
+            ->from('products p')
+            ->join('categories c', 'c.id = p.category_id', 'left')
+            ->where('p.id', $product_id)
+            ->where('p.is_active', 1);
+
+        $product = $this->db->get()->row();
+
+        if (!$product) {
+            $this->send_response(false, 'Product not found.', null, 404);
+        }
+
+        $discount_percentage = 0;
+        if ($product->mrp > 0 && $product->price < $product->mrp) {
+            $discount_percentage = round((($product->mrp - $product->price) / $product->mrp) * 100);
+        }
+
+        // Fetch gallery images for this product
+        $gallery_rows = $this->db
+            ->select('id, image')
+            ->from('product_images')
+            ->where('product_id', $product_id)
+            ->order_by('id', 'ASC')
+            ->get()
+            ->result();
+
+        $images = [];
+
+        // Primary image always first
+        if (!empty($product->image)) {
+            $images[] = [
+                'id'    => null,
+                'image' => $this->get_product_image_url($product->image ?? ''),
+            ];
+        }
+
+        // Append gallery images
+        foreach ($gallery_rows as $g) {
+            $images[] = [
+                'id'    => (int) $g->id,
+                'image' => $this->get_product_image_url($g->image ?? ''),
+            ];
+        }
+
+        $this->send_response(true, 'Product detail fetched successfully.', [
+            'id'                  => (int) $product->id,
+            'name'                => $product->name,
+            'description'         => $product->description ?? '',
+            'price'               => (float) $product->price,
+            'mrp'                 => (float) $product->mrp,
+            'discount_percentage' => $discount_percentage,
+            'image'               => $this->get_product_image_url($product->image ?? ''),
+            'images'              => $images,
+            'stock_quantity'      => (int) $product->stock,
+            'in_stock'            => ((int) $product->stock > 0),
+            'category_id'         => (int) $product->category_id,
+            'category_name'       => $product->category_name ?? '',
+            'is_active'           => (int) $product->is_active,
+            'hsn_code'            => $product->hsn_code ?? '',
+            'sku'                 => $product->sku ?? '',
+            'created_at'          => $product->created_at,
+            'updated_at'          => $product->updated_at,
+        ]);
+    }
+
+    /*-----------------------------------------------------------------------
+    | ADD TO CART (WITHOUT JWT TOKEN)
+    | POST /api/add_to_cart_no_auth
+    | Body: { "user_id", "product_id", "quantity" }
+    |-----------------------------------------------------------------------*/
+    public function add_to_cart_no_auth(): void
+    {
+        $this->require_method('POST');
+
+        $user_id = (int) ($this->input->get('user_id') ?? $this->input->post('user_id') ?? 0);
+        if ($user_id <= 0) {
+            $this->send_response(false, 'User ID is required.', null, 400);
+        }
+
+        $user = $this->db->get_where('users', [
+            'id'        => $user_id,
+            'is_active' => 1,
+        ])->row();
+
+        if (!$user) {
+            $this->send_response(false, 'User account not found or inactive.', null, 404);
+        }
+
+        $this->ensure_cart_table();
+
+        $product_id = (int) $this->input_value('product_id');
+        $quantity = (int) $this->input_value('quantity', '1');
+
+        if ($quantity <= 0) {
+            $this->send_response(false, 'Quantity must be greater than zero.', null, 400);
+        }
+
+        $product = $this->get_active_product($product_id);
+
+        if ((int) $product->stock <= 0) {
+            $this->send_response(false, 'Product is out of stock.', null, 400);
+        }
+
+        $existing = $this->db->get_where('cart_items', [
+            'user_id'    => $user_id,
+            'product_id' => $product_id,
+        ])->row();
+
+        $new_quantity = $quantity + ($existing ? (int) $existing->quantity : 0);
+
+        if ($new_quantity > (int) $product->stock) {
+            $this->send_response(false, 'Requested quantity is greater than available stock.', null, 400);
+        }
+
+        if ($existing) {
+            $this->db->where('id', $existing->id)->update('cart_items', [
+                'quantity'   => $new_quantity,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+        } else {
+            $this->db->insert('cart_items', [
+                'user_id'    => $user_id,
+                'product_id' => $product_id,
+                'quantity'   => $quantity,
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $this->return_no_auth_cart_response(true, 'Product added to cart successfully.', $user_id);
+    }
+
+    /*-----------------------------------------------------------------------
+    | UPDATE CART QUANTITY (WITHOUT JWT TOKEN)
+    | POST /api/update_cart_quantity_no_auth
+    | Body: { "user_id", "cart_id" or "product_id", "quantity" }
+    |-----------------------------------------------------------------------*/
+    public function update_cart_quantity_no_auth(): void
+    {
+        $this->require_method('POST');
+
+        $user_id = (int) ($this->input->get('user_id') ?? $this->input->post('user_id') ?? 0);
+        if ($user_id <= 0) {
+            $this->send_response(false, 'User ID is required.', null, 400);
+        }
+
+        $user = $this->db->get_where('users', [
+            'id'        => $user_id,
+            'is_active' => 1,
+        ])->row();
+
+        if (!$user) {
+            $this->send_response(false, 'User account not found or inactive.', null, 404);
+        }
+
+        $this->ensure_cart_table();
+
+        $cart_id = (int) $this->input_value('cart_id');
+        $product_id = (int) $this->input_value('product_id');
+        $quantity = (int) $this->input_value('quantity');
+
+        if ($quantity < 0) {
+            $this->send_response(false, 'Quantity cannot be negative.', null, 400);
+        }
+
+        $cart_item = $this->get_cart_row($user_id, $cart_id, $product_id);
+
+        if (!$cart_item) {
+            $this->send_response(false, 'Cart item not found.', null, 404);
+        }
+
+        if ($quantity === 0) {
+            $this->db->where('id', $cart_item->id)->delete('cart_items');
+            $this->return_no_auth_cart_response(true, 'Product removed from cart successfully.', $user_id);
+        }
+
+        $product = $this->get_active_product((int) $cart_item->product_id);
+
+        if ($quantity > (int) $product->stock) {
+            $this->send_response(false, 'Requested quantity is greater than available stock.', null, 400);
+        }
+
+        $this->db->where('id', $cart_item->id)->update('cart_items', [
+            'quantity'   => $quantity,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->return_no_auth_cart_response(true, 'Cart quantity updated successfully.', $user_id);
+    }
+
+    /*-----------------------------------------------------------------------
+    | REMOVE FROM CART (WITHOUT JWT TOKEN)
+    | POST /api/remove_from_cart_no_auth
+    | Body: { "user_id", "cart_id" or "product_id" }
+    |-----------------------------------------------------------------------*/
+    public function remove_from_cart_no_auth(): void
+    {
+        $this->require_method('POST');
+
+        $user_id = (int) ($this->input->get('user_id') ?? $this->input->post('user_id') ?? 0);
+        if ($user_id <= 0) {
+            $this->send_response(false, 'User ID is required.', null, 400);
+        }
+
+        $user = $this->db->get_where('users', [
+            'id'        => $user_id,
+            'is_active' => 1,
+        ])->row();
+
+        if (!$user) {
+            $this->send_response(false, 'User account not found or inactive.', null, 404);
+        }
+
+        $this->ensure_cart_table();
+
+        $cart_id = (int) $this->input_value('cart_id');
+        $product_id = (int) $this->input_value('product_id');
+        $cart_item = $this->get_cart_row($user_id, $cart_id, $product_id);
+
+        if (!$cart_item) {
+            $this->send_response(false, 'Cart item not found.', null, 404);
+        }
+
+        $this->db->where('id', $cart_item->id)->delete('cart_items');
+
+        $this->return_no_auth_cart_response(true, 'Product removed from cart successfully.', $user_id);
+    }
+
+    /*-----------------------------------------------------------------------
+    | CLEAR CART (WITHOUT JWT TOKEN)
+    | POST /api/clear_cart_no_auth
+    | Body: { "user_id" }
+    |-----------------------------------------------------------------------*/
+    public function clear_cart_no_auth(): void
+    {
+        $this->require_method('POST');
+
+        $user_id = (int) ($this->input->get('user_id') ?? $this->input->post('user_id') ?? 0);
+        if ($user_id <= 0) {
+            $this->send_response(false, 'User ID is required.', null, 400);
+        }
+
+        $user = $this->db->get_where('users', [
+            'id'        => $user_id,
+            'is_active' => 1,
+        ])->row();
+
+        if (!$user) {
+            $this->send_response(false, 'User account not found or inactive.', null, 404);
+        }
+
+        $this->ensure_cart_table();
+
+        $this->db->where('user_id', $user_id)->delete('cart_items');
+
+        $this->return_no_auth_cart_response(true, 'Cart cleared successfully.', $user_id);
     }
 }

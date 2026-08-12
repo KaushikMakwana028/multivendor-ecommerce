@@ -576,7 +576,7 @@
     <!-- SIDEBAR -->
     <nav class="sidebar" id="sidebar">
         <div class="sidebar-logo">
-            <a href="<?= base_url('dashboard') ?>" class="sidebar-logo-content">
+            <a href="<?= base_url('admin/dashboard') ?>" class="sidebar-logo-content">
                 <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar" class="sidebar-logo-img">
             </a>
         </div>
@@ -600,40 +600,40 @@
             <!-- Main -->
             <div class="sidebar-section-title">Main</div>
 
-            <a href="<?= base_url('dashboard') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'dashboard' || $this->uri->segment(1) == '') ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/dashboard') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && ($this->uri->segment(2) == 'dashboard' || $this->uri->segment(2) == '')) ? 'active' : '' ?>">
                 <i class="fas fa-chart-pie"></i> Dashboard
             </a>
 
             <!-- Catalogue -->
             <div class="sidebar-section-title">Catalogue</div>
 
-            <a href="<?= base_url('category') ?>" class="sidebar-menu-item <?= $this->uri->segment(1) == 'category' ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/category') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && $this->uri->segment(2) == 'category') ? 'active' : '' ?>">
                 <i class="fas fa-list"></i> Categories
             </a>
 
-            <a href="<?= base_url('product') ?>" class="sidebar-menu-item <?= $this->uri->segment(1) == 'product' ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/product') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && $this->uri->segment(2) == 'product') ? 'active' : '' ?>">
                 <i class="fas fa-boxes"></i> Products
             </a>
 
-            <a href="<?= base_url('product/add') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'product' && $this->uri->segment(2) == 'add') ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/product/add') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && $this->uri->segment(2) == 'product' && $this->uri->segment(3) == 'add') ? 'active' : '' ?>">
                 <i class="fas fa-plus-circle"></i> Add Product
             </a>
 
             <!-- Orders -->
             <div class="sidebar-section-title">Sales</div>
 
-            <a href="<?= base_url('order') ?>" class="sidebar-menu-item <?= $this->uri->segment(1) == 'order' ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/order') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && $this->uri->segment(2) == 'order') ? 'active' : '' ?>">
                 <i class="fas fa-shopping-bag"></i> Orders
             </a>
 
             <!-- Marketing -->
             <div class="sidebar-section-title">Marketing</div>
 
-            <a href="<?= base_url('home_banners') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'home_banners' || $this->uri->segment(1) == 'home_banner') ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/home_banners') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && ($this->uri->segment(2) == 'home_banners' || $this->uri->segment(2) == 'home_banner')) ? 'active' : '' ?>">
                 <i class="fas fa-images"></i> Home Banners
             </a>
 
-            <a href="<?= base_url('offers') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'offers' || $this->uri->segment(1) == 'offer') ? 'active' : '' ?>">
+            <a href="<?= base_url('admin/offers') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && ($this->uri->segment(2) == 'offers' || $this->uri->segment(2) == 'offer')) ? 'active' : '' ?>">
                 <i class="fas fa-tags"></i> Offers
             </a>
 
@@ -651,7 +651,7 @@
             <!-- Account -->
             <div class="sidebar-section-title">Account</div>
 
-            <a href="<?= base_url('logout') ?>" class="sidebar-menu-item">
+            <a href="<?= base_url('admin/logout') ?>" class="sidebar-menu-item">
                 <i class="fas fa-sign-out-alt"></i> Logout
             </a>
 
@@ -685,13 +685,13 @@
                     <i class="fas fa-chevron-down" style="font-size:11px;color:#999;"></i>
                 </div>
                 <ul class="dropdown-menu dropdown-menu-end" style="background:var(--card-bg);border:1px solid var(--border-color);min-width:180px;">
-                    <li><a class="dropdown-item" href="<?= base_url('profile') ?>" style="color:#999;font-size:13px;padding:10px 16px;">
+                    <li><a class="dropdown-item" href="<?= base_url('admin/profile') ?>" style="color:#999;font-size:13px;padding:10px 16px;">
                             <i class="fas fa-user me-2" style="color:var(--primary-red);"></i> Profile
                         </a></li>
                     <li>
                         <hr class="dropdown-divider" style="border-color:var(--border-color);">
                     </li>
-                    <li><a class="dropdown-item" href="<?= base_url('logout') ?>" style="color:#999;font-size:13px;padding:10px 16px;">
+                    <li><a class="dropdown-item" href="<?= base_url('admin/logout') ?>" style="color:#999;font-size:13px;padding:10px 16px;">
                             <i class="fas fa-sign-out-alt me-2" style="color:var(--primary-red);"></i> Logout
                         </a></li>
                 </ul>

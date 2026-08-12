@@ -239,93 +239,325 @@
                 font-size: 48px;
             }
         }
+
+        .otp-group {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .otp-group.show {
+            max-height: 150px;
+            opacity: 1;
+            margin-top: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-group-append-link {
+            color: var(--primary-red);
+            font-size: 12px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .input-group-append-link:hover {
+            color: var(--dark-red);
+            text-decoration: underline;
+        }
+
+        .d-none {
+            display: none !important;
+        }
     </style>
 </head>
 
 <body>
     <div class="login-wrapper">
         <div class="login-card">
-           <div class="login-logo">
-    <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar" class="login-logo-img">
-    <!-- <h1>Welcome Back</h1> -->
-    <p>Sign in to your admin panel</p>
-</div>
-<style>
-    .login-logo {
-    text-align: center;
-}
+            <div class="login-logo">
+                <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar" class="login-logo-img">
+                <p>Sign in to your admin panel</p>
+            </div>
+            <style>
+                .login-logo {
+                    text-align: center;
+                }
 
-.login-logo-img {
-    max-width: 260px;
-    width: 100%;
-    height: auto;
-    display: block;
-    margin: 0 auto 15px;
-}
-</style>
+                .login-logo-img {
+                    max-width: 260px;
+                    width: 100%;
+                    height: auto;
+                    display: block;
+                    margin: 0 auto 15px;
+                }
+            </style>
 
             <?php if ($this->session->flashdata('success')): ?>
-                <div class="alert alert-success">
+                <div class="alert alert-success" id="flashSuccessAlert">
                     <i class="fas fa-check-circle me-2"></i><?= $this->session->flashdata('success') ?>
                 </div>
             <?php endif; ?>
 
-            <?php if (!empty($error)): ?>
-                <div class="alert alert-danger">
-                    <i class="fas fa-exclamation-circle me-2"></i><?= $error ?>
-                </div>
-            <?php endif; ?>
+            <div id="alertMsg" class="alert d-none"></div>
 
-            <form method="post" action="<?= site_url('admin') ?>">
-
-                <input type="hidden"
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <input type="hidden" id="csrfToken"
                     name="<?= $this->security->get_csrf_token_name(); ?>"
                     value="<?= $this->security->get_csrf_hash(); ?>">
 
                 <div class="form-group">
-                    <label>Email Address</label>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="m-0">Mobile Number</label>
+                        <a href="javascript:void(0)" id="changeMobileBtn" onclick="enableMobileEdit()" class="d-none input-group-append-link">Change Number</a>
+                    </div>
                     <div class="input-group">
-                        <i class="fas fa-envelope input-icon"></i>
+                        <i class="fas fa-phone input-icon"></i>
                         <input
-                            type="email"
-                            name="email"
+                            type="text"
+                            name="mobile"
+                            id="mobile"
                             class="form-control"
-                            placeholder="Enter your email"
-                            value="<?= isset($_POST['email']) ? $_POST['email'] : '' ?>"
+                            placeholder="Enter your 10-digit mobile"
+                            maxlength="10"
+                            pattern="[0-9]{10}"
                             required>
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label>Password</label>
+                <div class="form-group otp-group" id="otpGroup">
+                    <label>Enter OTP</label>
                     <div class="input-group">
-                        <i class="fas fa-lock input-icon"></i>
-                        <input type="password" name="password" class="form-control" id="passwordField" placeholder="Enter your password" required>
-                        <i class="fas fa-eye password-toggle" id="pwdToggle" onclick="togglePwd()"></i>
+                        <i class="fas fa-key input-icon"></i>
+                        <input type="text" name="otp" id="otp" class="form-control" placeholder="Enter 6-digit OTP" maxlength="6" pattern="[0-9]{6}">
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span id="timerText" style="font-size: 12px; color: #aaa !important;"></span>
+                        <a href="javascript:void(0)" id="resendBtn" onclick="resendOtp()" class="d-none input-group-append-link">Resend OTP</a>
                     </div>
                 </div>
 
-                <button type="submit" class="btn-login">
+                <button type="submit" id="submitBtn" class="btn-login">
                     <i class="fas fa-sign-in-alt me-2"></i> Sign In
                 </button>
             </form>
 
-            <div class="login-footer">
-                <p>Don't have an account? <a href="<?= site_url('register') ?>">Register here</a></p>
-            </div>
+            <!-- <div class="login-footer">
+                <p>Don't have an account? <a href="<?= site_url('admin/register') ?>">Register here</a></p>
+            </div> -->
         </div>
     </div>
+
     <script>
-        function togglePwd() {
-            var f = document.getElementById('passwordField');
-            var i = document.getElementById('pwdToggle');
-            if (f.type === 'password') {
-                f.type = 'text';
-                i.classList.replace('fa-eye', 'fa-eye-slash');
-            } else {
-                f.type = 'password';
-                i.classList.replace('fa-eye-slash', 'fa-eye');
+        let otpSent = false;
+        let countdownTimer;
+
+        function showAlert(type, message) {
+            // Hide flash success alert if any
+            const flashAlert = document.getElementById('flashSuccessAlert');
+            if (flashAlert) {
+                flashAlert.classList.add('d-none');
             }
+
+            const alertDiv = document.getElementById('alertMsg');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.innerHTML = `<i class="fas ${type === 'danger' ? 'fa-exclamation-circle' : 'fa-check-circle'} me-2"></i>${message}`;
+            alertDiv.classList.remove('d-none');
+        }
+
+        function hideAlert() {
+            document.getElementById('alertMsg').classList.add('d-none');
+        }
+
+        function updateCsrf(csrfHash) {
+            document.getElementById('csrfToken').value = csrfHash;
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            hideAlert();
+
+            const mobile = document.getElementById('mobile').value.trim();
+            const csrfName = document.getElementById('csrfToken').name;
+            const csrfHash = document.getElementById('csrfToken').value;
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalBtnHtml = submitBtn.innerHTML;
+
+            if (!otpSent) {
+                if (mobile.length !== 10 || isNaN(mobile)) {
+                    showAlert('danger', 'Please enter a valid 10-digit mobile number.');
+                    return;
+                }
+
+                // Step 1: Send OTP
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i> Sending...`;
+
+                try {
+                    const formData = new FormData();
+                    formData.append('mobile', mobile);
+                    formData.append(csrfName, csrfHash);
+
+                    const response = await fetch('<?= site_url("admin/login/send_login_otp") ?>', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await response.json();
+
+                    updateCsrf(data.csrf_hash);
+
+                    if (data.success) {
+                        if (data.direct_login) {
+                            // Direct Login (No OTP needed for 8160348894)
+                            submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i> Signing In...`;
+                            await verifyAndLogin(mobile, '', csrfName, data.csrf_hash);
+                        } else {
+                            otpSent = true;
+                            // Show OTP field
+                            const otpGroup = document.getElementById('otpGroup');
+                            otpGroup.classList.add('show');
+                            document.getElementById('otp').setAttribute('required', 'required');
+                            document.getElementById('mobile').setAttribute('readonly', 'readonly');
+                            document.getElementById('changeMobileBtn').classList.remove('d-none');
+
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = `<i class="fas fa-sign-in-alt me-2"></i> Verify & Sign In`;
+
+                            showAlert('success', data.message);
+                            startTimer();
+                        }
+                    } else {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalBtnHtml;
+                        showAlert('danger', data.message);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
+                    showAlert('danger', 'An error occurred. Please try again.');
+                }
+            } else {
+                // Step 2: Verify OTP
+                const otp = document.getElementById('otp').value.trim();
+                if (otp.length !== 6 || isNaN(otp)) {
+                    showAlert('danger', 'Please enter a valid 6-digit OTP.');
+                    return;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i> Verifying...`;
+
+                await verifyAndLogin(mobile, otp, csrfName, csrfHash);
+            }
+        }
+
+        async function verifyAndLogin(mobile, otp, csrfName, csrfHash) {
+            const submitBtn = document.getElementById('submitBtn');
+            const originalBtnHtml = submitBtn.innerHTML;
+
+            try {
+                const formData = new FormData();
+                formData.append('mobile', mobile);
+                formData.append('otp', otp);
+                formData.append(csrfName, csrfHash);
+
+                const response = await fetch('<?= site_url("admin/login/verify_login_otp") ?>', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                updateCsrf(data.csrf_hash);
+
+                if (data.success) {
+                    showAlert('success', data.message);
+                    setTimeout(() => {
+                        window.location.href = data.redirect;
+                    }, 1000);
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
+                    showAlert('danger', data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+                showAlert('danger', 'Verification failed. Please try again.');
+            }
+        }
+
+        function startTimer() {
+            clearInterval(countdownTimer);
+            let timeLeft = 30;
+            const timerText = document.getElementById('timerText');
+            const resendBtn = document.getElementById('resendBtn');
+
+            resendBtn.classList.add('d-none');
+            timerText.classList.remove('d-none');
+            timerText.innerText = `Resend OTP in ${timeLeft}s`;
+
+            countdownTimer = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(countdownTimer);
+                    timerText.classList.add('d-none');
+                    resendBtn.classList.remove('d-none');
+                } else {
+                    timerText.innerText = `Resend OTP in ${timeLeft}s`;
+                }
+            }, 1000);
+        }
+
+        async function resendOtp() {
+            const mobile = document.getElementById('mobile').value.trim();
+            const csrfName = document.getElementById('csrfToken').name;
+            const csrfHash = document.getElementById('csrfToken').value;
+
+            try {
+                const formData = new FormData();
+                formData.append('mobile', mobile);
+                formData.append(csrfName, csrfHash);
+
+                const response = await fetch('<?= site_url("admin/login/send_login_otp") ?>', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                updateCsrf(data.csrf_hash);
+
+                if (data.success) {
+                    showAlert('success', 'OTP resent successfully.');
+                    startTimer();
+                } else {
+                    showAlert('danger', data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                showAlert('danger', 'Failed to resend OTP. Please try again.');
+            }
+        }
+
+        function enableMobileEdit() {
+            otpSent = false;
+            clearInterval(countdownTimer);
+
+            document.getElementById('mobile').removeAttribute('readonly');
+            document.getElementById('otp').removeAttribute('required');
+            document.getElementById('otp').value = '';
+
+            document.getElementById('otpGroup').classList.remove('show');
+            document.getElementById('changeMobileBtn').classList.add('d-none');
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fas fa-sign-in-alt me-2"></i> Sign In`;
+
+            hideAlert();
         }
     </script>
 </body>

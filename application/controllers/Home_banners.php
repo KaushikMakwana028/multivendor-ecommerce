@@ -8,7 +8,7 @@ class Home_banners extends CI_Controller
     {
         parent::__construct();
         if (!$this->session->userdata('admin_id')) {
-            redirect('admin');
+            redirect('admin/login');
         }
         $this->load->helper(['form', 'url', 'file']);
         $this->load->library(['form_validation', 'upload', 'pagination']);
@@ -132,7 +132,7 @@ class Home_banners extends CI_Controller
         $this->db->insert('home_banners', $data);
 
         $this->session->set_flashdata('success', 'Banner added successfully.');
-        redirect('home_banners');
+        redirect('admin/home_banners');
     }
 
     // Edit Banner
@@ -159,7 +159,7 @@ class Home_banners extends CI_Controller
 
         if (!$banner) {
             $this->session->set_flashdata('error', 'Banner not found.');
-            redirect('home_banners');
+            redirect('admin/home_banners');
         }
 
         $this->form_validation->set_rules('title', 'Banner Title', 'required|trim');
@@ -211,7 +211,7 @@ class Home_banners extends CI_Controller
         $this->db->where('id', $id)->update('home_banners', $data);
 
         $this->session->set_flashdata('success', 'Banner updated successfully.');
-        redirect('home_banners');
+        redirect('admin/home_banners');
     }
 
     // Delete Banner
@@ -221,7 +221,7 @@ class Home_banners extends CI_Controller
 
         if (!$banner) {
             $this->session->set_flashdata('error', 'Banner not found.');
-            redirect('home_banners');
+            redirect('admin/home_banners');
         }
 
         // Delete image
@@ -232,7 +232,7 @@ class Home_banners extends CI_Controller
         $this->db->where('id', $id)->delete('home_banners');
 
         $this->session->set_flashdata('success', 'Banner deleted successfully.');
-        redirect('home_banners');
+        redirect('admin/home_banners');
     }
 
     // Change Status
@@ -242,7 +242,7 @@ class Home_banners extends CI_Controller
 
         if (!$banner) {
             $this->session->set_flashdata('error', 'Banner not found.');
-            redirect('home_banners');
+            redirect('admin/home_banners');
         }
 
         $new_status = $banner['is_active'] == 1 ? 0 : 1;
@@ -253,7 +253,7 @@ class Home_banners extends CI_Controller
         ]);
 
         $this->session->set_flashdata('success', 'Banner status updated successfully.');
-        redirect('home_banners');
+        redirect('admin/home_banners');
     }
 
     // Validation callback for end date

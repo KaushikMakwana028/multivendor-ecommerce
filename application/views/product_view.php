@@ -10,7 +10,7 @@
         <h4>Products</h4>
         <p>Manage all your products.</p>
     </div>
-    <a href="<?= site_url('product/add') ?>" class="btn-red">
+    <a href="<?= site_url('admin/product/add') ?>" class="btn-red">
         <i class="fas fa-plus"></i> Add Product
     </a>
 </div>
@@ -202,7 +202,7 @@
     function loadProducts(page = 1) {
         currentPage = page;
         $.ajax({
-            url: '<?= site_url("product/ajax_list") ?>',
+            url: '<?= site_url("admin/product/ajax_list") ?>',
             type: 'GET',
             data: {
                 page: page,
@@ -224,7 +224,7 @@
             $('#productTableContainer').html(`
             <div style="padding:50px;text-align:center;color:#666;">
                 <i class="fas fa-box-open" style="font-size:42px;margin-bottom:14px;display:block;opacity:0.4;"></i>
-                <p style="font-size:14px; color:#999; margin:0;">No products found. <a href="<?= site_url('product/add') ?>" style="color:var(--primary-red);">Add your first product</a></p>
+                <p style="font-size:14px; color:#999; margin:0;">No products found. <a href="<?= site_url('admin/product/add') ?>" style="color:var(--primary-red);">Add your first product</a></p>
             </div>
         `);
             $('#resultsInfo').text('No products found');
@@ -280,8 +280,8 @@
             <td>${status}</td>
             <td>
                 <div style="display:flex;gap:5px;">
-                    <a href="<?= site_url('product/edit/') ?>${p.id}" class="action-btn edit" title="Edit"><i class="fas fa-pencil-alt"></i></a>
-                    <a href="<?= site_url('product/delete/') ?>${p.id}" class="action-btn delete" title="Delete" onclick="return confirm('Delete this product?')"><i class="fas fa-trash-alt"></i></a>
+                    <a href="<?= site_url('admin/product/edit/') ?>${p.id}" class="action-btn edit" title="Edit"><i class="fas fa-pencil-alt"></i></a>
+                    <a href="<?= site_url('admin/product/delete/') ?>${p.id}" class="action-btn delete" title="Delete" onclick="return confirm('Delete this product?')"><i class="fas fa-trash-alt"></i></a>
                 </div>
             </td>
         </tr>`;

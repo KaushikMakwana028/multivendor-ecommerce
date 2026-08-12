@@ -302,7 +302,7 @@ class Category extends CI_Controller
             'Category Added Successfully.'
         );
 
-        redirect('category');
+        redirect('admin/category');
     }
 
     /*
@@ -418,7 +418,7 @@ class Category extends CI_Controller
             'Category Updated Successfully.'
         );
 
-        redirect('category');
+        redirect('admin/category');
     }
 
     /*
@@ -462,6 +462,6 @@ class Category extends CI_Controller
             'Category Deleted Successfully.'
         );
 
-        redirect('category');
+        redirect('admin/category');
     }
 }

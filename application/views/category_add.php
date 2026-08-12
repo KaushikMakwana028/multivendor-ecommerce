@@ -7,7 +7,7 @@
         <h4>Add Category</h4>
         <p>Create a new product category.</p>
     </div>
-    <a href="<?= base_url('category') ?>" class="btn-outline-light-custom">
+    <a href="<?= base_url('admin/category') ?>" class="btn-outline-light-custom">
         <i class="fas fa-arrow-left"></i> Back
     </a>
 </div>
@@ -19,7 +19,7 @@
                 <h6><i class="fas fa-list me-2" style="color:var(--primary-red);"></i>Category Details</h6>
             </div>
             <div class="card-body-dark">
-                <form method="post" action="<?= site_url('category/store') ?>" enctype="multipart/form-data">
+                <form method="post" action="<?= site_url('admin/category/store') ?>" enctype="multipart/form-data">
                     <input type="hidden"
                         name="<?= $this->security->get_csrf_token_name(); ?>"
                         value="<?= $this->security->get_csrf_hash(); ?>">
@@ -54,7 +54,7 @@
                     <button type="submit" class="btn-red">
                         <i class="fas fa-save"></i> Save Category
                     </button>
-                    <a href="<?= site_url('category') ?>" class="btn-outline-light-custom ms-2">Cancel</a>
+                    <a href="<?= site_url('admin/category') ?>" class="btn-outline-light-custom ms-2">Cancel</a>
                 </form>
             </div>
         </div>

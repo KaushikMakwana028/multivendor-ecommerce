@@ -7,12 +7,12 @@
         <h4>Edit Product</h4>
         <p>Update product details.</p>
     </div>
-    <a href="<?= site_url('product') ?>" class="btn-outline-light-custom">
+    <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom">
         <i class="fas fa-arrow-left"></i> Back
     </a>
 </div>
 
-<form method="POST" action="<?= site_url('product/update/' . $product->id) ?>" enctype="multipart/form-data">
+<form method="POST" action="<?= site_url('admin/product/update/' . $product->id) ?>" enctype="multipart/form-data">
     <input type="hidden"
         name="<?= $this->security->get_csrf_token_name(); ?>"
         value="<?= $this->security->get_csrf_hash(); ?>">
@@ -192,7 +192,7 @@
                     <button type="submit" class="btn-red w-100 justify-content-center">
                         <i class="fas fa-save"></i> Update Product
                     </button>
-                    <a href="<?= site_url('product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2 d-flex align-items-center">Cancel</a>
+                    <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2 d-flex align-items-center">Cancel</a>
                 </div>
             </div>
         </div>

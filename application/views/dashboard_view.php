@@ -714,13 +714,13 @@
 <div class="page-header">
     <div>
         <h4>Dashboard</h4>
-        <p>Welcome back, <strong><?= htmlspecialchars($this->session->userdata('admin_name')) ?></strong>! Here's your shop overview.</p>
+        <p>Welcome back, <strong><?= htmlspecialchars($this->session->userdata('admin_name') ?? '') ?></strong>! Here's your shop overview.</p>
     </div>
     <div class="header-actions">
-        <a href="<?= site_url('product/add') ?>" class="btn-primary">
+        <a href="<?= site_url('admin/product/add') ?>" class="btn-primary">
             <i class="fas fa-plus"></i> Add Product
         </a>
-        <a href="<?= site_url('order') ?>" class="btn-secondary">
+        <a href="<?= site_url('admin/order') ?>" class="btn-secondary">
             <i class="fas fa-shopping-cart"></i> Orders
         </a>
     </div>
@@ -846,7 +846,7 @@
     <div class="table-card">
         <div class="table-card-header">
             <h6><i class="fas fa-shopping-cart"></i> Recent Orders</h6>
-            <a href="<?= site_url('order') ?>" class="link-primary">View All <i class="fas fa-arrow-right"></i></a>
+            <a href="<?= site_url('admin/order') ?>" class="link-primary">View All <i class="fas fa-arrow-right"></i></a>
         </div>
         <div class="table-responsive">
             <?php if (!empty($recent_orders)): ?>
@@ -869,7 +869,7 @@
                                 </td>
                                 <td>
                                     <div class="customer-info">
-                                        <span class="customer-name"><?= htmlspecialchars($order['customer_name']) ?></span>
+                                        <span class="customer-name"><?= htmlspecialchars($order['customer_name'] ?? 'Guest') ?></span>
                                         <span class="customer-mobile"><?= $order['mobile'] ?? '' ?></span>
                                     </div>
                                 </td>
@@ -890,7 +890,7 @@
                                 </td>
                                 <td class="date"><?= date('d M, h:i A', strtotime($order['created_at'])) ?></td>
                                 <td>
-                                    <a href="<?= site_url('orders/view/' . $order['id']) ?>"
+                                    <a href="<?= site_url('admin/orders/view/' . $order['id']) ?>"
                                         class="btn-action"
                                         title="View Details">
                                         <i class="fas fa-eye"></i>
@@ -913,7 +913,7 @@
     <div class="table-card alert-card">
         <div class="table-card-header">
             <h6><i class="fas fa-exclamation-triangle"></i> Low Stock Alert</h6>
-            <a href="<?= site_url('product') ?>" class="link-danger">View All <i class="fas fa-arrow-right"></i></a>
+            <a href="<?= site_url('admin/product') ?>" class="link-danger">View All <i class="fas fa-arrow-right"></i></a>
         </div>
         <div class="low-stock-list">
             <?php if (!empty($low_stock_products)): ?>
@@ -922,7 +922,7 @@
                         <div class="product-thumb">
                             <?php if (!empty($product['image'])): ?>
                                 <img src="<?= base_url('uploads/products/' . $product['image']) ?>"
-                                    alt="<?= htmlspecialchars($product['name']) ?>">
+                                    alt="<?= htmlspecialchars($product['name'] ?? '') ?>">
                             <?php else: ?>
                                 <div class="thumb-placeholder">
                                     <i class="fas fa-image"></i>
@@ -930,12 +930,12 @@
                             <?php endif; ?>
                         </div>
                         <div class="product-info">
-                            <strong><?= htmlspecialchars($product['name']) ?></strong>
+                            <strong><?= htmlspecialchars($product['name'] ?? '') ?></strong>
                             <span class="stock-warning">
                                 <i class="fas fa-box"></i> Only <?= $product['stock'] ?> left
                             </span>
                         </div>
-                        <a href="<?= site_url('product/edit/' . $product['id']) ?>" class="btn-restock">
+                        <a href="<?= site_url('admin/product/edit/' . $product['id']) ?>" class="btn-restock">
                             <i class="fas fa-plus"></i> Restock
                         </a>
                     </div>

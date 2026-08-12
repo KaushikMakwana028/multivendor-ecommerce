@@ -166,7 +166,7 @@ class Product extends CI_Controller
         }
 
         $this->session->set_flashdata('success', 'Product Added Successfully.');
-        redirect('product');
+        redirect('admin/product');
     }
 
     public function edit($id = 0)
@@ -366,7 +366,7 @@ class Product extends CI_Controller
         );
 
         $this->session->set_flashdata('success', 'Product Updated Successfully.');
-        redirect('product');
+        redirect('admin/product');
     }
 
     /**
@@ -574,6 +574,6 @@ class Product extends CI_Controller
             'Product Deleted Successfully.'
         );
 
-        redirect('product');
+        redirect('admin/product');
     }
 }

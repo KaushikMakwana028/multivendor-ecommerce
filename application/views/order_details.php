@@ -14,7 +14,7 @@
 
 <div class="page-header">
     <div>
-        <a href="<?= site_url('order') ?>" class="btn-outline-light-custom" style="margin-bottom: 10px;">
+        <a href="<?= site_url('admin/order') ?>" class="btn-outline-light-custom" style="margin-bottom: 10px;">
             <i class="fas fa-arrow-left"></i> Back to Orders
         </a>
         <h4>Order Details</h4>
@@ -22,7 +22,7 @@
     </div>
     <div style="display: flex; gap: 10px; align-items: flex-start;">
         <?php if ($order['status'] === 'delivered'): ?>
-            <a href="<?= site_url('order/invoice/' . $order['id']) ?>" class="btn-red">
+            <a href="<?= site_url('admin/order/print_invoice/' . $order['id']) ?>" class="btn-red">
                 <i class="fas fa-file-invoice"></i> Generate Invoice
             </a>
         <?php endif; ?>
@@ -334,11 +334,11 @@
             </div>
 
             <div style="display:flex; flex-direction:column; gap:8px; margin-top:15px;">
-                <button class="btn-outline-light-custom" onclick="window.open('<?= site_url('order/print_local_label/' . $order['id']) ?>', '_blank')">
+                <button class="btn-outline-light-custom" onclick="window.open('<?= site_url('admin/order/print_local_label/' . $order['id']) ?>', '_blank')">
                     <i class="fas fa-tag"></i> Print Packing Slip
                 </button>
 
-                <button class="btn-outline-light-custom" onclick="window.open('<?= site_url('order/print_invoice/' . $order['id']) ?>', '_blank')">
+                <button class="btn-outline-light-custom" onclick="window.open('<?= site_url('admin/order/print_invoice/' . $order['id']) ?>', '_blank')">
                     <i class="fas fa-file-invoice"></i> Print Invoice
                 </button>
             </div>
@@ -387,7 +387,7 @@ function updateStatus(orderId, status) {
     if (!confirm('Are you sure you want to update this order status to ' + status + '?')) {
         return false;
     }
-    window.location.href = '<?= site_url("order/update_status/") ?>' + orderId + '/' + status;
+    window.location.href = '<?= site_url("admin/order/update_status/") ?>' + orderId + '/' + status;
 }
 
 let currentOrderId = null;
@@ -398,7 +398,7 @@ function openCourierModal(orderId) {
     const modal = new bootstrap.Modal(document.getElementById('courierModal'));
     modal.show();
 
-    fetch('<?= site_url("order/get_couriers/") ?>' + orderId)
+    fetch('<?= site_url("admin/order/get_couriers/") ?>' + orderId)
         .then(res => res.json())
         .then(res => {
             let html = '';
@@ -424,7 +424,7 @@ function openCourierModal(orderId) {
 function selectCourier(courierId) {
     if (!confirm('Assign this courier and generate AWB?')) return;
 
-    fetch('<?= site_url("order/assign_courier/") ?>' + currentOrderId, {
+    fetch('<?= site_url("admin/order/assign_courier/") ?>' + currentOrderId, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'courier_id=' + courierId
@@ -441,7 +441,7 @@ function selectCourier(courierId) {
 }
 
 function refreshTracking(orderId) {
-    fetch('<?= site_url("order/refresh_tracking/") ?>' + orderId)
+    fetch('<?= site_url("admin/order/refresh_tracking/") ?>' + orderId)
         .then(res => res.json())
         .then(() => location.reload());
 }
@@ -449,7 +449,7 @@ function refreshTracking(orderId) {
 function schedulePickup(orderId) {
     if (!confirm('Schedule pickup for this shipment?')) return;
 
-    fetch('<?= site_url("order/schedule_pickup/") ?>' + orderId)
+    fetch('<?= site_url("admin/order/schedule_pickup/") ?>' + orderId)
         .then(res => res.json())
         .then(res => {
             alert(res.message);
@@ -458,7 +458,7 @@ function schedulePickup(orderId) {
 }
 
 function downloadLabel(orderId) {
-    fetch('<?= site_url("order/download_label/") ?>' + orderId)
+    fetch('<?= site_url("admin/order/download_label/") ?>' + orderId)
         .then(res => res.json())
         .then(res => {
             if (res.status) window.open(res.url, '_blank');
@@ -467,7 +467,7 @@ function downloadLabel(orderId) {
 }
 
 function downloadInvoice(orderId) {
-    fetch('<?= site_url("order/download_invoice/") ?>' + orderId)
+    fetch('<?= site_url("admin/order/download_invoice/") ?>' + orderId)
         .then(res => res.json())
         .then(res => {
             if (res.status) window.open(res.url, '_blank');

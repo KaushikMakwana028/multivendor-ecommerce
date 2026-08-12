@@ -7,7 +7,7 @@ class Offers extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        if (!$this->session->userdata('admin_id')) redirect('admin');
+        if (!$this->session->userdata('admin_id')) redirect('admin/login');
         $this->load->helper(['form', 'url', 'file']);
         $this->load->library(['form_validation', 'upload', 'pagination']);
     }
@@ -292,7 +292,7 @@ class Offers extends CI_Controller
 
         $this->db->insert('offers', $data);
         $this->session->set_flashdata('success', 'Offer added successfully.');
-        redirect('offers');
+        redirect('admin/offers');
     }
 
     public function edit($id)
@@ -300,7 +300,7 @@ class Offers extends CI_Controller
         $data['offer'] = $this->db->get_where('offers', ['id' => $id])->row_array();
         if (!$data['offer']) {
             $this->session->set_flashdata('error', 'Offer not found.');
-            redirect('offers');
+            redirect('admin/offers');
         }
         $data['categories'] = $this->db->where('is_active', 1)->get('categories')->result_array();
         $data['products'] = $this->db->where('is_active', 1)->get('products')->result_array();
@@ -316,14 +316,19 @@ class Offers extends CI_Controller
         $offer = $this->db->get_where('offers', ['id' => $id])->row_array();
         if (!$offer) {
             $this->session->set_flashdata('error', 'Offer not found.');
-            redirect('offers');
+            redirect('admin/offers');
         }
 
         $this->form_validation->set_rules('title', 'Offer Title', 'required');
         $this->form_validation->set_rules('offer_type', 'Offer Type', 'required');
         $this->form_validation->set_rules('start_date', 'Start Date', 'required');
         $this->form_validation->set_rules('end_date', 'End Date', 'required|callback_validate_end_date');
-        $this->form_validation->set_rules('coupon_code', 'Coupon Code', 'is_unique[offers.coupon_code,id,' . $id . ']');
+
+        $original_coupon = !empty($offer['coupon_code']) ? trim($offer['coupon_code']) : '';
+        $new_coupon = !empty($this->input->post('coupon_code')) ? trim($this->input->post('coupon_code')) : '';
+        if ($new_coupon !== $original_coupon) {
+            $this->form_validation->set_rules('coupon_code', 'Coupon Code', 'is_unique[offers.coupon_code]');
+        }
 
         if ($this->form_validation->run() == FALSE) {
             $this->edit($id);
@@ -365,7 +370,7 @@ class Offers extends CI_Controller
 
         $this->db->where('id', $id)->update('offers', $data);
         $this->session->set_flashdata('success', 'Offer updated successfully.');
-        redirect('offers');
+        redirect('admin/offers');
     }
 
     public function delete($id)
@@ -373,12 +378,12 @@ class Offers extends CI_Controller
         $offer = $this->db->get_where('offers', ['id' => $id])->row_array();
         if (!$offer) {
             $this->session->set_flashdata('error', 'Offer not found.');
-            redirect('offers');
+            redirect('admin/offers');
         }
         if (!empty($offer['image']) && file_exists('./uploads/offers/' . $offer['image'])) unlink('./uploads/offers/' . $offer['image']);
         $this->db->delete('offers', ['id' => $id]);
         $this->session->set_flashdata('success', 'Offer deleted successfully.');
-        redirect('offers');
+        redirect('admin/offers');
     }
 
     public function change_status($id)
@@ -386,11 +391,11 @@ class Offers extends CI_Controller
         $offer = $this->db->get_where('offers', ['id' => $id])->row_array();
         if (!$offer) {
             $this->session->set_flashdata('error', 'Offer not found.');
-            redirect('offers');
+            redirect('admin/offers');
         }
         $this->db->where('id', $id)->update('offers', ['is_active' => $offer['is_active'] == 1 ? 0 : 1]);
         $this->session->set_flashdata('success', 'Offer status updated.');
-        redirect('offers');
+        redirect('admin/offers');
     }
 
     public function toggle_featured($id)
@@ -398,11 +403,11 @@ class Offers extends CI_Controller
         $offer = $this->db->get_where('offers', ['id' => $id])->row_array();
         if (!$offer) {
             $this->session->set_flashdata('error', 'Offer not found.');
-            redirect('offers');
+            redirect('admin/offers');
         }
         $this->db->where('id', $id)->update('offers', ['is_featured' => $offer['is_featured'] == 1 ? 0 : 1]);
         $this->session->set_flashdata('success', 'Offer featured status updated.');
-        redirect('offers');
+        redirect('admin/offers');
     }
 
     public function validate_end_date($end_date)

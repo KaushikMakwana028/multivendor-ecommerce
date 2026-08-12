@@ -120,7 +120,7 @@ class Dashboard extends CI_Controller
         $user = $this->General_model->getOne('users', array('id' => $user_id));
 
         if (!$user) {
-            redirect('admin');
+            redirect('admin/login');
         }
 
         if ($this->input->post()) {
@@ -219,7 +219,7 @@ class Dashboard extends CI_Controller
                     $this->session->set_userdata('admin_image', $image);
 
                     $this->session->set_flashdata('success', 'Profile Updated Successfully.');
-                    redirect('profile');
+                    redirect('admin/profile');
                 }
             } else {
                 $data['error'] = validation_errors();

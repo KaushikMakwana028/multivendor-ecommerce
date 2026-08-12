@@ -17,7 +17,7 @@
         <h4>Offers Management</h4>
         <p>Manage all promotional offers</p>
     </div>
-    <a href="<?= site_url('offers/create') ?>" class="btn-red">
+    <a href="<?= site_url('admin/offers/create') ?>" class="btn-red">
         <i class="fas fa-plus"></i> Add Offer
     </a>
 </div>
@@ -138,10 +138,10 @@
                                 <td><?= $offer['is_featured'] ? '<span style="background:rgba(76,175,80,0.15);color:#81c784;padding:4px 10px;border-radius:4px;font-size:11px;">Featured</span>' : '' ?></td>
                                 <td>
                                     <div style="display:flex;gap:5px;">
-                                        <a href="<?= site_url('offers/edit/' . $offer['id']) ?>" class="action-btn edit" title="Edit"><i class="fas fa-pencil-alt"></i></a>
-                                        <a href="<?= site_url('offers/change_status/' . $offer['id']) ?>" class="action-btn <?= $offer['is_active'] ? 'delete' : 'view' ?>" title="<?= $offer['is_active'] ? 'Deactivate' : 'Activate' ?>"><i class="fas fa-<?= $offer['is_active'] ? 'eye-slash' : 'eye' ?>"></i></a>
-                                        <a href="<?= site_url('offers/toggle_featured/' . $offer['id']) ?>" class="action-btn <?= $offer['is_featured'] ? 'delete' : 'view' ?>" title="<?= $offer['is_featured'] ? 'Unfeature' : 'Feature' ?>"><i class="fas fa-<?= $offer['is_featured'] ? 'star' : 'star' ?>"></i></a>
-                                        <a href="<?= site_url('offers/delete/' . $offer['id']) ?>" class="action-btn delete" title="Delete" onclick="return confirm('Delete this offer?')"><i class="fas fa-trash-alt"></i></a>
+                                        <a href="<?= site_url('admin/offers/edit/' . $offer['id']) ?>" class="action-btn edit" title="Edit"><i class="fas fa-pencil-alt"></i></a>
+                                        <a href="<?= site_url('admin/offers/change_status/' . $offer['id']) ?>" class="action-btn <?= $offer['is_active'] ? 'delete' : 'view' ?>" title="<?= $offer['is_active'] ? 'Deactivate' : 'Activate' ?>"><i class="fas fa-<?= $offer['is_active'] ? 'eye-slash' : 'eye' ?>"></i></a>
+                                        <a href="<?= site_url('admin/offers/toggle_featured/' . $offer['id']) ?>" class="action-btn <?= $offer['is_featured'] ? 'delete' : 'view' ?>" title="<?= $offer['is_featured'] ? 'Unfeature' : 'Feature' ?>"><i class="fas fa-<?= $offer['is_featured'] ? 'star' : 'star' ?>"></i></a>
+                                        <a href="<?= site_url('admin/offers/delete/' . $offer['id']) ?>" class="action-btn delete" title="Delete" onclick="return confirm('Delete this offer?')"><i class="fas fa-trash-alt"></i></a>
                                     </div>
                                 </td>
                             </tr>
@@ -417,7 +417,7 @@
             showLoading();
 
             $.ajax({
-                url: '<?= site_url("offers/get_offers") ?>',
+                url: '<?= site_url("admin/offers/get_offers") ?>',
                 type: 'POST',
                 data: {
                     page: currentPage,

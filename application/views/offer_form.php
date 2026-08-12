@@ -3,10 +3,10 @@
 <?php endif; ?>
 
 <div class="page-header">
-    <div><a href="<?= site_url('offers') ?>" class="btn-outline-light-custom" style="margin-bottom:10px;"><i class="fas fa-arrow-left"></i> Back</a><h4><?= isset($offer) ? 'Edit Offer' : 'Add Offer' ?></h4></div>
+    <div><a href="<?= site_url('admin/offers') ?>" class="btn-outline-light-custom" style="margin-bottom:10px;"><i class="fas fa-arrow-left"></i> Back</a><h4><?= isset($offer) ? 'Edit Offer' : 'Add Offer' ?></h4></div>
 </div>
 
-<form action="<?= isset($offer) ? site_url('offers/update/' . $offer['id']) : site_url('offers/store') ?>" method="post" enctype="multipart/form-data">
+<form action="<?= isset($offer) ? site_url('admin/offers/update/' . $offer['id']) : site_url('admin/offers/store') ?>" method="post" enctype="multipart/form-data">
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="card-dark mb-4">
@@ -127,7 +127,7 @@
             <div class="card-dark">
                 <div class="card-body-dark">
                     <button type="submit" class="btn-red" style="width:100%;margin-bottom:10px;"><i class="fas fa-save"></i> <?= isset($offer) ? 'Update Offer' : 'Save Offer' ?></button>
-                    <a href="<?= site_url('offers') ?>" class="btn-outline-light-custom" style="width:100%;"><i class="fas fa-times"></i> Cancel</a>
+                    <a href="<?= site_url('admin/offers') ?>" class="btn-outline-light-custom" style="width:100%;"><i class="fas fa-times"></i> Cancel</a>
                 </div>
             </div>
         </div>
