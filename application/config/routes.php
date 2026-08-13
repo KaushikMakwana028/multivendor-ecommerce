@@ -85,10 +85,27 @@ $route['admin/login/verify_register_otp'] = 'Login/verify_register_otp';
 
 /*
 |--------------------------------------------------------------------------
+| Retail Authentication
+|--------------------------------------------------------------------------
+*/
+$route['retail/admin/login']    = 'retail/Login/login';
+$route['retail']                = 'retail/Login/index';
+$route['retail/admin']          = 'retail/Login/index';
+$route['retail/admin/register'] = 'retail/Login/register';
+$route['retail/admin/logout']   = 'retail/Login/logout';
+$route['retail/admin/profile']  = 'retail/Dashboard/profile';
+$route['retail/admin/login/send_login_otp'] = 'retail/Login/send_login_otp';
+$route['retail/admin/login/verify_login_otp'] = 'retail/Login/verify_login_otp';
+$route['retail/admin/login/send_register_otp'] = 'retail/Login/send_register_otp';
+$route['retail/admin/login/verify_register_otp'] = 'retail/Login/verify_register_otp';
+
+/*
+|--------------------------------------------------------------------------
 | Dashboard
 |--------------------------------------------------------------------------
 */
 $route['admin/dashboard'] = 'Dashboard/index';
+$route['retail/admin/dashboard'] = 'retail/Dashboard/index';
 
 /*
 |--------------------------------------------------------------------------
@@ -117,6 +134,19 @@ $route['admin/category/get_categories'] = 'Category/get_categories';
 
 /*
 |--------------------------------------------------------------------------
+| Retail Categories
+|--------------------------------------------------------------------------
+*/
+$route['retail/admin/category']               = 'retail/Category/index';
+$route['retail/admin/category/add']           = 'retail/Category/add';
+$route['retail/admin/category/store']         = 'retail/Category/store';
+$route['retail/admin/category/edit/(:num)']   = 'retail/Category/edit/$1';
+$route['retail/admin/category/update/(:num)'] = 'retail/Category/update/$1';
+$route['retail/admin/category/delete/(:num)'] = 'retail/Category/delete/$1';
+$route['retail/admin/category/get_categories'] = 'retail/Category/get_categories';
+
+/*
+|--------------------------------------------------------------------------
 | Products
 |--------------------------------------------------------------------------
 */
@@ -127,6 +157,19 @@ $route['admin/product/edit/(:num)']   = 'Product/edit/$1';
 $route['admin/product/update/(:num)'] = 'Product/update/$1';
 $route['admin/product/delete/(:num)'] = 'Product/delete/$1';
 $route['admin/product/ajax_list']      = 'Product/ajax_list';
+
+/*
+|--------------------------------------------------------------------------
+| Retail Products
+|--------------------------------------------------------------------------
+*/
+$route['retail/admin/product']               = 'retail/Product/index';
+$route['retail/admin/product/add']           = 'retail/Product/add';
+$route['retail/admin/product/store']         = 'retail/Product/store';
+$route['retail/admin/product/edit/(:num)']   = 'retail/Product/edit/$1';
+$route['retail/admin/product/update/(:num)'] = 'retail/Product/update/$1';
+$route['retail/admin/product/delete/(:num)'] = 'retail/Product/delete/$1';
+$route['retail/admin/product/ajax_list']      = 'retail/Product/ajax_list';
 
 /*
 |--------------------------------------------------------------------------
@@ -171,6 +214,20 @@ $route['admin/home_banners/get_banners']   = 'Home_banners/get_banners';
 
 /*
 |--------------------------------------------------------------------------
+| Retail Home Banners
+|--------------------------------------------------------------------------
+*/
+$route['retail/admin/home_banners']               = 'retail/Home_banners/index';
+$route['retail/admin/home_banners/create']        = 'retail/Home_banners/create';
+$route['retail/admin/home_banners/store']         = 'retail/Home_banners/store';
+$route['retail/admin/home_banners/edit/(:num)']   = 'retail/Home_banners/edit/$1';
+$route['retail/admin/home_banners/update/(:num)'] = 'retail/Home_banners/update/$1';
+$route['retail/admin/home_banners/delete/(:num)'] = 'retail/Home_banners/delete/$1';
+$route['retail/admin/home_banners/change_status/(:num)'] = 'retail/Home_banners/change_status/$1';
+$route['retail/admin/home_banners/get_banners']   = 'retail/Home_banners/get_banners';
+
+/*
+|--------------------------------------------------------------------------
 | Offers
 |--------------------------------------------------------------------------
 */
@@ -183,6 +240,21 @@ $route['admin/offers/delete/(:num)'] = 'Offers/delete/$1';
 $route['admin/offers/change_status/(:num)'] = 'Offers/change_status/$1';
 $route['admin/offers/toggle_featured/(:num)'] = 'Offers/toggle_featured/$1';
 $route['admin/offers/get_offers']    = 'Offers/get_offers';
+
+/*
+|--------------------------------------------------------------------------
+| Retail Offers
+|--------------------------------------------------------------------------
+*/
+$route['retail/admin/offers']               = 'retail/Offers/index';
+$route['retail/admin/offers/create']        = 'retail/Offers/create';
+$route['retail/admin/offers/store']         = 'retail/Offers/store';
+$route['retail/admin/offers/edit/(:num)']   = 'retail/Offers/edit/$1';
+$route['retail/admin/offers/update/(:num)'] = 'retail/Offers/update/$1';
+$route['retail/admin/offers/delete/(:num)'] = 'retail/Offers/delete/$1';
+$route['retail/admin/offers/change_status/(:num)'] = 'retail/Offers/change_status/$1';
+$route['retail/admin/offers/toggle_featured/(:num)'] = 'retail/Offers/toggle_featured/$1';
+$route['retail/admin/offers/get_offers']    = 'retail/Offers/get_offers';
 
 /*
 |--------------------------------------------------------------------------
