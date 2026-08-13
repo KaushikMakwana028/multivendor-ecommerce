@@ -22,7 +22,7 @@
     </div>
     <div style="display: flex; gap: 10px; align-items: flex-start;">
         <?php if ($order['status'] === 'delivered'): ?>
-            <a href="<?= site_url('admin/order/print_invoice/' . $order['id']) ?>" class="btn-red">
+            <a href="<?= site_url('admin/order/print_invoice/' . $order['id']) ?>" class="btn-red" target="_blank">
                 <i class="fas fa-file-invoice"></i> Generate Invoice
             </a>
         <?php endif; ?>

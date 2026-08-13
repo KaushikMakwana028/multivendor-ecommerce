@@ -197,8 +197,9 @@ class Order extends CI_Controller
             $invoice_btn = '';
             if ($order['status'] === 'delivered') {
                 $invoice_btn = '
-                    <a href="' . site_url('admin/orders/invoice/' . (int)$order['id']) . '" 
+                    <a href="' . site_url('admin/order/print_invoice/' . (int)$order['id']) . '" 
                        class="action-btn" 
+                       target="_blank"
                        title="Download Invoice">
                         <i class="fas fa-file-invoice"></i>
                     </a>
@@ -272,7 +273,7 @@ class Order extends CI_Controller
 
                     <td>
                         <div style="display:flex; gap:5px;">
-                            <a href="' . site_url('order/view/' . (int)$order['id']) . '" 
+                            <a href="' . site_url('admin/order/view/' . (int)$order['id']) . '" 
                                class="action-btn view" 
                                title="View Details">
                                 <i class="fas fa-eye"></i>
@@ -607,7 +608,7 @@ class Order extends CI_Controller
             }
         }
 
-        echo json_encode(['status' => true, 'url' => site_url('order/print_label/' . $order_id)]);
+        echo json_encode(['status' => true, 'url' => site_url('admin/order/print_label/' . $order_id)]);
     }
 
     public function print_label($order_id)
@@ -698,7 +699,7 @@ class Order extends CI_Controller
             }
         }
 
-        echo json_encode(['status' => true, 'url' => site_url('order/print_invoice/' . $order_id)]);
+        echo json_encode(['status' => true, 'url' => site_url('admin/order/print_invoice/' . $order_id)]);
     }
 
     public function print_invoice($order_id)

@@ -139,6 +139,9 @@ $route['admin/order/view/(:num)']   = 'Order/view/$1';
 $route['admin/orders/view/(:num)']  = 'Order/view/$1';
 $route['admin/order/print_label/(:num)']   = 'Order/print_label/$1';
 $route['admin/order/print_invoice/(:num)'] = 'Order/print_invoice/$1';
+$route['admin/orders/print_invoice/(:num)'] = 'Order/print_invoice/$1';
+$route['admin/order/invoice/(:num)']       = 'Order/print_invoice/$1';
+$route['admin/orders/invoice/(:num)']      = 'Order/print_invoice/$1';
 $route['admin/order/delete_order/(:num)']  = 'Order/delete_order/$1';
 $route['admin/order/get_orders']           = 'Order/get_orders';
 $route['admin/order/mark_local_delivery/(:num)'] = 'Order/mark_local_delivery/$1';
@@ -149,6 +152,7 @@ $route['admin/order/schedule_pickup/(:num)'] = 'Order/schedule_pickup/$1';
 $route['admin/order/download_label/(:num)'] = 'Order/download_label/$1';
 $route['admin/order/print_local_label/(:num)'] = 'Order/print_local_label/$1';
 $route['admin/order/download_invoice/(:num)'] = 'Order/download_invoice/$1';
+$route['admin/orders/download_invoice/(:num)'] = 'Order/download_invoice/$1';
 $route['admin/order/refresh_tracking/(:num)'] = 'Order/refresh_tracking/$1';
 
 /*
