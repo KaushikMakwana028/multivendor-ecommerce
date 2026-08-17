@@ -6,7 +6,7 @@ class Dashboard extends CI_Controller
     {
         parent::__construct();
 
-        $this->load->file(APPPATH . 'controllers/Login.php');
+        $this->load->file(APPPATH . 'controllers/admin/Login.php');
         Login::check_login();
 
         $this->load->model('General_model');
@@ -105,9 +105,9 @@ class Dashboard extends CI_Controller
 
         $data['page_title'] = 'Dashboard';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('dashboard_view', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/dashboard_view', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
     /*
     |--------------------------------------------------------------------------
@@ -229,8 +229,8 @@ class Dashboard extends CI_Controller
         $data['user'] = $this->General_model->getOne('users', array('id' => $user_id));
         $data['page_title'] = 'Profile';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('profile_view', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/profile_view', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 }

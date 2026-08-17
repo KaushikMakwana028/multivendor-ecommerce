@@ -35,12 +35,14 @@ class Dashboard extends CI_Controller
         if ($has_retail_orders) {
             $total_rev = $this->db
                 ->select('SUM(total_amount) as total')
+                ->where('retailer_id', $user_id)
                 ->where('payment_status', 'paid')
                 ->get('retail_orders')->row();
             $data['total_revenue'] = (float)($total_rev->total ?? 0);
 
             $today_rev = $this->db
                 ->select('SUM(total_amount) as total')
+                ->where('retailer_id', $user_id)
                 ->where('payment_status', 'paid')
                 ->where('DATE(created_at)', date('Y-m-d'))
                 ->get('retail_orders')->row();
@@ -48,6 +50,7 @@ class Dashboard extends CI_Controller
 
             $month_rev = $this->db
                 ->select('SUM(total_amount) as total')
+                ->where('retailer_id', $user_id)
                 ->where('payment_status', 'paid')
                 ->where('MONTH(created_at)', date('m'))
                 ->where('YEAR(created_at)', date('Y'))
@@ -55,15 +58,16 @@ class Dashboard extends CI_Controller
             $data['month_revenue'] = (float)($month_rev->total ?? 0);
 
             // ORDER STATS
-            $data['total_orders'] = $this->db->count_all_results('retail_orders');
-            $data['pending_orders'] = $this->db->where('status', 'pending')->count_all_results('retail_orders');
-            $data['processing_orders'] = $this->db->where_in('status', ['processing', 'confirmed', 'shipped'])->count_all_results('retail_orders');
-            $data['completed_orders'] = $this->db->where('status', 'delivered')->count_all_results('retail_orders');
+            $data['total_orders'] = $this->db->where('retailer_id', $user_id)->count_all_results('retail_orders');
+            $data['pending_orders'] = $this->db->where('retailer_id', $user_id)->where('status', 'pending')->count_all_results('retail_orders');
+            $data['processing_orders'] = $this->db->where('retailer_id', $user_id)->where_in('status', ['processing', 'confirmed', 'shipped'])->count_all_results('retail_orders');
+            $data['completed_orders'] = $this->db->where('retailer_id', $user_id)->where('status', 'delivered')->count_all_results('retail_orders');
 
             // RECENT ORDERS
             $this->db->select('retail_orders.*, retail_users.name as customer_name, retail_users.mobile');
             $this->db->from('retail_orders');
             $this->db->join('retail_users', 'retail_users.id = retail_orders.user_id', 'left');
+            $this->db->where('retail_orders.retailer_id', $user_id);
             $this->db->order_by('retail_orders.id', 'DESC');
             $this->db->limit(8);
             $data['recent_orders'] = $this->db->get()->result_array();
@@ -74,6 +78,7 @@ class Dashboard extends CI_Controller
                 $date = date('Y-m-d', strtotime("-$i days"));
                 $rev_row = $this->db
                     ->select('SUM(total_amount) as total')
+                    ->where('retailer_id', $user_id)
                     ->where('payment_status', 'paid')
                     ->where('DATE(created_at)', $date)
                     ->get('retail_orders')->row();

@@ -1,327 +1,890 @@
-<!DOCTYPE html>
-<html lang="en">
+<style>
+    /* --- Home Page Specific Premium Styles --- */
+    .hero-carousel {
+        position: relative;
+        background-color: var(--bg-dark);
+        border-bottom: 1px solid var(--border-dark);
+    }
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ghanshyam Murtibhandar</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Mukta:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --ivory: #FBF3E7;
-            --ivory-deep: #F1E3C9;
-            --maroon: #7A1F2B;
-            --maroon-deep: #5A1520;
-            --gold: #C6952F;
-            --gold-light: #EAD08B;
-            --ink: #2A1E17;
-            --ink-soft: #6B5B4E;
+    .carousel-item-custom {
+        height: 600px;
+        display: flex;
+        align-items: center;
+        position: relative;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
+    .carousel-item-custom::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(9,9,11,0.95) 30%, rgba(9,9,11,0.4) 100%);
+        z-index: 2;
+    }
+
+    .hero-content {
+        max-width: 600px;
+        position: relative;
+        z-index: 10;
+        padding: 0 15px;
+    }
+
+    .badge-handcrafted {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--gold);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 16px;
+    }
+
+    .hero-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 3.5rem;
+        font-weight: 800;
+        line-height: 1.15;
+        color: var(--text-primary);
+        margin-bottom: 20px;
+    }
+
+    .hero-subtitle {
+        font-size: 16px;
+        color: var(--text-secondary);
+        line-height: 1.7;
+        margin-bottom: 30px;
+    }
+
+    .hero-ctas {
+        display: flex;
+        gap: 16px;
+    }
+
+    .btn-hero-primary {
+        background-color: var(--primary-red);
+        color: white !important;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 14.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 14px 32px;
+        border-radius: 8px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 4px 15px rgba(220, 38, 38, 0.25);
+        transition: all 0.3s;
+        border: none;
+    }
+
+    .btn-hero-primary:hover {
+        background-color: var(--hover-red);
+        box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+        transform: translateY(-2px);
+    }
+
+    .btn-hero-secondary {
+        background-color: transparent;
+        border: 1px solid var(--border-dark);
+        color: var(--text-primary) !important;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 700;
+        font-size: 14.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 14px 32px;
+        border-radius: 8px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        transition: all 0.3s;
+    }
+
+    .btn-hero-secondary:hover {
+        border-color: var(--gold);
+        color: var(--gold) !important;
+        transform: translateY(-2px);
+    }
+
+    /* Trust Badges Grid */
+    .trust-badges-section {
+        border-bottom: 1px solid var(--border-dark);
+        background-color: rgba(255,255,255,0.01);
+    }
+
+    .trust-badge-card {
+        padding: 24px;
+        text-align: center;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        transition: all 0.3s;
+    }
+
+    .trust-badge-card:hover {
+        border-color: var(--gold-border);
+        background-color: rgba(255,255,255,0.02);
+    }
+
+    .trust-badge-icon {
+        font-size: 28px;
+        color: var(--gold);
+        margin-bottom: 14px;
+    }
+
+    .trust-badge-title {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        font-size: 15.5px;
+        color: var(--text-primary);
+        margin-bottom: 6px;
+    }
+
+    .trust-badge-desc {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    /* Categories Strip */
+    .category-strip {
+        background-color: var(--bg-dark);
+        border-bottom: 1px solid var(--border-dark);
+        padding: 16px 0;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .category-items-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+    }
+
+    .category-item-link {
+        font-family: 'Outfit', sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        text-decoration: none;
+        transition: color 0.25s;
+    }
+
+    .category-item-link:hover {
+        color: var(--text-primary);
+    }
+
+    /* Dynamic Grid Layout */
+    .fluid-product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 24px;
+    }
+
+    .product-card-home {
+        background-color: var(--card-glass);
+        border: 1px solid var(--border-dark);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        position: relative;
+    }
+
+    .product-card-home:hover {
+        border-color: var(--gold-border);
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .product-img-wrap-home {
+        position: relative;
+        padding-top: 100%;
+        background-color: #0d0d0e;
+        overflow: hidden;
+    }
+
+    .product-img-home {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .product-card-home:hover .product-img-home {
+        transform: scale(1.05);
+    }
+
+    .product-info-home {
+        padding: 20px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .product-cat-home {
+        font-size: 11px;
+        color: var(--gold);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+    }
+
+    .product-name-home {
+        font-family: 'Outfit', sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 10px;
+        line-height: 1.4;
+    }
+
+    .product-name-home a {
+        color: var(--text-primary);
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+
+    .product-name-home a:hover {
+        color: var(--gold);
+    }
+
+    .product-price-row-home {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .product-price-home {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--primary-red);
+    }
+
+    .product-mrp-home {
+        font-size: 13.5px;
+        color: var(--text-secondary);
+        text-decoration: line-through;
+    }
+
+    .btn-add-cart-home {
+        background-color: rgba(255,255,255,0.03);
+        border: 1px solid var(--border-dark);
+        color: var(--text-primary);
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 13.5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: all 0.25s;
+    }
+
+    .btn-add-cart-home:hover {
+        background-color: var(--primary-red);
+        border-color: var(--primary-red);
+    }
+
+    /* Process Timeline styling */
+    .artisan-process-section {
+        background-color: rgba(255,255,255,0.005);
+        border-top: 1px solid var(--border-dark);
+    }
+
+    .timeline-container {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        margin-top: 40px;
+    }
+
+    .timeline-container::before {
+        content: '';
+        position: absolute;
+        top: 25px;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent 5%, var(--border-dark) 50%, transparent 95%);
+        z-index: 1;
+    }
+
+    .timeline-step {
+        flex: 1;
+        text-align: center;
+        padding: 0 15px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .timeline-node {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background-color: var(--bg-dark);
+        border: 2px solid var(--gold);
+        color: var(--gold);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 18px;
+        margin: 0 auto 20px;
+        box-shadow: 0 0 15px rgba(201, 162, 75, 0.2);
+    }
+
+    .timeline-title {
+        font-family: 'Outfit', sans-serif;
+        font-weight: 600;
+        font-size: 16px;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+    }
+
+    .timeline-desc {
+        font-size: 13px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 991.98px) {
+        .carousel-item-custom {
+            height: 500px;
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        .hero-title {
+            font-size: 2.5rem;
         }
+    }
 
-        html,
-        body {
-            height: 100%;
+    @media (max-width: 767.98px) {
+        .carousel-item-custom {
+            height: 460px;
         }
-
-        body {
-            min-height: 100vh;
-            font-family: 'Mukta', sans-serif;
-            color: var(--ink);
-            background:
-                radial-gradient(circle at 50% -10%, rgba(198, 149, 47, 0.18), transparent 55%),
-                radial-gradient(circle at 50% 110%, rgba(122, 31, 43, 0.10), transparent 55%),
-                var(--ivory);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 32px 20px;
-            position: relative;
-            overflow: hidden;
+        .hero-title {
+            font-size: 1.85rem;
         }
-
-        /* faint repeating diamond lattice, like carved stone tracery */
-        body::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background-image:
-                linear-gradient(45deg, rgba(122, 31, 43, 0.035) 25%, transparent 25%, transparent 75%, rgba(122, 31, 43, 0.035) 75%),
-                linear-gradient(45deg, rgba(122, 31, 43, 0.035) 25%, transparent 25%, transparent 75%, rgba(122, 31, 43, 0.035) 75%);
-            background-size: 64px 64px;
-            background-position: 0 0, 32px 32px;
-            pointer-events: none;
+        .hero-ctas {
+            flex-direction: column;
+            gap: 12px;
         }
-
-        .home {
-            position: relative;
-            width: min(720px, 100%);
-            text-align: center;
-            padding: 56px 40px 48px;
-            animation: rise 0.9s ease-out both;
-        }
-
-        @keyframes rise {
-            from {
-                opacity: 0;
-                transform: translateY(18px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* ---------- signature: temple-arch frame with diya ---------- */
-        .arch-wrap {
-            position: relative;
-            width: 172px;
-            height: 172px;
-            margin: 0 auto 26px;
-        }
-
-        .arch-wrap svg {
-            position: absolute;
-            inset: 0;
+        .hero-ctas a {
             width: 100%;
+            text-align: center;
+            justify-content: center;
+        }
+
+        /* Timeline vertical collapse */
+        .timeline-container {
+            flex-direction: column;
+            gap: 30px;
+        }
+        .timeline-container::before {
+            width: 2px;
             height: 100%;
+            top: 0;
+            left: 25px;
+            background: linear-gradient(180deg, transparent 5%, var(--border-dark) 50%, transparent 95%);
         }
-
-        .flame {
-            transform-origin: center bottom;
-            animation: flicker 2.6s ease-in-out infinite;
+        .timeline-step {
+            text-align: left;
+            padding-left: 70px;
+            padding-right: 0;
         }
-
-        @keyframes flicker {
-
-            0%,
-            100% {
-                transform: scaleY(1) scaleX(1) rotate(0deg);
-                opacity: 1;
-            }
-
-            25% {
-                transform: scaleY(1.08) scaleX(0.94) rotate(-2deg);
-                opacity: 0.92;
-            }
-
-            50% {
-                transform: scaleY(0.94) scaleX(1.05) rotate(1.5deg);
-                opacity: 1;
-            }
-
-            75% {
-                transform: scaleY(1.05) scaleX(0.97) rotate(-1deg);
-                opacity: 0.95;
-            }
-        }
-
-        .brand-mark {
+        .timeline-node {
             position: absolute;
-            left: 50%;
-            top: 58%;
-            transform: translate(-50%, -50%);
-            width: 88px;
-            height: 88px;
-            border-radius: 50%;
-            background: linear-gradient(155deg, var(--maroon) 0%, var(--maroon-deep) 100%);
-            color: var(--gold-light);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Rozha One', serif;
-            font-size: 30px;
-            letter-spacing: 1px;
-            box-shadow:
-                0 0 0 3px var(--ivory),
-                0 0 0 5px var(--gold),
-                0 20px 40px rgba(122, 31, 43, 0.28);
+            left: 0;
+            top: 0;
+            margin: 0;
         }
+    }
 
-        .eyebrow {
-            font-family: 'Poppins', sans-serif;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 3.5px;
-            text-transform: uppercase;
-            color: var(--maroon);
-            margin-bottom: 14px;
-        }
+    /* Category circle cards */
+    .category-circle-card {
+        transition: all 0.25s ease;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    .category-circle-card:hover {
+        transform: translateY(-5px);
+    }
+    .category-circle-img-wrap {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        overflow: hidden;
+        margin: 0 auto;
+        border: 2px solid var(--border-dark);
+        background-color: rgba(255,255,255,0.02);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.25s ease;
+    }
+    .category-circle-card:hover .category-circle-img-wrap {
+        border-color: var(--gold);
+        box-shadow: 0 0 15px rgba(201, 162, 75, 0.35);
+    }
+    .category-circle-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .category-circle-placeholder {
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--gold);
+        font-family: 'Outfit', sans-serif;
+    }
+    .category-circle-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        transition: color 0.25s ease;
+    }
+    .category-circle-card:hover .category-circle-title {
+        color: var(--text-primary);
+    }
 
-        h1 {
-            font-family: 'Rozha One', serif;
-            font-weight: 400;
-            font-size: clamp(36px, 6.2vw, 62px);
-            line-height: 1.08;
-            letter-spacing: 0.3px;
-            color: var(--ink);
-            margin-bottom: 18px;
-        }
+    /* Offers home cards */
+    .offer-card-home:hover {
+        border-color: var(--gold-border) !important;
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+    
+    .home-cat-prod-img {
+        transition: transform 0.5s ease !important;
+    }
+    /* Custom Carousel Controls & Indicators */
+    .hero-carousel .carousel-indicators [data-bs-target] {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.4);
+        border: none;
+        margin: 0 5px;
+        transition: all 0.3s ease;
+    }
+    .hero-carousel .carousel-indicators .active {
+        background-color: var(--primary-red);
+        transform: scale(1.2);
+    }
+    .hero-carousel .carousel-control-prev,
+    .hero-carousel .carousel-control-next {
+        width: 50px;
+        height: 50px;
+        background: rgba(9, 9, 11, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        top: 50%;
+        transform: translateY(-50%);
+        opacity: 0;
+        transition: all 0.3s ease;
+        z-index: 15;
+    }
+    .hero-carousel .carousel-control-prev { left: 30px; }
+    .hero-carousel .carousel-control-next { right: 30px; }
+    
+    .hero-carousel:hover .carousel-control-prev,
+    .hero-carousel:hover .carousel-control-next {
+        opacity: 1;
+    }
+    .hero-carousel .carousel-control-prev:hover,
+    .hero-carousel .carousel-control-next:hover {
+        background: var(--primary-red);
+        border-color: var(--primary-red);
+        color: #fff;
+    }
+</style>
 
-        h1 span {
-            display: block;
-            background: linear-gradient(90deg, var(--maroon) 0%, #9A2C3A 50%, var(--maroon) 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-
-        p.tagline {
-            color: var(--ink-soft);
-            font-size: clamp(16px, 2.2vw, 19px);
-            line-height: 1.75;
-            max-width: 520px;
-            margin: 0 auto;
-            font-weight: 400;
-        }
-
-        /* ---------- brass bead-chain divider ---------- */
-        .bead-divider {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            margin: 32px 0 30px;
-        }
-
-        .bead-divider .line {
-            height: 1px;
-            width: 64px;
-            background: linear-gradient(90deg, transparent, var(--gold));
-        }
-
-        .bead-divider .line.right {
-            background: linear-gradient(90deg, var(--gold), transparent);
-        }
-
-        .bead-divider .dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--gold);
-        }
-
-        .bead-divider .dot.center {
-            width: 9px;
-            height: 9px;
-            background: var(--maroon);
-            box-shadow: 0 0 0 3px var(--gold-light);
-        }
-
-        /* ---------- category strip ---------- */
-        .categories {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            gap: 10px 18px;
-            font-family: 'Poppins', sans-serif;
-        }
-
-        .categories .cat {
-            font-size: 13px;
-            font-weight: 600;
-            letter-spacing: 1.1px;
-            text-transform: uppercase;
-            color: var(--maroon-deep);
-            padding: 8px 4px;
-            position: relative;
-        }
-
-        .categories .sep {
-            width: 4px;
-            height: 4px;
-            border-radius: 50%;
-            background: var(--gold);
-            opacity: 0.8;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .home {
-                animation: none;
-            }
-
-            .flame {
-                animation: none;
-            }
-        }
-
-        @media (max-width:480px) {
-            .home {
-                padding: 44px 22px 36px;
-            }
-
-            .arch-wrap {
-                width: 140px;
-                height: 140px;
-            }
-
-            .brand-mark {
-                width: 72px;
-                height: 72px;
-                font-size: 24px;
-            }
-        }
-
-        :focus-visible {
-            outline: 2px solid var(--maroon);
-            outline-offset: 3px;
-        }
-    </style>
-</head>
-
-<body>
-    <main class="home">
-
-        <div class="arch-wrap" aria-hidden="true">
-            <svg viewBox="0 0 172 172" xmlns="http://www.w3.org/2000/svg">
-                <!-- temple gopuram-style arch -->
-                <path d="M20 168 L20 92 C20 45 48 14 86 14 C124 14 152 45 152 92 L152 168"
-                    fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" />
-                <path d="M10 168 L10 96 C10 40 42 4 86 4 C130 4 162 40 162 96 L162 168"
-                    fill="none" stroke="var(--gold)" stroke-width="1" stroke-opacity="0.55" stroke-linecap="round" />
-                <!-- diya flame at the apex -->
-                <g class="flame" transform="translate(86,-2)">
-                    <path d="M0 -18 C6 -12 8 -4 3 2 C1 4 -1 4 -3 2 C-8 -4 -6 -12 0 -18 Z"
-                        fill="var(--gold)" />
-                    <path d="M0 -12 C3 -8 4 -3 1 0 C0 1 -1 1 -1.5 0 C-4 -3 -3 -8 0 -12 Z"
-                        fill="var(--maroon)" />
-                </g>
-            </svg>
-            <div class="brand-mark">GM</div>
+<!-- Hero Slider -->
+<div id="heroCarousel" class="carousel slide hero-carousel" data-bs-ride="carousel" data-bs-interval="5000">
+    <!-- Carousel Indicators -->
+    <?php if (!empty($banners) && count($banners) > 1): ?>
+        <div class="carousel-indicators">
+            <?php foreach ($banners as $index => $banner): ?>
+                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="<?php echo $index; ?>" class="<?php echo ($index == 0) ? 'active' : ''; ?>" aria-current="<?php echo ($index == 0) ? 'true' : 'false'; ?>" aria-label="Slide <?php echo $index + 1; ?>"></button>
+            <?php endforeach; ?>
         </div>
+    <?php endif; ?>
 
-        <p class="eyebrow">Est. in devotion &amp; craft</p>
+    <div class="carousel-inner">
+        <?php if (!empty($banners)): ?>
+            <?php foreach ($banners as $index => $banner): ?>
+                <div class="carousel-item <?php echo ($index == 0) ? 'active' : ''; ?>">
+                    <?php $banner_img_path = base_url('uploads/banners/' . $banner->image); ?>
+                    <div class="carousel-item-custom" style="background-image: url('<?php echo $banner_img_path; ?>');">
+                        <div class="container">
+                            <div class="hero-content">
+                                <div class="badge-handcrafted">
+                                    <i class="fa-solid fa-gem text-danger"></i> Handcrafted in Rajkot
+                                </div>
+                                <h1 class="hero-title"><?php echo htmlspecialchars($banner->title); ?></h1>
+                                <p class="hero-subtitle"><?php echo htmlspecialchars($banner->subtitle); ?></p>
+                                <div class="hero-ctas">
+                                    <a href="<?php echo !empty($banner->button_link) ? site_url($banner->button_link) : '#products-section'; ?>" class="btn-hero-primary">
+                                        <?php echo !empty($banner->button_text) ? htmlspecialchars($banner->button_text) : 'Shop Now'; ?> <i class="fa-solid fa-arrow-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <div class="carousel-item active">
+                <div class="carousel-item-custom" style="background: radial-gradient(circle at 80% 50%, rgba(201, 162, 75, 0.1), transparent), #0d0d0e;">
+                    <div class="container">
+                        <div class="hero-content">
+                            <div class="badge-handcrafted">
+                                <i class="fa-solid fa-gem text-danger"></i> Handcrafted in Rajkot
+                            </div>
+                            <h1 class="hero-title">Divine Marble Idols & Sculptures</h1>
+                            <p class="hero-subtitle">Elevate your prayer spaces with our state-of-the-art marble statues and premium devotional articles carved by master artisans.</p>
+                            <div class="hero-ctas">
+                                <a href="#products-section" class="btn-hero-primary">
+                                    Explore Idols <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                                <a href="<?php echo site_url('categories'); ?>" class="btn-hero-secondary">
+                                    Browse Categories
+                                </a>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
 
-        <h1>Ghanshyam<span>Murtibhandar</span></h1>
+    <!-- Carousel Controls -->
+    <?php if (!empty($banners) && count($banners) > 1): ?>
+        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+        </button>
+    <?php endif; ?>
+</div>
 
-        <p class="tagline">Traditional murti craftsmanship, devotional essentials, and trusted service for homes, temples, and spiritual spaces.</p>
-
-        <div class="bead-divider" aria-hidden="true">
-            <span class="line"></span>
-            <span class="dot"></span>
-            <span class="dot center"></span>
-            <span class="dot"></span>
-            <span class="line right"></span>
+<!-- Trust Badges Section -->
+<section class="trust-badges-section py-5">
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            <div class="col-6 col-md-3">
+                <div class="trust-badge-card">
+                    <i class="fa-solid fa-hammer trust-badge-icon"></i>
+                    <h4 class="trust-badge-title">Artisan Carved</h4>
+                    <p class="trust-badge-desc">100% fine white Rajkot marble</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="trust-badge-card">
+                    <i class="fa-solid fa-truck-ramp-box trust-badge-icon"></i>
+                    <h4 class="trust-badge-title">Safe Delivery</h4>
+                    <p class="trust-badge-desc">Crated heavy-duty secure packaging</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="trust-badge-card">
+                    <i class="fa-solid fa-shield-halved trust-badge-icon"></i>
+                    <h4 class="trust-badge-title">Secure Payments</h4>
+                    <p class="trust-badge-desc">COD & online Razorpay gateways</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="trust-badge-card">
+                    <i class="fa-solid fa-heart trust-badge-icon"></i>
+                    <h4 class="trust-badge-title">Devotional Craft</h4>
+                    <p class="trust-badge-desc">Sculpted strictly under Vastu rules</p>
+                </div>
+            </div>
         </div>
+    </div>
+</section>
 
-        <div class="categories">
-            <span class="cat">Idols</span>
-            <span class="sep"></span>
-            <span class="cat">Puja Essentials</span>
-            <span class="sep"></span>
-            <span class="cat">Home Temples</span>
+<!-- Shop By Category Section -->
+<section class="py-5 bg-black" style="border-top: 1px solid var(--border-dark);">
+    <div class="container text-center">
+        <h2 class="text-center fw-bold mb-5" style="font-family: 'Outfit', sans-serif; letter-spacing: 0.5px;">Shop By Category</h2>
+        <div class="row g-4 justify-content-center">
+            <?php if (!empty($categories)): ?>
+                <?php foreach ($categories as $cat): ?>
+                    <div class="col-4 col-sm-4 col-md-3 col-lg-2">
+                        <a href="<?php echo site_url('categories/' . $cat->id); ?>" class="text-decoration-none">
+                            <div class="category-circle-card">
+                                <div class="category-circle-img-wrap">
+                                    <?php if (!empty($cat->image)): ?>
+                                        <img src="<?php echo base_url('uploads/categories/' . $cat->image); ?>" alt="<?php echo htmlspecialchars($cat->name); ?>" class="category-circle-img" onerror="this.src='<?php echo base_url('uploads/product_placeholder.png'); ?>'">
+                                    <?php else: ?>
+                                        <div class="category-circle-placeholder">
+                                            <?php echo strtoupper(substr($cat->name, 0, 1)); ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                                <h5 class="category-circle-title mt-3"><?php echo htmlspecialchars($cat->name); ?></h5>
+                            </div>
+                        </a>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
+    </div>
+</section>
 
-    </main>
-</body>
+<!-- Retail Added Offers Section -->
+<?php if (!empty($offers)): ?>
+<section class="py-5" style="border-top: 1px solid var(--border-dark); background: linear-gradient(180deg, transparent 0%, rgba(201,162,75,0.02) 100%);">
+    <div class="container">
+        <h2 class="text-center fw-bold mb-5" style="font-family: 'Outfit', sans-serif; letter-spacing: 0.5px;">Special Offers</h2>
+        <div class="row g-4">
+            <?php foreach ($offers as $offer): ?>
+                <div class="col-md-6 col-12">
+                    <div class="offer-card-home" style="display: flex; align-items: center; background-color: var(--card-glass); border: 1px solid var(--border-dark); border-radius: 12px; padding: 20px; gap: 20px; transition: all 0.25s;">
+                        <div style="width: 100px; height: 100px; overflow: hidden; border-radius: 8px; flex-shrink: 0; background-color: #0d0d0e; border: 1px solid var(--border-dark);">
+                            <?php if (!empty($offer->image)): ?>
+                                <img src="<?php echo base_url('uploads/offers/' . $offer->image); ?>" alt="<?php echo htmlspecialchars($offer->title); ?>" style="width: 100%; height: 100%; object-fit: cover;">
+                            <?php else: ?>
+                                <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: var(--gold); font-size: 32px;"><i class="fas fa-tags"></i></div>
+                            <?php endif; ?>
+                        </div>
+                        <div style="flex-grow: 1;">
+                            <span class="badge" style="background-color: var(--primary-red); color: white; font-size: 10px; text-transform: uppercase; margin-bottom: 6px; display: inline-block;"><?php echo htmlspecialchars($offer->offer_type ?? 'Offer'); ?></span>
+                            <h4 style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0 0 6px;"><?php echo htmlspecialchars($offer->title); ?></h4>
+                            <p style="font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; line-height: 1.4;"><?php echo htmlspecialchars($offer->subtitle ?? ''); ?></p>
+                            <?php if (!empty($offer->coupon_code)): ?>
+                                <div style="font-size: 12px; color: var(--gold); font-family: monospace;">Use Coupon: <strong style="border: 1px dashed var(--gold); padding: 2px 6px; border-radius: 4px;"><?php echo htmlspecialchars($offer->coupon_code); ?></strong></div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
 
-</html>
+<!-- Featured Products Grid Section -->
+<section class="py-5" id="products-section" style="border-top: 1px solid var(--border-dark);">
+    <div class="container">
+        <h2 class="text-center fw-bold mb-5" style="font-family: 'Outfit', sans-serif; letter-spacing: 0.5px;">Best Sellers</h2>
+        
+        <div class="fluid-product-grid">
+            <?php if (!empty($products)): ?>
+                <?php foreach ($products as $prod): ?>
+                    <div class="product-card-home">
+                        <!-- Image wrapper -->
+                        <a href="<?php echo site_url('products/' . $prod->id); ?>" class="product-img-wrap-home">
+                            <?php if (!empty($prod->image)): ?>
+                                <img src="<?php echo base_url('uploads/products/' . $prod->image); ?>" alt="<?php echo htmlspecialchars($prod->name); ?>" class="product-img-home" loading="lazy">
+                            <?php else: ?>
+                                <img src="<?php echo base_url('uploads/product_placeholder.png'); ?>" alt="Placeholder" class="product-img-home" loading="lazy">
+                            <?php endif; ?>
+                        </a>
+                        
+                        <!-- Info section -->
+                        <div class="product-info-home">
+                            <div>
+                                <span class="product-cat-home"><?php echo htmlspecialchars($prod->category_name ?? 'Statue'); ?></span>
+                                <h4 class="product-name-home">
+                                    <a href="<?php echo site_url('products/' . $prod->id); ?>">
+                                        <?php echo htmlspecialchars($prod->name); ?>
+                                    </a>
+                                </h4>
+                                
+                                <div class="product-price-row-home">
+                                    <span class="product-price-home">₹<?php echo number_format($prod->price, 2); ?></span>
+                                    <?php if ($prod->mrp > $prod->price): ?>
+                                        <span class="product-mrp-home">₹<?php echo number_format($prod->mrp, 2); ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            
+                            <button onclick="addToCart(<?php echo $prod->id; ?>)" class="btn-add-cart-home">
+                                <i class="fa-solid fa-cart-plus text-danger"></i> Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <div class="col-12 text-center py-5">
+                    <i class="fa-solid fa-box-open text-muted mb-3" style="font-size: 48px;"></i>
+                    <p class="text-secondary">No statues available at the moment.</p>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</section>
+
+<!-- Dynamic Category-Wise Products Sections -->
+<?php if (!empty($category_products)): ?>
+    <?php foreach ($category_products as $cat_data): ?>
+        <section class="py-5" style="border-top: 1px solid var(--border-dark); background-color: rgba(255,255,255,0.002);">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-5">
+                    <h2 class="fw-bold m-0" style="font-family: 'Outfit', sans-serif; letter-spacing: 0.5px; border-left: 4px solid var(--primary-red); padding-left: 12px; font-size: 24px;">
+                        <?php echo htmlspecialchars($cat_data['category']->name); ?> Collection
+                    </h2>
+                    <a href="<?php echo site_url('categories/' . $cat_data['category']->id); ?>" class="text-danger fw-semibold text-decoration-none hover-underline small">
+                        View All <i class="fa-solid fa-chevron-right ms-1"></i>
+                    </a>
+                </div>
+                
+                <div class="fluid-product-grid">
+                    <?php foreach ($cat_data['products'] as $prod): ?>
+                        <div class="product-card-home">
+                            <!-- Image wrapper -->
+                            <a href="<?php echo site_url('products/' . $prod->id); ?>" class="product-img-wrap-home">
+                                <?php if (!empty($prod->image)): ?>
+                                    <img src="<?php echo base_url('uploads/products/' . $prod->image); ?>" alt="<?php echo htmlspecialchars($prod->name); ?>" class="product-img-home home-cat-prod-img" loading="lazy">
+                                <?php else: ?>
+                                    <img src="<?php echo base_url('uploads/product_placeholder.png'); ?>" alt="Placeholder" class="product-img-home home-cat-prod-img" loading="lazy">
+                                <?php endif; ?>
+                            </a>
+                            
+                            <!-- Info section -->
+                            <div class="product-info-home">
+                                <div>
+                                    <span class="product-cat-home"><?php echo htmlspecialchars($prod->category_name ?? 'Statue'); ?></span>
+                                    <h4 class="product-name-home">
+                                        <a href="<?php echo site_url('products/' . $prod->id); ?>">
+                                            <?php echo htmlspecialchars($prod->name); ?>
+                                        </a>
+                                    </h4>
+                                    
+                                    <div class="product-price-row-home">
+                                        <span class="product-price-home">₹<?php echo number_format($prod->price, 2); ?></span>
+                                        <?php if ($prod->mrp > $prod->price): ?>
+                                            <span class="product-mrp-home">₹<?php echo number_format($prod->mrp, 2); ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                
+                                <button onclick="addToCart(<?php echo $prod->id; ?>)" class="btn-add-cart-home">
+                                    <i class="fa-solid fa-cart-plus text-danger"></i> Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </section>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<!-- Artisan Process Section -->
+<section class="artisan-process-section py-5">
+    <div class="container">
+        <h2 class="text-center fw-bold" style="font-family: 'Outfit', sans-serif; letter-spacing: 0.5px;">The Artisan Process</h2>
+        <p class="text-center text-secondary mb-5" style="max-width: 600px; margin: 0 auto 40px;">How we craft every divine idol with utmost dedication and precision in our Rajkot workshop.</p>
+        
+        <div class="timeline-container">
+            <div class="timeline-step">
+                <div class="timeline-node">1</div>
+                <h4 class="timeline-title">Marble Selection</h4>
+                <p class="timeline-desc">We select high-grade, flawless white marble blocks from Makrana quarry.</p>
+            </div>
+            <div class="timeline-step">
+                <div class="timeline-node">2</div>
+                <h4 class="timeline-title">Artisan Carving</h4>
+                <p class="timeline-desc">Master sculptors carve the statue hand-chiselling details strictly as per Vastu rules.</p>
+            </div>
+            <div class="timeline-step">
+                <div class="timeline-node">3</div>
+                <h4 class="timeline-title">Polishing & Finishing</h4>
+                <p class="timeline-desc">Statues undergo multi-step sand velvet polishing to achieve a glossy finish.</p>
+            </div>
+            <div class="timeline-step">
+                <div class="timeline-node">4</div>
+                <h4 class="timeline-title">Gold Painting</h4>
+                <p class="timeline-desc">Delicate adornment paintings are added using genuine gold leaf gilding.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Add to Cart AJAX Script -->
+<script>
+    async function addToCart(productId) {
+        const csrfName = "<?php echo $this->security->get_csrf_token_name(); ?>";
+        const csrfHash = "<?php echo $this->security->get_csrf_hash(); ?>";
+
+        try {
+            const formData = new FormData();
+            formData.append('product_id', productId);
+            formData.append('quantity', 1);
+            formData.append(csrfName, csrfHash);
+
+            const response = await fetch("<?php echo site_url('cart/add'); ?>", {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            // Refresh CSRF tokens
+            document.querySelectorAll('input[name="' + data.csrf_name + '"]').forEach(inp => {
+                inp.value = data.csrf_hash;
+            });
+
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true
+            });
+
+            if (data.success) {
+                document.getElementById('headerCartCount').innerText = data.cart_count;
+                Toast.fire({
+                    icon: 'success',
+                    title: data.message
+                });
+            } else {
+                Toast.fire({
+                    icon: 'error',
+                    title: data.message
+                });
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // Initialize Hero Carousel
+    document.addEventListener('DOMContentLoaded', () => {
+        const heroCarouselEl = document.querySelector('#heroCarousel');
+        if (heroCarouselEl) {
+            new bootstrap.Carousel(heroCarouselEl, {
+                interval: 5000,
+                ride: 'carousel',
+                wrap: true
+            });
+        }
+    });
+</script>

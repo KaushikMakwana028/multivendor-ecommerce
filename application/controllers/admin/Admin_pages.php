@@ -24,9 +24,9 @@ class Admin_pages extends CI_Controller
         $data['pages'] = $this->db->order_by('id', 'ASC')->get('policy_pages')->result_array();
         $data['page_title'] = 'Policy Pages';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('admin_pages/list', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/admin_pages/list', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     /**
@@ -43,9 +43,9 @@ class Admin_pages extends CI_Controller
         $data['page'] = $page;
         $data['page_title'] = 'Edit ' . $page->title;
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('admin_pages/edit', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/admin_pages/edit', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     /**
@@ -67,9 +67,9 @@ class Admin_pages extends CI_Controller
             $data['page_title'] = 'Edit ' . $page->title;
             $data['error'] = validation_errors();
 
-            $this->load->view('includes/header', $data);
-            $this->load->view('admin_pages/edit', $data);
-            $this->load->view('includes/footer');
+            $this->load->view('admin/includes/header', $data);
+            $this->load->view('admin/admin_pages/edit', $data);
+            $this->load->view('admin/includes/footer');
         } else {
             $update_data = [
                 'title'      => $this->input->post('title', TRUE),
@@ -124,9 +124,9 @@ class Admin_pages extends CI_Controller
         $data['settings']   = $settings;
         $data['page_title'] = 'Help & Support';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('admin_pages/help_support', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/admin_pages/help_support', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     /**
@@ -155,9 +155,9 @@ class Admin_pages extends CI_Controller
             $data['page_title'] = 'Help & Support';
             $data['error']      = validation_errors();
 
-            $this->load->view('includes/header', $data);
-            $this->load->view('admin_pages/help_support', $data);
-            $this->load->view('includes/footer');
+            $this->load->view('admin/includes/header', $data);
+            $this->load->view('admin/admin_pages/help_support', $data);
+            $this->load->view('admin/includes/footer');
         } else {
             $admin_id = $this->session->userdata('admin_id');
             $admin = $this->db->get_where('users', ['id' => $admin_id])->row();

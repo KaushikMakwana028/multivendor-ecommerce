@@ -5,7 +5,7 @@ class Category extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->file(APPPATH . 'controllers/Login.php');
+        $this->load->file(APPPATH . 'controllers/admin/Login.php');
         Login::check_login();
 
         $this->load->model('General_model');
@@ -70,9 +70,9 @@ class Category extends CI_Controller
         $data['total_records'] = $total_records;
         $data['page_title']    = 'Categories';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('category_view', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/category_view', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 
     /*
@@ -235,9 +235,9 @@ class Category extends CI_Controller
     {
         $data['page_title'] = 'Add Category';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('category_add', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/category_add', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 
     /*
@@ -257,9 +257,9 @@ class Category extends CI_Controller
             $data['page_title'] = 'Add Category';
             $data['error'] = validation_errors();
 
-            $this->load->view('includes/header', $data);
-            $this->load->view('category_add', $data);
-            $this->load->view('includes/footer', $data);
+            $this->load->view('admin/includes/header', $data);
+            $this->load->view('admin/category_add', $data);
+            $this->load->view('admin/includes/footer', $data);
 
             return;
         }
@@ -329,9 +329,9 @@ class Category extends CI_Controller
         $data['page_title'] = 'Edit Category';
         $data['category']   = $category;
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('category_edit', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/category_edit', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 
     /*
@@ -366,9 +366,9 @@ class Category extends CI_Controller
             $data['category'] = $category;
             $data['error'] = validation_errors();
 
-            $this->load->view('includes/header', $data);
-            $this->load->view('category_edit', $data);
-            $this->load->view('includes/footer', $data);
+            $this->load->view('admin/includes/header', $data);
+            $this->load->view('admin/category_edit', $data);
+            $this->load->view('admin/includes/footer', $data);
 
             return;
         }

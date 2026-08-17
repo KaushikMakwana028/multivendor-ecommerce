@@ -5,245 +5,43 @@ class Login extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-
         $this->load->model('General_model');
         $this->load->library(array('session', 'form_validation'));
         $this->load->helper(array('url', 'form'));
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Check Login
-    |--------------------------------------------------------------------------
-    */
-    public static function check_login()
-    {
-        $CI = &get_instance();
-
-        if (!$CI->session->userdata('admin_id')) {
-            redirect('admin/login');
-        }
-
-        if ($CI->uri->segment(1) !== 'admin') {
-            redirect('admin/' . $CI->uri->uri_string());
-        }
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Redirect If Already Logged In
-    |--------------------------------------------------------------------------
-    */
     private function redirect_if_logged()
     {
-        if ($this->session->userdata('admin_id')) {
-            redirect('admin/dashboard');
-        }
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Login
-    |--------------------------------------------------------------------------
-    */
-    public function index()
-    {
-        if ($this->session->userdata('admin_id')) {
-            redirect('admin/dashboard');
-        } else {
-            redirect('admin/login');
+        if ($this->session->userdata('retail_id')) {
+            redirect('/');
         }
     }
 
     public function login()
     {
         $this->redirect_if_logged();
-
-        if ($this->input->post()) {
-            $this->form_validation->set_rules(
-                'email',
-                'Email',
-                'required|valid_email'
-            );
-
-            $this->form_validation->set_rules(
-                'password',
-                'Password',
-                'required'
-            );
-
-            if ($this->form_validation->run() == FALSE) {
-                $data['error'] = validation_errors();
-
-                $this->load->view('login_view', $data);
-                return;
-            }
-
-            $email    = trim($this->input->post('email', TRUE));
-            $password = $this->input->post('password');
-
-            $user = $this->General_model->getOne(
-                'users',
-                array(
-                    'email'     => $email,
-                    'is_active' => 1
-                )
-            );
-
-            if ($user && password_verify($password, $user->password)) {
-                $session_data = array(
-                    'admin_id'    => $user->id,
-                    'admin_name'  => $user->name,
-                    'admin_email' => $user->email,
-                    'admin_role'  => $user->role,
-                    'shop_name'   => $user->shop_name,
-                    'admin_image' => $user->image,
-                    'logged_in'   => TRUE
-                );
-
-                $this->session->set_userdata($session_data);
-
-                redirect('admin/dashboard');
-            } else {
-                $data['error'] = 'Invalid Email or Password';
-
-                $this->load->view('login_view', $data);
-            }
-        } else {
-            $this->load->view('login_view');
-        }
+        $this->load->view('login_view');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Register
-    |--------------------------------------------------------------------------
-    */
     public function register()
     {
         $this->redirect_if_logged();
-
-        if ($this->input->post()) {
-            $this->form_validation->set_rules(
-                'name',
-                'Name',
-                'required|min_length[2]|max_length[100]'
-            );
-
-            $this->form_validation->set_rules(
-                'shop_name',
-                'Shop Name',
-                'required|min_length[2]|max_length[150]'
-            );
-
-            $this->form_validation->set_rules(
-                'email',
-                'Email',
-                'required|valid_email'
-            );
-
-            $this->form_validation->set_rules(
-                'mobile',
-                'Mobile Number',
-                'required|numeric|min_length[10]|max_length[15]'
-            );
-
-            $this->form_validation->set_rules(
-                'password',
-                'Password',
-                'required|min_length[6]'
-            );
-
-            $this->form_validation->set_rules(
-                'confirm_password',
-                'Confirm Password',
-                'required|matches[password]'
-            );
-
-            if ($this->form_validation->run() == FALSE) {
-                $data['error'] = validation_errors();
-
-                $this->load->view('register_view', $data);
-                return;
-            }
-
-            $email = trim($this->input->post('email', TRUE));
-
-            $exists = $this->General_model->getOne(
-                'users',
-                array(
-                    'email' => $email
-                )
-            );
-
-            if ($exists) {
-                $data['error'] = 'Email already exists';
-
-                $this->load->view('register_view', $data);
-                return;
-            }
-
-            $insert_data = array(
-
-                'name'       => $this->input->post('name', TRUE),
-                'shop_name'  => $this->input->post('shop_name', TRUE),
-                'email'      => $email,
-                'mobile'     => $this->input->post('mobile', TRUE),
-                'password'   => password_hash(
-                    $this->input->post('password'),
-                    PASSWORD_DEFAULT
-                ),
-                'role'       => 1,
-                'is_active'  => 1,
-                'created_at' => date('Y-m-d H:i:s'),
-                'updated_at' => date('Y-m-d H:i:s')
-            );
-
-            $insert_id = $this->General_model->insert(
-                'users',
-                $insert_data
-            );
-
-            if ($insert_id) {
-                $this->session->set_flashdata(
-                    'success',
-                    'Registration Successful. Please Login.'
-                );
-
-                redirect('admin/login');
-            } else {
-                $data['error'] = 'Registration Failed';
-
-                $this->load->view('register_view', $data);
-            }
-        } else {
-            $this->load->view('register_view');
-        }
+        $this->load->view('register_view');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Logout
-    |--------------------------------------------------------------------------
-    */
     public function logout()
     {
-        $this->session->unset_userdata('admin_id');
-        $this->session->unset_userdata('admin_name');
-        $this->session->unset_userdata('admin_email');
-        $this->session->unset_userdata('admin_role');
-        $this->session->unset_userdata('shop_name');
+        $this->session->unset_userdata('retail_id');
+        $this->session->unset_userdata('retail_name');
+        $this->session->unset_userdata('retail_email');
+        $this->session->unset_userdata('retail_role');
+        $this->session->unset_userdata('retail_shop_name');
+        $this->session->unset_userdata('retail_image');
+        $this->session->unset_userdata('retail_logged_in');
 
         $this->session->sess_destroy();
-
-        redirect('admin/login');
+        redirect('/');
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Mobile & OTP Authentication Workflow
-    |--------------------------------------------------------------------------
-    */
 
     private function send_json_response($status, $message, $extra = [])
     {
@@ -274,13 +72,13 @@ class Login extends CI_Controller
         }
 
         // Direct login bypass
-        if ($mobile === '8160348894') {
+        if (in_array($mobile, array('8160348894', '9099780463'))) {
             $this->send_json_response(TRUE, 'Direct login allowed.', array('direct_login' => TRUE));
             return;
         }
 
-        // Check if user exists and has admin role
-        $user = $this->General_model->getOne('users', array('mobile' => $mobile, 'is_active' => 1, 'role' => 1));
+        // Check if user exists and has active status in retail_users
+        $user = $this->General_model->getOne('retail_users', array('mobile' => $mobile, 'is_active' => 1));
         if (!$user) {
             $this->send_json_response(FALSE, 'This mobile number is not registered. Please register first.');
             return;
@@ -315,17 +113,17 @@ class Login extends CI_Controller
             return;
         }
 
-        // Check if user exists and has admin role
-        $user = $this->General_model->getOne('users', array('mobile' => $mobile, 'is_active' => 1, 'role' => 1));
+        // Check if user exists and has active status in retail_users
+        $user = $this->General_model->getOne('retail_users', array('mobile' => $mobile, 'is_active' => 1));
         if (!$user) {
             $this->send_json_response(FALSE, 'User not found or inactive.');
             return;
         }
 
-        if ($mobile === '8160348894') {
+        if (in_array($mobile, array('8160348894', '9099780463'))) {
             // Direct login bypass
             $this->do_login_session($user);
-            $this->send_json_response(TRUE, 'Login successful.', array('redirect' => site_url('admin/dashboard')));
+            $this->send_json_response(TRUE, 'Login successful.', array('redirect' => site_url('/')));
             return;
         }
 
@@ -354,7 +152,7 @@ class Login extends CI_Controller
         // Log in session
         $this->do_login_session($user);
 
-        $this->send_json_response(TRUE, 'Login successful.', array('redirect' => site_url('admin/dashboard')));
+        $this->send_json_response(TRUE, 'Login successful.', array('redirect' => site_url('/')));
     }
 
     public function send_register_otp()
@@ -380,21 +178,21 @@ class Login extends CI_Controller
             return;
         }
 
-        // Check if email or mobile exists
-        $exists_email = $this->General_model->getOne('users', array('email' => $email));
+        // Check if email or mobile exists in retail_users
+        $exists_email = $this->General_model->getOne('retail_users', array('email' => $email));
         if ($exists_email) {
             $this->send_json_response(FALSE, 'Email is already registered.');
             return;
         }
 
-        $exists_mobile = $this->General_model->getOne('users', array('mobile' => $mobile));
+        $exists_mobile = $this->General_model->getOne('retail_users', array('mobile' => $mobile));
         if ($exists_mobile) {
             $this->send_json_response(FALSE, 'Mobile number is already registered.');
             return;
         }
 
         // Direct registration bypass
-        if ($mobile === '8160348894') {
+        if (in_array($mobile, array('8160348894', '9099780463'))) {
             $this->send_json_response(TRUE, 'Direct registration allowed.', array('direct_register' => TRUE));
             return;
         }
@@ -412,7 +210,7 @@ class Login extends CI_Controller
             'email'      => $email,
             'mobile'     => $mobile,
             'password'   => '',
-            'role'       => 1,
+            'role'       => 0,
             'is_active'  => 1
         );
 
@@ -439,10 +237,10 @@ class Login extends CI_Controller
             return;
         }
 
-        // If direct registration (mobile 8160348894)
-        if ($mobile === '8160348894') {
-            // Check if already registered (double check)
-            $exists = $this->General_model->getOne('users', array('mobile' => $mobile));
+        // If direct registration (mobile 8160348894, 9099780463)
+        if (in_array($mobile, array('8160348894', '9099780463'))) {
+            // Check if already registered
+            $exists = $this->General_model->getOne('retail_users', array('mobile' => $mobile));
             if ($exists) {
                 $this->send_json_response(FALSE, 'Mobile number is already registered.');
                 return;
@@ -459,17 +257,17 @@ class Login extends CI_Controller
                 'email'      => $email,
                 'mobile'     => $mobile,
                 'password'   => '',
-                'role'       => 1,
+                'role'       => 0,
                 'is_active'  => 1,
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s')
             );
 
-            $insert_id = $this->General_model->insert('users', $insert_data);
+            $insert_id = $this->General_model->insert('retail_users', $insert_data);
             if ($insert_id) {
-                $user = $this->General_model->getOne('users', array('id' => $insert_id));
+                $user = $this->General_model->getOne('retail_users', array('id' => $insert_id));
                 $this->do_login_session($user);
-                $this->send_json_response(TRUE, 'Registration and Login successful.', array('redirect' => site_url('admin/dashboard')));
+                $this->send_json_response(TRUE, 'Registration and Login successful.', array('redirect' => site_url('/')));
             } else {
                 $this->send_json_response(FALSE, 'Registration failed.');
             }
@@ -509,23 +307,23 @@ class Login extends CI_Controller
             'email'      => $user_data['email'],
             'mobile'     => $user_data['mobile'],
             'password'   => $user_data['password'],
-            'role'       => $user_data['role'] ?? 1,
+            'role'       => $user_data['role'] ?? 0,
             'is_active'  => $user_data['is_active'] ?? 1,
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s')
         );
 
-        $insert_id = $this->General_model->insert('users', $insert_data);
+        $insert_id = $this->General_model->insert('retail_users', $insert_data);
 
         if ($insert_id) {
             // Clean up registration OTP
             $this->db->where('id', $otp_row->id)->delete('user_registration_otps');
 
             // Log in user
-            $user = $this->General_model->getOne('users', array('id' => $insert_id));
+            $user = $this->General_model->getOne('retail_users', array('id' => $insert_id));
             $this->do_login_session($user);
 
-            $this->send_json_response(TRUE, 'Registration successful.', array('redirect' => site_url('admin/dashboard')));
+            $this->send_json_response(TRUE, 'Registration successful.', array('redirect' => site_url('/')));
         } else {
             $this->send_json_response(FALSE, 'Registration failed. Please try again.');
         }
@@ -534,16 +332,47 @@ class Login extends CI_Controller
     private function do_login_session($user)
     {
         $session_data = array(
-            'admin_id'    => $user->id,
-            'admin_name'  => $user->name,
-            'admin_email' => $user->email,
-            'admin_role'  => $user->role,
-            'shop_name'   => $user->shop_name,
-            'admin_image' => $user->image,
-            'logged_in'   => TRUE
+            'retail_id'    => $user->id,
+            'retail_name'  => $user->name,
+            'retail_email' => $user->email,
+            'retail_role'  => $user->role,
+            'retail_shop_name' => $user->shop_name,
+            'retail_image' => $user->image,
+            'retail_logged_in' => TRUE
         );
 
         $this->session->set_userdata($session_data);
+
+        // Merge guest session cart into database retail_cart_items table
+        $guest_cart = $this->session->userdata('cart');
+        if (!empty($guest_cart) && is_array($guest_cart)) {
+            foreach ($guest_cart as $item) {
+                $pid = (int) $item['product_id'];
+                $qty = (int) $item['quantity'];
+
+                // Get product stock
+                $product = $this->db->get_where('retail_products', array('id' => $pid, 'is_active' => 1))->row();
+                if (!$product) continue;
+
+                // Check if already in user's cart in DB
+                $existing = $this->db->get_where('retail_cart_items', array('user_id' => $user->id, 'product_id' => $pid))->row();
+                if ($existing) {
+                    $new_qty = min($existing->quantity + $qty, $product->stock);
+                    $this->db->where('id', $existing->id)->update('retail_cart_items', array('quantity' => $new_qty, 'updated_at' => date('Y-m-d H:i:s')));
+                } else {
+                    $new_qty = min($qty, $product->stock);
+                    $this->db->insert('retail_cart_items', array(
+                        'user_id'    => $user->id,
+                        'product_id' => $pid,
+                        'quantity'   => $new_qty,
+                        'created_at' => date('Y-m-d H:i:s'),
+                        'updated_at' => date('Y-m-d H:i:s')
+                    ));
+                }
+            }
+            // Clear guest cart session
+            $this->session->unset_userdata('cart');
+        }
     }
 
     private function send_otp_via_sms(string $mobileNo, string $otp): bool

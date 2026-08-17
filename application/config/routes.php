@@ -54,34 +54,55 @@ $route['default_controller'] = 'Home';
 $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
-/*
-|--------------------------------------------------------------------------
-| Public Pages
-|--------------------------------------------------------------------------
-*/
-$route['privacy_policy']   = 'Pages/privacy_policy';
-$route['terms_conditions'] = 'Pages/terms_conditions';
-$route['terms_condition']  = 'Pages/terms_conditions';
-$route['terms_and_conditions'] = 'Pages/terms_conditions';
-$route['terms_and_condition']  = 'Pages/terms_conditions';
-$route['refund_policy']    = 'Pages/refund_policy';
-$route['refund_policies']  = 'Pages/refund_policy';
-$route['delete_account']   = 'Pages/delete_account';
 
-/*
-|--------------------------------------------------------------------------
-| Authentication
-|--------------------------------------------------------------------------
-*/
-$route['admin/login']    = 'Login/login';
-$route['admin']          = 'Login/index';
-$route['admin/register'] = 'Login/register';
-$route['admin/logout']   = 'Login/logout';
-$route['admin/profile']  = 'Dashboard/profile';
-$route['admin/login/send_login_otp'] = 'Login/send_login_otp';
-$route['admin/login/verify_login_otp'] = 'Login/verify_login_otp';
-$route['admin/login/send_register_otp'] = 'Login/send_register_otp';
-$route['admin/login/verify_register_otp'] = 'Login/verify_register_otp';
+/* ==========================================================================
+|
+|   USER ROUTES
+|
+========================================================================== */
+$route['login']                    = 'Login/login';
+$route['register']                 = 'Login/register';
+$route['logout']                   = 'Login/logout';
+$route['login/send_login_otp']     = 'Login/send_login_otp';
+$route['login/verify_login_otp']   = 'Login/verify_login_otp';
+$route['login/send_register_otp']  = 'Login/send_register_otp';
+$route['login/verify_register_otp']= 'Login/verify_register_otp';
+$route['categories']               = 'Home/categories';
+$route['categories/(:num)']        = 'Home/category_products/$1';
+$route['products']                 = 'Home/products';
+$route['products/(:num)']          = 'Home/product_details/$1';
+$route['profile']                               = 'Profile/index';
+$route['profile/update_profile']                = 'Profile/update_profile';
+$route['profile/upload_avatar']                 = 'Profile/upload_avatar';
+$route['profile/add_address']                   = 'Profile/add_address';
+$route['profile/edit_address/(:num)']           = 'Profile/edit_address/$1';
+$route['profile/delete_address/(:num)']         = 'Profile/delete_address/$1';
+$route['profile/set_default_address/(:num)']    = 'Profile/set_default_address/$1';
+$route['invoice/(:num)']                        = 'Profile/invoice/$1';
+$route['cart']                                  = 'Cart/index';
+$route['cart/add']                              = 'Cart/add';
+$route['cart/update']                           = 'Cart/update';
+$route['cart/get_drawer_data']                  = 'Cart/get_drawer_data';
+$route['cart/remove/(:num)']                    = 'Cart/remove/$1';
+$route['cart/clear']                            = 'Cart/clear';
+$route['checkout']                              = 'Checkout/index';
+$route['checkout/place_order']                  = 'Checkout/place_order';
+$route['checkout/verify_payment']               = 'Checkout/verify_payment';
+$route['checkout/success/(:num)']               = 'Checkout/success/$1';
+$route['checkout/retry_payment/(:num)']         = 'Checkout/retry_payment/$1';
+$route['profile/cancel_order/(:num)']           = 'Profile/cancel_order/$1';
+
+
+
+
+
+
+
+
+
+/* ==========================================================================
+|   RETAIL ROUTES
+========================================================================== */
 
 /*
 |--------------------------------------------------------------------------
@@ -101,36 +122,10 @@ $route['retail/admin/login/verify_register_otp'] = 'retail/Login/verify_register
 
 /*
 |--------------------------------------------------------------------------
-| Dashboard
+| Retail Dashboard
 |--------------------------------------------------------------------------
 */
-$route['admin/dashboard'] = 'Dashboard/index';
 $route['retail/admin/dashboard'] = 'retail/Dashboard/index';
-
-/*
-|--------------------------------------------------------------------------
-| Policy Pages Admin
-|--------------------------------------------------------------------------
-*/
-$route['admin/pages'] = 'Admin_pages/index';
-$route['admin/pages/help-support'] = 'Admin_pages/help_support';
-$route['admin/pages/help-support/update'] = 'Admin_pages/update_help_support';
-$route['admin/pages/edit/(:num)'] = 'Admin_pages/edit/$1';
-$route['admin/pages/update/(:num)'] = 'Admin_pages/update/$1';
-
-
-/*
-|--------------------------------------------------------------------------
-| Categories
-|--------------------------------------------------------------------------
-*/
-$route['admin/category']               = 'Category/index';
-$route['admin/category/add']           = 'Category/add';
-$route['admin/category/store']         = 'Category/store';
-$route['admin/category/edit/(:num)']   = 'Category/edit/$1';
-$route['admin/category/update/(:num)'] = 'Category/update/$1';
-$route['admin/category/delete/(:num)'] = 'Category/delete/$1';
-$route['admin/category/get_categories'] = 'Category/get_categories';
 
 /*
 |--------------------------------------------------------------------------
@@ -147,19 +142,6 @@ $route['retail/admin/category/get_categories'] = 'retail/Category/get_categories
 
 /*
 |--------------------------------------------------------------------------
-| Products
-|--------------------------------------------------------------------------
-*/
-$route['admin/product']               = 'Product/index';
-$route['admin/product/add']           = 'Product/add';
-$route['admin/product/store']         = 'Product/store';
-$route['admin/product/edit/(:num)']   = 'Product/edit/$1';
-$route['admin/product/update/(:num)'] = 'Product/update/$1';
-$route['admin/product/delete/(:num)'] = 'Product/delete/$1';
-$route['admin/product/ajax_list']      = 'Product/ajax_list';
-
-/*
-|--------------------------------------------------------------------------
 | Retail Products
 |--------------------------------------------------------------------------
 */
@@ -170,47 +152,6 @@ $route['retail/admin/product/edit/(:num)']   = 'retail/Product/edit/$1';
 $route['retail/admin/product/update/(:num)'] = 'retail/Product/update/$1';
 $route['retail/admin/product/delete/(:num)'] = 'retail/Product/delete/$1';
 $route['retail/admin/product/ajax_list']      = 'retail/Product/ajax_list';
-
-/*
-|--------------------------------------------------------------------------
-| Orders
-|--------------------------------------------------------------------------
-*/
-$route['admin/order']               = 'Order/index';
-$route['admin/orders']              = 'Order/index';
-$route['admin/order/view/(:num)']   = 'Order/view/$1';
-$route['admin/orders/view/(:num)']  = 'Order/view/$1';
-$route['admin/order/print_label/(:num)']   = 'Order/print_label/$1';
-$route['admin/order/print_invoice/(:num)'] = 'Order/print_invoice/$1';
-$route['admin/orders/print_invoice/(:num)'] = 'Order/print_invoice/$1';
-$route['admin/order/invoice/(:num)']       = 'Order/print_invoice/$1';
-$route['admin/orders/invoice/(:num)']      = 'Order/print_invoice/$1';
-$route['admin/order/delete_order/(:num)']  = 'Order/delete_order/$1';
-$route['admin/order/get_orders']           = 'Order/get_orders';
-$route['admin/order/mark_local_delivery/(:num)'] = 'Order/mark_local_delivery/$1';
-$route['admin/order/update_status/(:num)/(:any)'] = 'Order/update_status/$1/$2';
-$route['admin/order/assign_courier/(:num)'] = 'Order/assign_courier/$1';
-$route['admin/order/get_couriers/(:num)']   = 'Order/get_couriers/$1';
-$route['admin/order/schedule_pickup/(:num)'] = 'Order/schedule_pickup/$1';
-$route['admin/order/download_label/(:num)'] = 'Order/download_label/$1';
-$route['admin/order/print_local_label/(:num)'] = 'Order/print_local_label/$1';
-$route['admin/order/download_invoice/(:num)'] = 'Order/download_invoice/$1';
-$route['admin/orders/download_invoice/(:num)'] = 'Order/download_invoice/$1';
-$route['admin/order/refresh_tracking/(:num)'] = 'Order/refresh_tracking/$1';
-
-/*
-|--------------------------------------------------------------------------
-| Home Banners
-|--------------------------------------------------------------------------
-*/
-$route['admin/home_banners']               = 'Home_banners/index';
-$route['admin/home_banners/create']        = 'Home_banners/create';
-$route['admin/home_banners/store']         = 'Home_banners/store';
-$route['admin/home_banners/edit/(:num)']   = 'Home_banners/edit/$1';
-$route['admin/home_banners/update/(:num)'] = 'Home_banners/update/$1';
-$route['admin/home_banners/delete/(:num)'] = 'Home_banners/delete/$1';
-$route['admin/home_banners/change_status/(:num)'] = 'Home_banners/change_status/$1';
-$route['admin/home_banners/get_banners']   = 'Home_banners/get_banners';
 
 /*
 |--------------------------------------------------------------------------
@@ -228,21 +169,6 @@ $route['retail/admin/home_banners/get_banners']   = 'retail/Home_banners/get_ban
 
 /*
 |--------------------------------------------------------------------------
-| Offers
-|--------------------------------------------------------------------------
-*/
-$route['admin/offers']               = 'Offers/index';
-$route['admin/offers/create']        = 'Offers/create';
-$route['admin/offers/store']         = 'Offers/store';
-$route['admin/offers/edit/(:num)']   = 'Offers/edit/$1';
-$route['admin/offers/update/(:num)'] = 'Offers/update/$1';
-$route['admin/offers/delete/(:num)'] = 'Offers/delete/$1';
-$route['admin/offers/change_status/(:num)'] = 'Offers/change_status/$1';
-$route['admin/offers/toggle_featured/(:num)'] = 'Offers/toggle_featured/$1';
-$route['admin/offers/get_offers']    = 'Offers/get_offers';
-
-/*
-|--------------------------------------------------------------------------
 | Retail Offers
 |--------------------------------------------------------------------------
 */
@@ -256,11 +182,173 @@ $route['retail/admin/offers/change_status/(:num)'] = 'retail/Offers/change_statu
 $route['retail/admin/offers/toggle_featured/(:num)'] = 'retail/Offers/toggle_featured/$1';
 $route['retail/admin/offers/get_offers']    = 'retail/Offers/get_offers';
 
+
+
 /*
 |--------------------------------------------------------------------------
-| API
+| Retail Orders
 |--------------------------------------------------------------------------
 */
+$route['retail/admin/order']               = 'retail/Order/index';
+$route['retail/admin/orders']              = 'retail/Order/index';
+$route['retail/admin/order/view/(:num)']   = 'retail/Order/view/$1';
+$route['retail/admin/orders/view/(:num)']  = 'retail/Order/view/$1';
+$route['retail/admin/order/print_label/(:num)']   = 'retail/Order/print_label/$1';
+$route['retail/admin/order/print_invoice/(:num)'] = 'retail/Order/print_invoice/$1';
+$route['retail/admin/orders/print_invoice/(:num)'] = 'retail/Order/print_invoice/$1';
+$route['retail/admin/order/invoice/(:num)']       = 'retail/Order/print_invoice/$1';
+$route['retail/admin/orders/invoice/(:num)']      = 'retail/Order/print_invoice/$1';
+$route['retail/admin/order/delete_order/(:num)']  = 'retail/Order/delete_order/$1';
+$route['retail/admin/order/get_orders']           = 'retail/Order/get_orders';
+$route['retail/admin/order/mark_local_delivery/(:num)'] = 'retail/Order/mark_local_delivery/$1';
+$route['retail/admin/order/update_status/(:num)/(:any)'] = 'retail/Order/update_status/$1/$2';
+$route['retail/admin/order/assign_courier/(:num)'] = 'retail/Order/assign_courier/$1';
+$route['retail/admin/order/get_couriers/(:num)']   = 'retail/Order/get_couriers/$1';
+$route['retail/admin/order/schedule_pickup/(:num)'] = 'retail/Order/schedule_pickup/$1';
+$route['retail/admin/order/download_label/(:num)'] = 'retail/Order/download_label/$1';
+$route['retail/admin/order/print_local_label/(:num)'] = 'retail/Order/print_local_label/$1';
+$route['retail/admin/order/download_invoice/(:num)'] = 'retail/Order/download_invoice/$1';
+$route['retail/admin/orders/download_invoice/(:num)'] = 'retail/Order/download_invoice/$1';
+$route['retail/admin/order/refresh_tracking/(:num)'] = 'retail/Order/refresh_tracking/$1';
+
+
+/* ==========================================================================
+|   ADMIN ROUTES
+========================================================================== */
+
+/*
+|--------------------------------------------------------------------------
+| Public Pages
+|--------------------------------------------------------------------------
+*/
+$route['privacy_policy']   = 'pages/Pages/privacy_policy';
+$route['terms_conditions'] = 'pages/Pages/terms_conditions';
+$route['terms_condition']  = 'pages/Pages/terms_conditions';
+$route['terms_and_conditions'] = 'pages/Pages/terms_conditions';
+$route['terms_and_condition']  = 'pages/Pages/terms_conditions';
+$route['refund_policy']    = 'pages/Pages/refund_policy';
+$route['refund_policies']  = 'pages/Pages/refund_policy';
+$route['delete_account']   = 'pages/Pages/delete_account';
+
+/*
+|--------------------------------------------------------------------------
+| Authentication
+|--------------------------------------------------------------------------
+*/
+$route['admin/login']    = 'admin/Login/login';
+$route['admin']          = 'admin/Login/index';
+$route['admin/register'] = 'admin/Login/register';
+$route['admin/logout']   = 'admin/Login/logout';
+$route['admin/profile']  = 'admin/Dashboard/profile';
+$route['admin/login/send_login_otp'] = 'admin/Login/send_login_otp';
+$route['admin/login/verify_login_otp'] = 'admin/Login/verify_login_otp';
+$route['admin/login/send_register_otp'] = 'admin/Login/send_register_otp';
+$route['admin/login/verify_register_otp'] = 'admin/Login/verify_register_otp';
+
+/*
+|--------------------------------------------------------------------------
+| Dashboard
+|--------------------------------------------------------------------------
+*/
+$route['admin/dashboard'] = 'admin/Dashboard/index';
+
+/*
+|--------------------------------------------------------------------------
+| Policy Pages Admin
+|--------------------------------------------------------------------------
+*/
+$route['admin/pages'] = 'admin/Admin_pages/index';
+$route['admin/pages/help-support'] = 'admin/Admin_pages/help_support';
+$route['admin/pages/help-support/update'] = 'admin/Admin_pages/update_help_support';
+$route['admin/pages/edit/(:num)'] = 'admin/Admin_pages/edit/$1';
+$route['admin/pages/update/(:num)'] = 'admin/Admin_pages/update/$1';
+
+/*
+|--------------------------------------------------------------------------
+| Categories
+|--------------------------------------------------------------------------
+*/
+$route['admin/category']               = 'admin/Category/index';
+$route['admin/category/add']           = 'admin/Category/add';
+$route['admin/category/store']         = 'admin/Category/store';
+$route['admin/category/edit/(:num)']   = 'admin/Category/edit/$1';
+$route['admin/category/update/(:num)'] = 'admin/Category/update/$1';
+$route['admin/category/delete/(:num)'] = 'admin/Category/delete/$1';
+$route['admin/category/get_categories'] = 'admin/Category/get_categories';
+
+/*
+|--------------------------------------------------------------------------
+| Products
+|--------------------------------------------------------------------------
+*/
+$route['admin/product']               = 'admin/Product/index';
+$route['admin/product/add']           = 'admin/Product/add';
+$route['admin/product/store']         = 'admin/Product/store';
+$route['admin/product/edit/(:num)']   = 'admin/Product/edit/$1';
+$route['admin/product/update/(:num)'] = 'admin/Product/update/$1';
+$route['admin/product/delete/(:num)'] = 'admin/Product/delete/$1';
+$route['admin/product/ajax_list']      = 'admin/Product/ajax_list';
+
+/*
+|--------------------------------------------------------------------------
+| Orders
+|--------------------------------------------------------------------------
+*/
+$route['admin/order']               = 'admin/Order/index';
+$route['admin/orders']              = 'admin/Order/index';
+$route['admin/order/view/(:num)']   = 'admin/Order/view/$1';
+$route['admin/orders/view/(:num)']  = 'admin/Order/view/$1';
+$route['admin/order/print_label/(:num)']   = 'admin/Order/print_label/$1';
+$route['admin/order/print_invoice/(:num)'] = 'admin/Order/print_invoice/$1';
+$route['admin/orders/print_invoice/(:num)'] = 'admin/Order/print_invoice/$1';
+$route['admin/order/invoice/(:num)']       = 'admin/Order/print_invoice/$1';
+$route['admin/orders/invoice/(:num)']      = 'admin/Order/print_invoice/$1';
+$route['admin/order/delete_order/(:num)']  = 'admin/Order/delete_order/$1';
+$route['admin/order/get_orders']           = 'admin/Order/get_orders';
+$route['admin/order/mark_local_delivery/(:num)'] = 'admin/Order/mark_local_delivery/$1';
+$route['admin/order/update_status/(:num)/(:any)'] = 'admin/Order/update_status/$1/$2';
+$route['admin/order/assign_courier/(:num)'] = 'admin/Order/assign_courier/$1';
+$route['admin/order/get_couriers/(:num)']   = 'admin/Order/get_couriers/$1';
+$route['admin/order/schedule_pickup/(:num)'] = 'admin/Order/schedule_pickup/$1';
+$route['admin/order/download_label/(:num)'] = 'admin/Order/download_label/$1';
+$route['admin/order/print_local_label/(:num)'] = 'admin/Order/print_local_label/$1';
+$route['admin/order/download_invoice/(:num)'] = 'admin/Order/download_invoice/$1';
+$route['admin/orders/download_invoice/(:num)'] = 'admin/Order/download_invoice/$1';
+$route['admin/order/refresh_tracking/(:num)'] = 'admin/Order/refresh_tracking/$1';
+
+/*
+|--------------------------------------------------------------------------
+| Home Banners
+|--------------------------------------------------------------------------
+*/
+$route['admin/home_banners']               = 'admin/Home_banners/index';
+$route['admin/home_banners/create']        = 'admin/Home_banners/create';
+$route['admin/home_banners/store']         = 'admin/Home_banners/store';
+$route['admin/home_banners/edit/(:num)']   = 'admin/Home_banners/edit/$1';
+$route['admin/home_banners/update/(:num)'] = 'admin/Home_banners/update/$1';
+$route['admin/home_banners/delete/(:num)'] = 'admin/Home_banners/delete/$1';
+$route['admin/home_banners/change_status/(:num)'] = 'admin/Home_banners/change_status/$1';
+$route['admin/home_banners/get_banners']   = 'admin/Home_banners/get_banners';
+
+/*
+|--------------------------------------------------------------------------
+| Offers
+|--------------------------------------------------------------------------
+*/
+$route['admin/offers']               = 'admin/Offers/index';
+$route['admin/offers/create']        = 'admin/Offers/create';
+$route['admin/offers/store']         = 'admin/Offers/store';
+$route['admin/offers/edit/(:num)']   = 'admin/Offers/edit/$1';
+$route['admin/offers/update/(:num)'] = 'admin/Offers/update/$1';
+$route['admin/offers/delete/(:num)'] = 'admin/Offers/delete/$1';
+$route['admin/offers/change_status/(:num)'] = 'admin/Offers/change_status/$1';
+$route['admin/offers/toggle_featured/(:num)'] = 'admin/Offers/toggle_featured/$1';
+$route['admin/offers/get_offers']    = 'admin/Offers/get_offers';
+
+
+/* ==========================================================================
+|   API ROUTES
+========================================================================== */
 
 $route['api/register_user'] = 'api/register_user';
 $route['api/send_otp']    = 'api/send_otp';

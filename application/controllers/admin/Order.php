@@ -5,7 +5,7 @@ class Order extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->file(APPPATH . 'controllers/Login.php');
+        $this->load->file(APPPATH . 'controllers/admin/Login.php');
         Login::check_login();
 
         $this->load->model('General_model');
@@ -32,9 +32,9 @@ class Order extends CI_Controller
     {
         $data['page_title'] = 'Orders Management';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('order_view', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/order_view', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 
     // AJAX: Get orders with pagination and filters
@@ -457,9 +457,9 @@ class Order extends CI_Controller
         $data['order'] = $order;
         $data['page_title'] = 'Order Details - ' . $order['order_number'];
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('order_details', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/order_details', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 
     public function update_status($order_id, $new_status)
@@ -645,7 +645,7 @@ class Order extends CI_Controller
         $data['order']      = $order;
         $data['page_title'] = 'Shipping Label - ' . $order['order_number'];
 
-        $this->load->view('shipping_label_view', $data);
+        $this->load->view('admin/shipping_label_view', $data);
     }
     public function print_local_label($order_id)
     {
@@ -681,7 +681,7 @@ class Order extends CI_Controller
         $data['order']      = $order;
         $data['page_title'] = 'Shipping Label - ' . $order['order_number'];
 
-        $this->load->view('local_label_view', $data);
+        $this->load->view('admin/local_label_view', $data);
     }
     public function download_invoice($order_id)
     {
@@ -737,7 +737,7 @@ class Order extends CI_Controller
         $data['order']      = $order;
         $data['page_title'] = 'Tax Invoice - ' . $order['order_number'];
 
-        $this->load->view('invoice_view', $data);
+        $this->load->view('admin/invoice_view', $data);
     }
     public function refresh_tracking($order_id)
     {

@@ -5,7 +5,7 @@ class Product extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->file(APPPATH . 'controllers/Login.php');
+        $this->load->file(APPPATH . 'controllers/admin/Login.php');
         Login::check_login();
         $this->load->model('General_model');
         $this->load->library(['session', 'form_validation', 'upload']);
@@ -18,9 +18,9 @@ class Product extends CI_Controller
         $data['categories'] = $this->db->where('user_id', $user_id)->get('categories')->result_array();
         $data['page_title'] = 'Products';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('product_view', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/product_view', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 
     public function ajax_list()
@@ -84,9 +84,9 @@ class Product extends CI_Controller
 
         $data['page_title'] = 'Add Product';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('product_add', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/product_add', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 
     /*
@@ -120,9 +120,9 @@ class Product extends CI_Controller
 
             $data['error'] = validation_errors();
 
-            $this->load->view('includes/header', $data);
-            $this->load->view('product_add', $data);
-            $this->load->view('includes/footer', $data);
+            $this->load->view('admin/includes/header', $data);
+            $this->load->view('admin/product_add', $data);
+            $this->load->view('admin/includes/footer', $data);
             return;
         }
 
@@ -195,9 +195,9 @@ class Product extends CI_Controller
             array('product_id' => $id)
         );
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('product_edit', $data);
-        $this->load->view('includes/footer', $data);
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/product_edit', $data);
+        $this->load->view('admin/includes/footer', $data);
     }
 
     public function update($id = 0)
@@ -258,9 +258,9 @@ class Product extends CI_Controller
 
             $data['error'] = validation_errors();
 
-            $this->load->view('includes/header', $data);
-            $this->load->view('product_edit', $data);
-            $this->load->view('includes/footer');
+            $this->load->view('admin/includes/header', $data);
+            $this->load->view('admin/product_edit', $data);
+            $this->load->view('admin/includes/footer');
 
             return;
         }
@@ -445,9 +445,9 @@ class Product extends CI_Controller
 
     //     $data['page_title'] = 'Edit Product';
 
-    //     $this->load->view('includes/header', $data);
-    //     $this->load->view('product_edit', $data);
-    //     $this->load->view('includes/footer', $data);
+    //     $this->load->view('admin/includes/header', $data);
+    //     $this->load->view('admin/product_edit', $data);
+    //     $this->load->view('admin/includes/footer', $data);
     // }
 
     /*

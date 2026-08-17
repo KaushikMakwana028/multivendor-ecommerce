@@ -55,9 +55,9 @@ class Offers extends CI_Controller
         $data['total_records'] = $total_records;
         $data['page_title']    = 'Offers Management';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('offer_list', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/offer_list', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     // AJAX: Get offers with filters and pagination
@@ -234,10 +234,10 @@ class Offers extends CI_Controller
         $data['products'] = $this->db->where('is_active', 1)->get('products')->result_array();
         $data['page_title'] = 'Add Offer';
 
-        $this->load->view('includes/header', $data);
+        $this->load->view('admin/includes/header', $data);
 
-        $this->load->view('offer_form', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/offer_form', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     public function store()
@@ -306,9 +306,9 @@ class Offers extends CI_Controller
         $data['products'] = $this->db->where('is_active', 1)->get('products')->result_array();
         $data['page_title'] = 'Edit Offer';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('offer_form', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/offer_form', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     public function update($id)

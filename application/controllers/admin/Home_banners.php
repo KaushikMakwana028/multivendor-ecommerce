@@ -60,9 +60,9 @@ class Home_banners extends CI_Controller
         $data['total_records'] = $total_records;
         $data['page_title']    = 'Home Banners';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('banner_view', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/banner_view', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     // Add Banner
@@ -70,10 +70,10 @@ class Home_banners extends CI_Controller
     {
         $data['page_title'] = 'Add Banner';
 
-        $this->load->view('includes/header', $data);
+        $this->load->view('admin/includes/header', $data);
 
-        $this->load->view('banner_form', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/banner_form', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     // Store Banner
@@ -147,9 +147,9 @@ class Home_banners extends CI_Controller
 
         $data['page_title'] = 'Edit Banner';
 
-        $this->load->view('includes/header', $data);
-        $this->load->view('banner_form', $data);
-        $this->load->view('includes/footer');
+        $this->load->view('admin/includes/header', $data);
+        $this->load->view('admin/banner_form', $data);
+        $this->load->view('admin/includes/footer');
     }
 
     // Update Banner

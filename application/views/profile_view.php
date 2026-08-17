@@ -1,363 +1,1406 @@
-<?php if (!empty($error)): ?>
-    <div class="alert-custom alert-danger-custom"><i class="fas fa-exclamation-circle me-2"></i><?= $error ?></div>
-<?php endif; ?>
-
-<?php if ($this->session->flashdata('success')): ?>
-    <div class="alert-custom alert-success-custom"><i class="fas fa-check-circle me-2"></i><?= $this->session->flashdata('success') ?></div>
-<?php endif; ?>
-
-<div class="page-header">
-    <div>
-        <h4>Admin Profile</h4>
-        <p>Manage your account settings, shop details, and profile photo.</p>
-    </div>
-</div>
-
-<form method="POST" action="<?= site_url('admin/profile') ?>" enctype="multipart/form-data">
-    <input type="hidden"
-        name="<?= $this->security->get_csrf_token_name(); ?>"
-        value="<?= $this->security->get_csrf_hash(); ?>">
-
-    <div class="row g-4">
-
-        <!-- RIGHT COLUMN ON DESKTOP / TOP ON MOBILE: Avatar Upload -->
-        <div class="col-lg-4 order-lg-2 order-1">
-            <div class="card-dark text-center">
-                <div class="card-header-dark">
-                    <h6><i class="fas fa-camera me-2" style="color:var(--primary-red);"></i>Profile Photo</h6>
-                </div>
-                <div class="card-body-dark">
-
-                    <!-- Avatar Upload Circle with Camera Overlay Badge -->
-                    <div class="avatar-upload-container">
-                        <div class="avatar-wrapper" onclick="document.getElementById('profileImageInput').click();" title="Click to change profile picture">
-                            <?php if (!empty($user->image)): ?>
-                                <img src="<?= base_url('uploads/profile/' . $user->image) ?>" id="profilePreview" class="avatar-image">
-                            <?php else: ?>
-                                <img id="profilePreview" src="" style="display:none;" class="avatar-image">
-                                <span id="profileLetter" class="avatar-letter-fallback"><?= strtoupper(substr($user->name ?? 'A', 0, 1)) ?></span>
-                            <?php endif; ?>
-
-                            <!-- Floating Camera Icon Overlay -->
-                            <div class="camera-icon-badge" title="Upload Photo">
-                                <i class="fas fa-camera"></i>
-                            </div>
-                        </div>
-
-                        <!-- Hidden File Input -->
-                        <input type="file" name="image" id="profileImageInput" style="display:none;" accept="image/*" onchange="previewProfile(this)">
-
-                        <div class="avatar-hint">
-                            <i class="fas fa-info-circle me-1"></i> Click avatar or camera icon to upload
-                            <span class="d-block text-muted" style="font-size:11px; margin-top:2px;">JPG, PNG, WEBP — Max 2MB</span>
-                        </div>
-                    </div>
-
-                    <div class="user-summary-meta">
-                        <h5 class="user-name-title"><?= htmlspecialchars($user->name ?? 'Administrator') ?></h5>
-                        <span class="user-role-badge"><i class="fas fa-shield-alt me-1"></i> Administrator</span>
-                        <div class="user-email-text"><?= htmlspecialchars($user->email ?? '') ?></div>
-                    </div>
-
-                </div>
-            </div>
-        </div>
-
-        <!-- LEFT COLUMN ON DESKTOP / MIDDLE ON MOBILE: Profile Info & Change Password -->
-        <div class="col-lg-8 order-lg-1 order-2">
-
-            <!-- Personal & Shop Info Card -->
-            <div class="card-dark mb-4">
-                <div class="card-header-dark">
-                    <h6><i class="fas fa-user-cog me-2" style="color:var(--primary-red);"></i>Personal & Shop Information</h6>
-                </div>
-                <div class="card-body-dark">
-                    <div class="row g-3">
-                        <div class="col-md-6 col-12">
-                            <label class="form-label">Full Name <span style="color:var(--primary-red)">*</span></label>
-                            <input type="text" name="name" class="form-control-dark" placeholder="Enter your full name" value="<?= htmlspecialchars($user->name ?? '') ?>" required>
-                        </div>
-                        <div class="col-md-6 col-12">
-                            <label class="form-label">Shop Name <span style="color:var(--primary-red)">*</span></label>
-                            <input type="text" name="shop_name" class="form-control-dark" placeholder="Enter shop name" value="<?= htmlspecialchars($user->shop_name ?? '') ?>" required>
-                        </div>
-                        <div class="col-md-6 col-12">
-                            <label class="form-label">Email Address <span style="color:var(--primary-red)">*</span></label>
-                            <input type="email" name="email" class="form-control-dark" placeholder="Enter email address" value="<?= htmlspecialchars($user->email ?? '') ?>" required>
-                        </div>
-                        <div class="col-md-6 col-12">
-                            <label class="form-label">Mobile Number <span style="color:var(--primary-red)">*</span></label>
-                            <input type="text" name="mobile" class="form-control-dark" placeholder="Enter mobile number" value="<?= htmlspecialchars($user->mobile ?? '') ?>" required>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label">Address</label>
-                            <textarea name="address" class="form-control-dark" rows="3" placeholder="Enter shop/billing address"><?= htmlspecialchars($user->address ?? '') ?></textarea>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Change Password Card -->
-            <div class="card-dark">
-                <div class="card-header-dark">
-                    <h6><i class="fas fa-key me-2" style="color:var(--primary-red);"></i>Change Password</h6>
-                </div>
-                <div class="card-body-dark">
-                    <p style="font-size:12px;color:#999;margin-bottom:15px;">Leave password fields blank if you do not wish to change your current password.</p>
-                    <div class="row g-3">
-                        <div class="col-md-6 col-12">
-                            <label class="form-label">New Password</label>
-                            <input type="password" name="password" class="form-control-dark" placeholder="Min 6 characters">
-                        </div>
-                        <div class="col-md-6 col-12">
-                            <label class="form-label">Confirm New Password</label>
-                            <input type="password" name="confirm_password" class="form-control-dark" placeholder="Re-enter password">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- BOTTOM ACTION CARD (Always at the very bottom of the page) -->
-    <div class="row mt-4">
-        <div class="col-12">
-            <div class="card-dark">
-                <div class="card-body-dark action-bar-body">
-                    <a href="<?= site_url('admin/dashboard') ?>" class="btn-cancel-custom">
-                        <i class="fas fa-times me-1"></i> Cancel
-                    </a>
-                    <button type="submit" class="btn-red px-4 py-2" style="font-size:14px; font-weight:600;">
-                        <i class="fas fa-save me-2"></i> Save Changes
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-</form>
-
 <style>
-    /* Dark Inputs Styling */
-    .form-control-dark {
-        background: #1a1a1a !important;
-        border: 1px solid var(--border-color, #2d2d2d) !important;
-        color: #ffffff !important;
-        padding: 10px 14px;
-        border-radius: 8px;
-        font-size: 13px;
-        width: 100%;
-        transition: all 0.2s ease-in-out;
+    /* --- B2B Dashboard Theme Custom Styles --- */
+    .dashboard-bg {
+        background-color: var(--bg-dark) !important;
+        color: var(--text-primary) !important;
+        min-height: 80vh;
+        margin-top: -24px; /* offset standard padding */
+        padding-top: 40px;
+        padding-bottom: 60px;
     }
 
-    .form-control-dark:focus {
-        outline: none !important;
-        border-color: var(--primary-red, #E01020) !important;
-        box-shadow: 0 0 0 3px rgba(224, 16, 32, 0.15);
-        background: #222222 !important;
+    .dashboard-container {
+        max-width: 1200px;
     }
 
-    textarea.form-control-dark {
-        min-height: 90px;
-        resize: vertical;
+    /* Sidebar Column */
+    .sidebar-card {
+        background-color: var(--card-glass);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border-dark);
+        border-radius: 12px;
+        padding: 24px 16px;
+        position: sticky;
+        top: 100px;
     }
 
-    .form-label {
-        display: block;
-        font-size: 12px;
-        font-weight: 600;
-        color: #cccccc;
-        margin-bottom: 6px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+    .sidebar-avatar-section {
+        text-align: center;
+        margin-bottom: 30px;
     }
 
-    /* Avatar Upload Container & Camera Badge */
     .avatar-upload-container {
+        position: relative;
+        width: 110px;
+        height: 110px;
+        margin: 0 auto 12px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid #27272a;
+        cursor: pointer;
+        background-color: #09090b;
+    }
+
+    .avatar-preview-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .avatar-upload-overlay {
+        position: absolute;
+        inset: 0;
+        background-color: rgba(0,0,0,0.65);
+        color: #f4f4f5;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 10px 0;
-    }
-
-    .avatar-wrapper {
-        position: relative;
-        width: 130px;
-        height: 130px;
-        border-radius: 50%;
-        background: #1a1a1a;
-        border: 3px solid var(--border-color, #333333);
-        cursor: pointer;
-        transition: all 0.3s ease;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 12px;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
-    }
-
-    .avatar-wrapper:hover {
-        border-color: var(--primary-red, #E01020);
-        box-shadow: 0 0 0 4px rgba(224, 16, 32, 0.2), 0 8px 20px rgba(0, 0, 0, 0.4);
-        transform: translateY(-2px);
-    }
-
-    .avatar-image {
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        object-fit: cover;
-    }
-
-    .avatar-letter-fallback {
-        font-size: 48px;
-        font-weight: 700;
-        color: var(--primary-red, #E01020);
-    }
-
-    /* Floating Camera Badge */
-    .camera-icon-badge {
-        position: absolute;
-        bottom: 2px;
-        right: 2px;
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        background: var(--primary-red, #E01020);
-        color: #ffffff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 16px;
-        border: 3px solid #141414;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-        transition: all 0.2s ease-in-out;
-    }
-
-    .avatar-wrapper:hover .camera-icon-badge {
-        background: #ffffff;
-        color: var(--primary-red, #E01020);
-        transform: scale(1.1);
-    }
-
-    .avatar-hint {
-        font-size: 12px;
-        color: #999999;
-        margin-top: 4px;
-    }
-
-    /* User Meta Summary */
-    .user-summary-meta {
-        margin-top: 15px;
-        padding-top: 15px;
-        border-top: 1px solid var(--border-color, #2d2d2d);
-    }
-
-    .user-name-title {
-        font-size: 16px;
-        font-weight: 700;
-        color: #ffffff;
-        margin-bottom: 4px;
-    }
-
-    .user-role-badge {
-        display: inline-block;
-        padding: 3px 10px;
-        background: rgba(224, 16, 32, 0.12);
-        color: var(--primary-red, #E01020);
-        border: 1px solid rgba(224, 16, 32, 0.25);
-        border-radius: 20px;
+        opacity: 0;
+        transition: opacity 0.3s;
         font-size: 11px;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.5px;
+    }
+
+    .avatar-upload-container:hover .avatar-upload-overlay {
+        opacity: 1;
+    }
+
+    .avatar-upload-overlay i {
+        font-size: 20px;
+        margin-bottom: 4px;
+    }
+
+    .sidebar-username {
+        font-weight: 700;
+        font-size: 18px;
+        color: #f4f4f5;
+        margin: 0;
+    }
+
+    .sidebar-userrole {
+        font-size: 12px;
+        color: #a1a1aa;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-top: 4px;
+    }
+
+    /* Tab Buttons in Sidebar */
+    .sidebar-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 20px;
+    }
+
+    .tab-btn-link {
+        background: none;
+        border: none;
+        color: #a1a1aa;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 14.5px;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: all 0.25s;
+        text-decoration: none;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .tab-btn-link:hover {
+        color: #f4f4f5;
+        background-color: rgba(255,255,255,0.03);
+    }
+
+    .tab-btn-link.active {
+        color: var(--text-primary) !important;
+        background-color: var(--primary-red) !important;
+        box-shadow: 0 4px 15px rgba(220, 38, 38, 0.25);
+    }
+
+    .tab-btn-link.signout-btn {
+        margin-top: 20px;
+        border-top: 1px solid var(--border-dark);
+        border-radius: 0;
+        padding-top: 20px;
+    }
+
+    .tab-btn-link.signout-btn:hover {
+        color: var(--primary-red);
+        background: none;
+    }
+
+    /* Content Cards */
+    .content-card {
+        background-color: var(--card-glass);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border-dark);
+        border-radius: 12px;
+        padding: 30px;
+        height: 100%;
+    }
+
+    .content-header-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 26px;
+        color: var(--text-primary);
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border-dark);
+        padding-bottom: 12px;
+    }
+
+    @media (max-width: 991.98px) {
+        .sidebar-card {
+            position: relative;
+            top: 0;
+            margin-bottom: 24px;
+            padding: 16px;
+        }
+        .sidebar-nav {
+            flex-direction: row !important;
+            overflow-x: auto;
+            white-space: nowrap;
+            gap: 12px;
+            padding-bottom: 8px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+        .tab-btn-link {
+            display: inline-flex;
+            width: auto !important;
+            padding: 10px 18px;
+            white-space: nowrap;
+        }
+        .tab-btn-link.signout-btn {
+            margin-top: 0 !important;
+            border-top: none !important;
+            padding-top: 10px !important;
+        }
+    }
+
+    /* Custom form styling with red focus glow */
+    .dashboard-form-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #a1a1aa;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    .dashboard-input {
+        background-color: #09090b !important;
+        border: 1px solid #27272a !important;
+        color: #f4f4f5 !important;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 15px;
+        transition: all 0.3s;
+    }
+
+    .dashboard-input:focus {
+        border-color: #dc2626 !important;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25) !important;
+        outline: none;
+    }
+
+    .dashboard-input[readonly] {
+        opacity: 0.6;
+    }
+
+    .btn-dashboard-save {
+        background-color: #dc2626;
+        color: white;
+        font-weight: 600;
+        font-size: 14.5px;
+        padding: 12px 30px;
+        border-radius: 8px;
+        border: none;
+        transition: all 0.3s;
+        box-shadow: 0 4px 15px rgba(220, 38, 38, 0.2);
+    }
+
+    .btn-dashboard-save:hover {
+        background-color: #b91c1c;
+        box-shadow: 0 6px 20px rgba(220, 38, 38, 0.35);
+    }
+
+    /* Addresses Tab styling */
+    .address-card {
+        background-color: #09090b;
+        border: 1px solid #27272a;
+        border-radius: 10px;
+        padding: 20px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: all 0.3s;
+    }
+
+    .address-card:hover {
+        border-color: #dc2626;
+    }
+
+    .address-name {
+        font-weight: 600;
+        font-size: 16px;
+        color: #f4f4f5;
         margin-bottom: 6px;
     }
 
-    .user-email-text {
-        font-size: 12px;
-        color: #888888;
-    }
-
-    /* Bottom Action Bar */
-    .action-bar-body {
-        display: flex;
-        justify-content: flex-end;
-        align-items: center;
-        gap: 12px;
-        padding: 16px 20px;
-    }
-
-    .btn-cancel-custom {
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid var(--border-color, #333333);
-        color: #cccccc !important;
-        padding: 9px 20px;
-        border-radius: 8px;
+    .address-details {
         font-size: 13.5px;
-        font-weight: 500;
-        text-decoration: none !important;
+        color: #a1a1aa;
+        line-height: 1.6;
+        margin-bottom: 15px;
+        flex-grow: 1;
+    }
+
+    .address-actions {
+        display: flex;
+        gap: 12px;
+        border-top: 1px solid #27272a;
+        padding-top: 12px;
+        margin-top: 10px;
+    }
+
+    .btn-address-action {
+        background: none;
+        border: none;
+        color: #a1a1aa;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0;
         display: inline-flex;
         align-items: center;
+        gap: 6px;
+        transition: color 0.2s;
+    }
+
+    .btn-address-action:hover {
+        color: #f4f4f5;
+    }
+
+    .btn-address-action.delete:hover {
+        color: #dc2626;
+    }
+
+    .btn-address-action.default:hover {
+        color: #27ae60;
+    }
+
+    .badge-default-addr {
+        background-color: rgba(39, 174, 96, 0.1);
+        color: #2ecc71;
+        border: 1px solid rgba(39, 174, 96, 0.3);
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 3px 8px;
+        border-radius: 4px;
+        display: inline-block;
+        margin-bottom: 12px;
+    }
+
+    .add-address-card {
+        border: 2px dashed #27272a;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
         justify-content: center;
-        transition: all 0.2s ease-in-out;
+        text-align: center;
+        min-height: 180px;
     }
 
-    .btn-cancel-custom:hover {
-        background: rgba(255, 255, 255, 0.12);
-        color: #ffffff !important;
-        border-color: #555555;
+    .add-address-card:hover {
+        border-color: #dc2626;
+        color: #f4f4f5;
     }
 
-    /* Mobile Responsive Adjustments */
-    @media (max-width: 768px) {
-        .avatar-wrapper {
-            width: 110px;
-            height: 110px;
+    .add-address-card i {
+        font-size: 28px;
+        color: #a1a1aa;
+        margin-bottom: 8px;
+        transition: color 0.3s;
+    }
+
+    .add-address-card:hover i {
+        color: #dc2626;
+    }
+
+    /* Orders Tab styling */
+    .order-card {
+        background-color: #09090b;
+        border: 1px solid #27272a;
+        border-radius: 10px;
+        padding: 22px;
+        margin-bottom: 20px;
+        transition: all 0.3s;
+    }
+
+    .order-card:hover {
+        border-color: #27272a;
+    }
+
+    .order-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 10px;
+        border-bottom: 1px solid #27272a;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+    }
+
+    .order-number {
+        font-size: 15px;
+        font-weight: 700;
+        color: #f4f4f5;
+        margin: 0;
+    }
+
+    .order-date {
+        font-size: 13px;
+        color: #a1a1aa;
+    }
+
+    .order-summary-txt {
+        font-size: 14px;
+        color: #a1a1aa;
+        margin-bottom: 16px;
+    }
+
+    .order-meta-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        background-color: rgba(255,255,255,0.01);
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
+
+    .order-total-price {
+        font-weight: 700;
+        font-size: 16px;
+        color: #f4f4f5;
+    }
+
+    /* Order Status Pills */
+    .status-pill {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 4px 10px;
+        border-radius: 20px;
+        display: inline-block;
+    }
+
+    .status-pending { background-color: rgba(241, 196, 15, 0.1); color: #f1c40f; border: 1px solid rgba(241, 196, 15, 0.3); }
+    .status-confirmed { background-color: rgba(52, 152, 219, 0.1); color: #3498db; border: 1px solid rgba(52, 152, 219, 0.3); }
+    .status-processing { background-color: rgba(155, 89, 182, 0.1); color: #9b59b6; border: 1px solid rgba(155, 89, 182, 0.3); }
+    .status-shipped { background-color: rgba(230, 126, 34, 0.1); color: #e67e22; border: 1px solid rgba(230, 126, 34, 0.3); }
+    .status-out_for_delivery { background-color: rgba(233, 30, 99, 0.1); color: #e91e63; border: 1px solid rgba(233, 30, 99, 0.3); }
+    .status-delivered { background-color: rgba(46, 204, 113, 0.1); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3); }
+    .status-cancelled { background-color: rgba(231, 76, 60, 0.1); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.3); }
+    .status-canceled { background-color: rgba(231, 76, 60, 0.1); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.3); }
+    .status-failed { background-color: rgba(244, 63, 94, 0.1); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.3); }
+
+    /* Payment Badges */
+    .pay-badge {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 3px 8px;
+        border-radius: 4px;
+        display: inline-block;
+    }
+    .pay-method-cod { background-color: rgba(161, 161, 170, 0.15); color: #a1a1aa; border: 1px solid rgba(161, 161, 170, 0.3); }
+    .pay-method-online { background-color: rgba(52, 152, 219, 0.15); color: #3498db; border: 1px solid rgba(52, 152, 219, 0.3); }
+    
+    .pay-status-pending { background-color: rgba(241, 196, 15, 0.15); color: #f1c40f; border: 1px solid rgba(241, 196, 15, 0.3); }
+    .pay-status-paid { background-color: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3); }
+    .pay-status-success { background-color: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3); }
+    .pay-status-failed { background-color: rgba(231, 76, 60, 0.15); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.3); }
+
+    .order-actions-row {
+        display: flex;
+        gap: 15px;
+    }
+
+    .btn-order-action {
+        color: #a1a1aa;
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: color 0.2s;
+    }
+
+    .btn-order-action:hover {
+        color: #f4f4f5;
+    }
+
+    .btn-order-action.invoice:hover {
+        color: #dc2626;
+    }
+
+    /* Mobile tabs layout */
+    @media (max-width: 767.98px) {
+        .sidebar-card {
+            position: static;
+            padding: 16px;
+            margin-bottom: 20px;
         }
 
-        .camera-icon-badge {
-            width: 34px;
-            height: 34px;
-            font-size: 14px;
+        .sidebar-nav {
+            flex-direction: row;
+            overflow-x: auto;
+            white-space: nowrap;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #27272a;
         }
 
-        .page-header h4 {
-            font-size: 20px;
+        .tab-btn-link {
+            flex: 0 0 auto;
+            padding: 8px 16px;
         }
 
-        .action-bar-body {
-            flex-direction: column-reverse;
-            gap: 10px;
-        }
-
-        .action-bar-body button,
-        .action-bar-body a {
-            width: 100%;
-            justify-content: center;
+        .tab-btn-link.signout-btn {
+            margin-top: 0;
+            border-top: none;
+            padding-top: 8px;
+            border-left: 1px solid #27272a;
+            padding-left: 16px;
+            margin-left: 10px;
         }
     }
 </style>
 
+<div class="dashboard-bg">
+    <div class="container dashboard-container">
+        <div class="row g-4">
+            
+            <!-- LEFT COLUMN: SIDEBAR -->
+            <div class="col-md-3">
+                <div class="sidebar-card">
+                    <!-- Profile avatar edit wrapper -->
+                    <div class="sidebar-avatar-section">
+                        <div class="avatar-upload-container" onclick="triggerAvatarInput()">
+                            <?php if (!empty($user->image)): ?>
+                                <img src="<?php echo base_url('uploads/profile/' . $user->image); ?>" id="sidebarAvatarImg" class="avatar-preview-img" alt="Avatar">
+                            <?php else: ?>
+                                <img src="<?php echo base_url('uploads/profile_placeholder.png'); ?>" id="sidebarAvatarImg" class="avatar-preview-img" alt="Avatar">
+                            <?php endif; ?>
+                            <div class="avatar-upload-overlay">
+                                <i class="fa-solid fa-camera"></i>
+                                <span>Change</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Hidden file input for avatar uploading -->
+                        <form id="avatarForm" enctype="multipart/form-data" class="d-none">
+                            <input type="hidden" name="<?php echo $this->security->get_csrf_token_name(); ?>" value="<?php echo $this->security->get_csrf_hash(); ?>">
+                            <input type="file" id="avatarInput" name="avatar" accept="image/png, image/jpeg, image/jpg" onchange="uploadAvatar()">
+                        </form>
+
+                        <h3 class="sidebar-username"><?php echo htmlspecialchars($user->name); ?></h3>
+                        <p class="sidebar-userrole"><?php echo ($user->role == 1) ? 'B2B Retailer' : 'Regular Customer'; ?></p>
+                    </div>
+
+                    <!-- Sidebar Tab Switchers Navigation -->
+                    <div class="sidebar-nav">
+                        <button class="tab-btn-link <?php echo ($active_tab == 'profile') ? 'active' : ''; ?>" onclick="switchTab('profile')">
+                            <i class="fa-solid fa-user-circle"></i> Profile Info
+                        </button>
+                        <button class="tab-btn-link <?php echo ($active_tab == 'addresses') ? 'active' : ''; ?>" onclick="switchTab('addresses')">
+                            <i class="fa-solid fa-map-location-dot"></i> Saved Addresses
+                        </button>
+                        <button class="tab-btn-link <?php echo ($active_tab == 'orders') ? 'active' : ''; ?>" onclick="switchTab('orders')">
+                            <i class="fa-solid fa-receipt"></i> My Orders
+                        </button>
+                        
+                        <button class="tab-btn-link signout-btn" onclick="confirmSignout()">
+                            <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: TAB CONTENT CARDS -->
+            <div class="col-md-9">
+                
+                <!-- 1. PROFILE INFORMATION TAB -->
+                <div id="profile-tab" class="tab-content-panel <?php echo ($active_tab == 'profile') ? '' : 'd-none'; ?>">
+                    <div class="content-card">
+                        <h2 class="content-header-title">Profile Information</h2>
+                        
+                        <form id="profileForm" onsubmit="saveProfile(event)">
+                            <input type="hidden" name="<?php echo $this->security->get_csrf_token_name(); ?>" value="<?php echo $this->security->get_csrf_hash(); ?>">
+
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="dashboard-form-label">Full Name</label>
+                                        <input type="text" name="name" class="form-control dashboard-input" value="<?php echo htmlspecialchars($user->name); ?>" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="dashboard-form-label">Email Address</label>
+                                        <input type="email" name="email" class="form-control dashboard-input" value="<?php echo htmlspecialchars($user->email); ?>" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="dashboard-form-label">Mobile Number</label>
+                                        <input type="text" name="mobile" class="form-control dashboard-input" value="<?php echo htmlspecialchars($user->mobile); ?>" maxlength="10" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="dashboard-form-label">Shop Name (Optional)</label>
+                                        <input type="text" name="shop_name" class="form-control dashboard-input" value="<?php echo htmlspecialchars($user->shop_name ?? ''); ?>">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="dashboard-form-label">GST Number (Optional)</label>
+                                        <input type="text" name="gst_number" class="form-control dashboard-input" value="<?php echo htmlspecialchars($user->gst_number ?? ''); ?>">
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-group">
+                                        <label class="dashboard-form-label">Primary/Billing Address</label>
+                                        <textarea name="address" class="form-control dashboard-input" rows="3" placeholder="Enter your full business billing address"><?php echo htmlspecialchars($user->address ?? ''); ?></textarea>
+                                    </div>
+                                </div>
+                                <div class="col-12 pt-2">
+                                    <button type="submit" id="saveProfileBtn" class="btn-dashboard-save">
+                                        <i class="fa-solid fa-floppy-disk me-2"></i> Save Profile
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 2. SAVED ADDRESSES TAB -->
+                <div id="addresses-tab" class="tab-content-panel <?php echo ($active_tab == 'addresses') ? '' : 'd-none'; ?>">
+                    <div class="content-card">
+                        <h2 class="content-header-title">Saved Addresses</h2>
+
+                        <!-- Grid container -->
+                        <div class="row g-4" id="addressesGrid">
+                            <!-- Add New Address Card trigger -->
+                            <div class="col-md-6" id="addAddressTriggerCol">
+                                <div class="address-card add-address-card" onclick="showAddressForm()">
+                                    <i class="fa-solid fa-plus-circle"></i>
+                                    <span class="fw-bold">Add New Address</span>
+                                </div>
+                            </div>
+
+                            <!-- Rendered address list from controller data -->
+                            <?php if (!empty($addresses)): ?>
+                                <?php foreach ($addresses as $addr): ?>
+                                    <div class="col-md-6 address-item-col" id="addr-card-<?php echo $addr->id; ?>">
+                                        <div class="address-card">
+                                            <div>
+                                                <?php if ($addr->is_default == 1): ?>
+                                                    <span class="badge-default-addr">Default</span>
+                                                <?php endif; ?>
+                                                <h4 class="address-name"><?php echo htmlspecialchars($addr->full_name); ?></h4>
+                                                <p class="address-details">
+                                                    <i class="fa-solid fa-phone me-1 text-secondary" style="font-size: 11px;"></i> <?php echo htmlspecialchars($addr->mobile); ?><br>
+                                                    <?php echo htmlspecialchars($addr->address_line1); ?><?php echo !empty($addr->address_line2) ? ', ' . htmlspecialchars($addr->address_line2) : ''; ?><br>
+                                                    <?php echo !empty($addr->landmark) ? 'Landmark: ' . htmlspecialchars($addr->landmark) . '<br>' : ''; ?>
+                                                    <?php echo htmlspecialchars($addr->city); ?>, <?php echo htmlspecialchars($addr->state); ?> - <strong><?php echo htmlspecialchars($addr->pincode); ?></strong><br>
+                                                    <?php echo htmlspecialchars($addr->country); ?>
+                                                </p>
+                                            </div>
+                                            <div class="address-actions">
+                                                <?php if ($addr->is_default != 1): ?>
+                                                    <button onclick="setDefaultAddress(<?php echo $addr->id; ?>)" class="btn-address-action default text-success">
+                                                        <i class="fa-solid fa-circle-check"></i> Set Default
+                                                    </button>
+                                                <?php endif; ?>
+                                                <button onclick="openEditAddress(<?php echo $addr->id; ?>)" class="btn-address-action edit">
+                                                    <i class="fa-solid fa-pen"></i> Edit
+                                                </button>
+                                                <button onclick="deleteAddress(<?php echo $addr->id; ?>)" class="btn-address-action delete">
+                                                    <i class="fa-solid fa-trash-can"></i> Delete
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+
+                        <!-- Address Form Card container (Hidden initially) -->
+                        <div class="card mt-4 d-none" id="addressFormCard" style="background-color: #09090b; border: 1px solid #27272a; border-radius: 10px;">
+                            <div class="card-body p-4">
+                                <h3 class="fs-5 fw-bold mb-4" id="addressFormTitle">Add New Address</h3>
+                                <form id="addressForm" onsubmit="saveAddress(event)">
+                                    <input type="hidden" name="<?php echo $this->security->get_csrf_token_name(); ?>" value="<?php echo $this->security->get_csrf_hash(); ?>">
+                                    <input type="hidden" name="address_id" id="form_address_id" value="">
+
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="dashboard-form-label">Full Name</label>
+                                                <input type="text" name="full_name" id="form_full_name" class="form-control dashboard-input" placeholder="Recipient's Name" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="dashboard-form-label">Mobile Number</label>
+                                                <input type="text" name="mobile" id="form_mobile" class="form-control dashboard-input" placeholder="10-digit mobile" maxlength="10" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="form-group">
+                                                <label class="dashboard-form-label">Address Line 1</label>
+                                                <input type="text" name="address_line1" id="form_address_line1" class="form-control dashboard-input" placeholder="Flat, House no., Building, Company, Apartment" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="form-group">
+                                                <label class="dashboard-form-label">Address Line 2</label>
+                                                <input type="text" name="address_line2" id="form_address_line2" class="form-control dashboard-input" placeholder="Area, Street, Sector, Village">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="dashboard-form-label">Landmark</label>
+                                                <input type="text" name="landmark" id="form_landmark" class="form-control dashboard-input" placeholder="E.g. near Apollo hospital">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="dashboard-form-label">Town/City</label>
+                                                <input type="text" name="city" id="form_city" class="form-control dashboard-input" placeholder="City" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="dashboard-form-label">State</label>
+                                                <input type="text" name="state" id="form_state" class="form-control dashboard-input" placeholder="State" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-group">
+                                                <label class="dashboard-form-label">Pincode</label>
+                                                <input type="text" name="pincode" id="form_pincode" class="form-control dashboard-input" placeholder="6-digit PIN code" maxlength="6" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="form-check my-2">
+                                                <input type="checkbox" name="is_default" value="1" id="form_is_default" class="form-check-input bg-dark border-secondary">
+                                                <label class="form-check-label text-secondary fs-6" for="form_is_default">Make this my default address</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 d-flex gap-2">
+                                            <button type="submit" id="saveAddressBtn" class="btn-dashboard-save">Save Address</button>
+                                            <button type="button" onclick="cancelAddressForm()" class="btn btn-secondary border-secondary text-white bg-transparent" style="border-radius: 8px;">Cancel</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. MY ORDERS TAB -->
+                <div id="orders-tab" class="tab-content-panel <?php echo ($active_tab == 'orders') ? '' : 'd-none'; ?>">
+                    <div class="content-card">
+                        <h2 class="content-header-title">My Orders</h2>
+
+                        <?php if (!empty($orders)): ?>
+                            <?php foreach ($orders as $order): ?>
+                                <div class="order-card">
+                                    <div class="order-header-row">
+                                        <div>
+                                            <h4 class="order-number">Order ID: <strong><?php echo htmlspecialchars($order->order_number); ?></strong></h4>
+                                            <span class="order-date"><i class="far fa-calendar-alt me-1"></i> <?php echo date('M d, Y', strtotime($order->created_at)); ?></span>
+                                        </div>
+                                        <div>
+                                            <!-- Dynamic pill badges matching order status -->
+                                            <span class="status-pill status-<?php echo strtolower($order->status); ?>">
+                                                <?php echo htmlspecialchars(str_replace('_', ' ', $order->status)); ?>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="order-summary-txt">
+                                        <strong>Items:</strong> <?php echo htmlspecialchars($order->item_summary); ?>
+                                    </div>
+
+                                    <div class="order-meta-info">
+                                        <div class="order-total-price">
+                                            Total: <span class="text-danger">₹<?php echo number_format($order->total_amount, 2); ?></span>
+                                        </div>
+                                        <div class="text-secondary" style="font-size: 13.5px;">
+                                            Payment: <span class="pay-badge pay-method-<?php echo strtolower($order->payment_method); ?>"><?php echo strtoupper($order->payment_method); ?></span> | 
+                                            Status: <span class="pay-badge pay-status-<?php echo strtolower($order->payment_status); ?>"><?php echo strtoupper($order->payment_status); ?></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="order-actions-row">
+                                        <?php if (!empty($order->awb_code)): ?>
+                                            <button onclick="trackOrder('<?php echo htmlspecialchars($order->awb_code); ?>', '<?php echo htmlspecialchars($order->courier_name); ?>')" class="btn-order-action text-info bg-transparent border-0 p-0">
+                                                <i class="fa-solid fa-truck"></i> Track Order
+                                            </button>
+                                        <?php endif; ?>
+                                        <a href="<?php echo site_url('invoice/' . $order->id); ?>" target="_blank" class="btn-order-action invoice text-secondary me-2">
+                                            <i class="fa-solid fa-file-invoice-dollar"></i> View Invoice
+                                        </a>
+
+                                        <?php if ($order->payment_method === 'online' && $order->status === 'pending'): ?>
+                                            <button onclick="retryOrderPayment(<?php echo $order->id; ?>)" class="btn-order-action text-warning bg-transparent border-0 p-0 me-2">
+                                                <i class="fa-solid fa-rotate-right"></i> Retry Payment
+                                            </button>
+                                        <?php endif; ?>
+
+                                        <?php if (in_array($order->status, array('pending', 'processing'))): ?>
+                                            <button onclick="confirmCancelOrder(<?php echo $order->id; ?>)" class="btn-order-action text-danger bg-transparent border-0 p-0">
+                                                <i class="fa-solid fa-xmark"></i> Cancel Order
+                                            </button>
+                                        <?php endif; ?>
+
+                                        <button onclick="confirmDeleteOrder(<?php echo $order->id; ?>)" class="btn-order-action text-danger bg-transparent border-0 p-0 ms-auto">
+                                            <i class="fa-solid fa-trash-can"></i> Delete Order
+                                        </button>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+
+                            <!-- Pagination block links -->
+                            <div class="mt-4">
+                                <?php echo $this->pagination->create_links(); ?>
+                            </div>
+                        <?php else: ?>
+                            <div class="text-center py-5">
+                                <i class="fa-solid fa-box-open text-muted mb-3" style="font-size: 48px;"></i>
+                                <p class="text-secondary fs-5">You haven't placed any orders yet.</p>
+                                <a href="<?php echo site_url('/'); ?>" class="btn btn-sm btn-danger mt-2" style="border-radius: 8px; background-color:#dc2626;"><i class="fa-solid fa-shopping-bag me-1"></i> Browse Products</a>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SweetAlert2 + Tab Switch + Forms handling JS -->
 <script>
-    function previewProfile(input) {
-        const preview = document.getElementById('profilePreview');
-        const letter = document.getElementById('profileLetter');
+    // Tab switching controller
+    function switchTab(tabId) {
+        // Toggle view containers
+        document.querySelectorAll('.tab-content-panel').forEach(panel => {
+            panel.classList.add('d-none');
+        });
+        document.getElementById(tabId + '-tab').classList.remove('d-none');
 
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
+        // Toggle active nav styling
+        document.querySelectorAll('.tab-btn-link').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // Find click trigger button
+        event.currentTarget.classList.add('active');
 
-            reader.onload = function(e) {
-                preview.src = e.target.result;
-                preview.style.display = 'block';
-                if (letter) {
-                    letter.style.display = 'none';
-                }
-            };
+        // Push state parameter to URL without reloading to support back button
+        const url = new URL(window.location);
+        url.searchParams.set('tab', tabId);
+        window.history.pushState({}, '', url);
+    }
 
-            reader.readAsDataURL(input.files[0]);
+    // Sign out confirmation modal
+    function confirmSignout() {
+        Swal.fire({
+            title: 'Sign Out?',
+            text: 'Are you sure you want to end your retailer session?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#27272a',
+            confirmButtonText: 'Yes, Sign Out'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = "<?php echo site_url('logout'); ?>";
+            }
+        });
+    }
+
+    // Profile photo upload trigger
+    function triggerAvatarInput() {
+        document.getElementById('avatarInput').click();
+    }
+
+    async function uploadAvatar() {
+        const fileInput = document.getElementById('avatarInput');
+        if (fileInput.files.length === 0) return;
+
+        const file = fileInput.files[0];
+        // Client-side validation: Max 2MB (2048 KB)
+        if (file.size > 2 * 1024 * 1024) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Limit Exceeded',
+                text: 'The profile image size must not exceed 2MB.',
+                confirmButtonColor: '#dc2626'
+            });
+            fileInput.value = '';
+            return;
+        }
+
+        // Validate types
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+        if (!allowedTypes.includes(file.type)) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Invalid File Format',
+                text: 'Only JPG, JPEG, and PNG images are allowed.',
+                confirmButtonColor: '#dc2626'
+            });
+            fileInput.value = '';
+            return;
+        }
+
+        const formData = new FormData(document.getElementById('avatarForm'));
+        formData.append('avatar', file);
+
+        try {
+            const response = await fetch("<?php echo site_url('profile/upload_avatar'); ?>", {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            // Always update CSRF token
+            document.querySelectorAll('input[name="' + data.csrf_name + '"]').forEach(input => {
+                input.value = data.csrf_hash;
+            });
+
+            if (data.success) {
+                document.getElementById('sidebarAvatarImg').src = data.image_url;
+                
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+                Toast.fire({
+                    icon: 'success',
+                    title: data.message
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Upload Failed',
+                    text: data.message,
+                    confirmButtonColor: '#dc2626'
+                });
+            }
+        } catch (e) {
+            console.error(e);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'An error occurred during file upload. Please try again.',
+                confirmButtonColor: '#dc2626'
+            });
+        }
+
+        fileInput.value = ''; // Reset input
+    }
+
+    // Save Profile Form submission
+    async function saveProfile(e) {
+        e.preventDefault();
+        
+        const form = document.getElementById('profileForm');
+        const submitBtn = document.getElementById('saveProfileBtn');
+        const originalHtml = submitBtn.innerHTML;
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Saving...';
+
+        try {
+            const formData = new FormData(form);
+            const response = await fetch("<?php echo site_url('profile/update_profile'); ?>", {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            // Update CSRF token
+            document.querySelectorAll('input[name="' + data.csrf_name + '"]').forEach(input => {
+                input.value = data.csrf_hash;
+            });
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalHtml;
+
+            if (data.success) {
+                // Update sidebar username
+                document.querySelector('.sidebar-username').innerText = form.elements['name'].value;
+
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+                Toast.fire({
+                    icon: 'success',
+                    title: data.message
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Validation Error',
+                    html: data.message,
+                    confirmButtonColor: '#dc2626'
+                });
+            }
+        } catch (err) {
+            console.error(err);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalHtml;
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Could not update profile information. Please try again.',
+                confirmButtonColor: '#dc2626'
+            });
         }
     }
+
+    // --- Address Form CRUD Handling ---
+    function showAddressForm(title = "Add New Address") {
+        document.getElementById('addressFormTitle').innerText = title;
+        document.getElementById('addressFormCard').classList.remove('d-none');
+        document.getElementById('addAddressTriggerCol').classList.add('d-none');
+        document.getElementById('addressForm').reset();
+        document.getElementById('form_address_id').value = '';
+    }
+
+    function cancelAddressForm() {
+        document.getElementById('addressFormCard').classList.add('d-none');
+        document.getElementById('addAddressTriggerCol').classList.remove('d-none');
+        document.getElementById('addressForm').reset();
+        document.getElementById('form_address_id').value = '';
+    }
+
+    async function saveAddress(e) {
+        e.preventDefault();
+
+        const form = document.getElementById('addressForm');
+        const submitBtn = document.getElementById('saveAddressBtn');
+        const originalText = submitBtn.innerText;
+        
+        const addressId = document.getElementById('form_address_id').value;
+        const targetUrl = addressId ? "<?php echo site_url('profile/edit_address'); ?>/" + addressId : "<?php echo site_url('profile/add_address'); ?>";
+
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Saving...';
+
+        try {
+            const formData = new FormData(form);
+            const response = await fetch(targetUrl, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            // Update CSRF token
+            document.querySelectorAll('input[name="' + data.csrf_name + '"]').forEach(input => {
+                input.value = data.csrf_hash;
+            });
+
+            submitBtn.disabled = false;
+            submitBtn.innerText = originalText;
+
+            if (data.success) {
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get('redirect') === 'checkout') {
+                    window.location.href = "<?php echo site_url('checkout'); ?>";
+                } else {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: data.message,
+                        confirmButtonColor: '#dc2626'
+                    }).then(() => {
+                        location.reload(); // Reload to refresh grid list cleanly
+                    });
+                }
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Validation Error',
+                    html: data.message,
+                    confirmButtonColor: '#dc2626'
+                });
+            }
+        } catch (err) {
+            console.error(err);
+            submitBtn.disabled = false;
+            submitBtn.innerText = originalText;
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'An error occurred while saving the address. Please try again.',
+                confirmButtonColor: '#dc2626'
+            });
+        }
+    }
+
+    async function openEditAddress(id) {
+        showAddressForm("Edit Address");
+        
+        try {
+            const response = await fetch("<?php echo site_url('profile/edit_address'); ?>/" + id);
+            const data = await response.json();
+            
+            if (data.success) {
+                const addr = data.address;
+                document.getElementById('form_address_id').value = addr.id;
+                document.getElementById('form_full_name').value = addr.full_name;
+                document.getElementById('form_mobile').value = addr.mobile;
+                document.getElementById('form_address_line1').value = addr.address_line1;
+                document.getElementById('form_address_line2').value = addr.address_line2 || '';
+                document.getElementById('form_landmark').value = addr.landmark || '';
+                document.getElementById('form_city').value = addr.city;
+                document.getElementById('form_state').value = addr.state;
+                document.getElementById('form_pincode').value = addr.pincode;
+                document.getElementById('form_is_default').checked = (addr.is_default == 1);
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: data.message,
+                    confirmButtonColor: '#dc2626'
+                });
+                cancelAddressForm();
+            }
+        } catch (err) {
+            console.error(err);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Could not fetch address details.',
+                confirmButtonColor: '#dc2626'
+            });
+            cancelAddressForm();
+        }
+    }
+
+    function deleteAddress(id) {
+        Swal.fire({
+            title: 'Delete Address?',
+            text: 'Are you sure you want to delete this address? This cannot be undone.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#27272a',
+            confirmButtonText: 'Yes, Delete It'
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetch("<?php echo site_url('profile/delete_address'); ?>/" + id);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Deleted!',
+                            text: data.message,
+                            confirmButtonColor: '#dc2626'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message,
+                            confirmButtonColor: '#dc2626'
+                        });
+                    }
+                } catch (e) {
+                    console.error(e);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'An error occurred during deletion.',
+                        confirmButtonColor: '#dc2626'
+                    });
+                }
+            }
+        });
+    }
+
+    async function setDefaultAddress(id) {
+        try {
+            const response = await fetch("<?php echo site_url('profile/set_default_address'); ?>/" + id);
+            const data = await response.json();
+
+            if (data.success) {
+                const Toast = Swal.mixin({
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    timerProgressBar: true
+                });
+                Toast.fire({
+                    icon: 'success',
+                    title: data.message
+                }).then(() => {
+                    location.reload();
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: data.message,
+                    confirmButtonColor: '#dc2626'
+                });
+            }
+        } catch (e) {
+            console.error(e);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'An error occurred.',
+                confirmButtonColor: '#dc2626'
+            });
+        }
+    }
+
+    // Track order helper popup
+    function trackOrder(awb, courier) {
+        Swal.fire({
+            title: 'Track Shipment',
+            html: `<div class="text-start fs-6 p-2">
+                     <p>Courier Partner: <strong>${courier}</strong></p>
+                     <p>Tracking ID (AWB): <strong class="text-danger">${awb}</strong></p>
+                     <p class="text-secondary" style="font-size: 13px;">Estimated delivery status is synced automatically via Shiprocket.</p>
+                   </div>`,
+            icon: 'info',
+            confirmButtonColor: '#dc2626',
+            confirmButtonText: 'Close'
+        });
+    }
+
+    // Cancel Order Handler
+    function confirmCancelOrder(orderId) {
+        Swal.fire({
+            title: 'Cancel Order?',
+            text: 'Are you sure you want to cancel this order? This will restore product stock.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#27272a',
+            confirmButtonText: 'Yes, Cancel Order'
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetch("<?php echo site_url('profile/cancel_order'); ?>/" + orderId);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Order Cancelled',
+                            text: data.message,
+                            confirmButtonColor: '#dc2626'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message,
+                            confirmButtonColor: '#dc2626'
+                        });
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+        });
+    }
+
+    // Delete Order Handler (Soft delete for customer)
+    function confirmDeleteOrder(orderId) {
+        Swal.fire({
+            title: 'Delete Order?',
+            text: 'Are you sure you want to remove this order from your profile? This action will not affect the vendor\'s records.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#27272a',
+            confirmButtonText: 'Yes, Delete Order'
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetch("<?php echo site_url('profile/delete_order'); ?>/" + orderId);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Order Deleted',
+                            text: data.message,
+                            confirmButtonColor: '#dc2626'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: data.message,
+                            confirmButtonColor: '#dc2626'
+                        });
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+        });
+    }
+
+    // Retry Payment Handler
+    async function retryOrderPayment(orderId) {
+        // Load Razorpay checkout.js dynamically if not already loaded
+        if (typeof Razorpay === 'undefined') {
+            await new Promise((resolve) => {
+                const script = document.createElement('script');
+                script.src = "https://checkout.razorpay.com/v1/checkout.js";
+                script.onload = resolve;
+                document.head.appendChild(script);
+            });
+        }
+
+        Swal.fire({
+            title: 'Initiating Payment...',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        try {
+            const response = await fetch("<?php echo site_url('checkout/retry_payment'); ?>/" + orderId);
+            const data = await response.json();
+
+            Swal.close();
+
+            if (data.success) {
+                const options = {
+                    "key": data.key_id,
+                    "amount": data.amount,
+                    "currency": data.currency,
+                    "name": data.company_name,
+                    "description": data.description,
+                    "order_id": data.razorpay_order_id,
+                    "prefill": {
+                        "name": data.prefill.name,
+                        "email": data.prefill.email,
+                        "contact": data.prefill.contact
+                    },
+                    "theme": {
+                        "color": "#dc2626"
+                    },
+                    "handler": async function (paymentResponse) {
+                        // Verify payment via checkout/verify_payment
+                        const csrfName = "<?php echo $this->security->get_csrf_token_name(); ?>";
+                        const csrfHash = "<?php echo $this->security->get_csrf_hash(); ?>";
+
+                        try {
+                            const verificationData = new FormData();
+                            verificationData.append('razorpay_payment_id', paymentResponse.razorpay_payment_id);
+                            verificationData.append('razorpay_order_id', paymentResponse.razorpay_order_id);
+                            verificationData.append('razorpay_signature', paymentResponse.razorpay_signature);
+                            verificationData.append(csrfName, csrfHash);
+
+                            const verifyResp = await fetch("<?php echo site_url('checkout/verify_payment'); ?>", {
+                                method: 'POST',
+                                body: verificationData
+                            });
+                            const verifyResult = await verifyResp.json();
+
+                            if (verifyResult.success) {
+                                Swal.fire({
+                                    title: 'Payment Successful',
+                                    text: 'Your payment was verified successfully!',
+                                    icon: 'success',
+                                    confirmButtonColor: '#dc2626'
+                                }).then(() => {
+                                    window.location.href = verifyResult.redirect;
+                                });
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Verification Failed',
+                                    text: verifyResult.message,
+                                    confirmButtonColor: '#dc2626'
+                                });
+                            }
+                        } catch (e) {
+                            console.error(e);
+                        }
+                    }
+                };
+                const rzp = new Razorpay(options);
+                rzp.open();
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Payment Error',
+                    text: data.message,
+                    confirmButtonColor: '#dc2626'
+                });
+            }
+        } catch (e) {
+            console.error(e);
+            Swal.close();
+        }
+    }
+
+    // Auto-open address form if redirected from checkout context
+    document.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('redirect') === 'checkout') {
+            showAddressForm();
+        }
+    });
 </script>
