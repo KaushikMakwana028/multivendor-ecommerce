@@ -3445,4 +3445,1055 @@ subtotal
 
         $this->return_no_auth_cart_response(true, 'Cart cleared successfully.', $user_id);
     }
+
+    /*=======================================================================
+    | DISTRIBUTOR API MODULE
+    |=======================================================================*/
+
+    public function distributor(): void
+    {
+        $this->require_method('POST');
+
+        $token_data = $this->validate_token();
+
+        $user = $this->db->get_where('users', ['id' => $token_data->id])->row();
+        if (!$user) {
+            $this->send_response(false, 'User not found.', null, 404);
+        }
+
+        // Check if distributor record already exists
+        $distributor = $this->db->get_where('distributors', ['user_id' => (int) $user->id])->row();
+
+        $is_update = ($distributor !== null);
+        $distributor_id = $is_update ? $distributor->id : null;
+
+        $errors = [];
+
+        $distributor_name          = $this->input_value('distributor_name');
+        $mobile_number             = $this->input_value('mobile_number');
+        $mobile_verified           = $this->input_value('mobile_verified');
+        $email                     = $this->input_value('email');
+        $business_name             = $this->input_value('business_name');
+        $business_type             = $this->input_value('business_type');
+        $gst_number                = $this->input_value('gst_number');
+        $pan_number                = $this->input_value('pan_number');
+        $full_address              = $this->input_value('full_address');
+        $city                      = $this->input_value('city');
+        $state                     = $this->input_value('state');
+        $pincode                   = $this->input_value('pincode');
+        $territory                 = $this->input_value('territory');
+        $experience_years          = $this->input_value('experience_years');
+        $expected_monthly_business = $this->input_value('expected_monthly_business');
+        $bank_account_holder       = $this->input_value('bank_account_holder');
+        $bank_account_number       = $this->input_value('bank_account_number');
+        $bank_ifsc                 = $this->input_value('bank_ifsc');
+        $terms_accepted            = $this->input_value('terms_accepted');
+
+        // Validation Rules
+        if (empty($distributor_name)) {
+            $errors['distributor_name'] = 'Distributor name is required.';
+        }
+        if (empty($mobile_number)) {
+            $errors['mobile_number'] = 'Mobile number is required.';
+        } elseif (!preg_match('/^[0-9]{10}$/', $mobile_number)) {
+            $errors['mobile_number'] = 'Mobile number must be exactly 10 digits.';
+        }
+
+        if ($mobile_verified === '') {
+            $errors['mobile_verified'] = 'Mobile verified status is required.';
+        } elseif ($mobile_verified !== '0' && $mobile_verified !== '1') {
+            $errors['mobile_verified'] = 'Mobile verified status must be 0 or 1.';
+        }
+
+        if (empty($email)) {
+            $errors['email'] = 'Email is required.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Please enter a valid email address.';
+        }
+
+        if (empty($business_name)) {
+            $errors['business_name'] = 'Business name is required.';
+        }
+        if (empty($business_type)) {
+            $errors['business_type'] = 'Business type is required.';
+        }
+
+        if (!empty($gst_number) && !preg_match('/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i', $gst_number)) {
+            $errors['gst_number'] = 'Please enter a valid GST number.';
+        }
+
+        if (empty($pan_number)) {
+            $errors['pan_number'] = 'PAN number is required.';
+        } elseif (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i', $pan_number)) {
+            $errors['pan_number'] = 'Please enter a valid PAN number.';
+        }
+
+        if (empty($full_address)) {
+            $errors['full_address'] = 'Full address is required.';
+        }
+        if (empty($city)) {
+            $errors['city'] = 'City is required.';
+        }
+        if (empty($state)) {
+            $errors['state'] = 'State is required.';
+        }
+
+        if (empty($pincode)) {
+            $errors['pincode'] = 'Pincode is required.';
+        } elseif (!preg_match('/^[1-9][0-9]{5}$/', $pincode)) {
+            $errors['pincode'] = 'Please enter a valid 6-digit pincode.';
+        }
+
+        if (empty($territory)) {
+            $errors['territory'] = 'Territory is required.';
+        }
+
+        if ($experience_years !== '' && !is_numeric($experience_years)) {
+            $errors['experience_years'] = 'Experience years must be numeric.';
+        }
+
+        if ($expected_monthly_business !== '' && !is_numeric($expected_monthly_business)) {
+            $errors['expected_monthly_business'] = 'Expected monthly business must be numeric.';
+        }
+
+        if (!empty($bank_ifsc) && !preg_match('/^[A-Z]{4}0[A-Z0-9]{6}$/i', $bank_ifsc)) {
+            $errors['bank_ifsc'] = 'Please enter a valid IFSC code.';
+        }
+
+        $terms_accepted_val = filter_var($terms_accepted, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? ($terms_accepted === '1' || $terms_accepted === 1);
+        if (!$terms_accepted_val) {
+            $errors['terms_accepted'] = 'Terms and conditions must be accepted.';
+        }
+
+        // Duplicate checks
+        $check_fields = [
+            'mobile_number' => $mobile_number,
+            'email'         => $email,
+            'pan_number'    => $pan_number,
+        ];
+        if (!empty($gst_number)) {
+            $check_fields['gst_number'] = $gst_number;
+        }
+
+        foreach ($check_fields as $field => $val) {
+            $this->db->where($field, $val);
+            if ($is_update) {
+                $this->db->where('id !=', $distributor_id);
+            }
+            if ($this->db->count_all_results('distributors') > 0) {
+                $field_label = str_replace('_', ' ', $field);
+                $errors[$field] = "This " . ucwords($field_label) . " is already registered.";
+            }
+        }
+
+        // Secure file uploading
+        $shop_office_photo = $this->upload_distributor_file('shop_office_photo', $errors);
+        $gst_certificate   = $this->upload_distributor_file('gst_certificate', $errors);
+        $pan_card          = $this->upload_distributor_file('pan_card', $errors);
+
+        if (count($errors) > 0) {
+            $this->send_validation_response($errors);
+        }
+
+        // Prepare database array (excl. admin-controlled fields)
+        $db_data = [
+            'user_id'                   => (int) $user->id,
+            'distributor_name'          => $distributor_name,
+            'mobile_number'             => $mobile_number,
+            'mobile_verified'           => (int) $mobile_verified,
+            'email'                     => $email,
+            'business_name'             => $business_name,
+            'business_type'             => $business_type,
+            'gst_number'                => !empty($gst_number) ? strtoupper($gst_number) : null,
+            'pan_number'                => strtoupper($pan_number),
+            'full_address'              => $full_address,
+            'city'                      => $city,
+            'state'                     => $state,
+            'pincode'                   => $pincode,
+            'territory'                 => $territory,
+            'experience_years'          => ($experience_years !== '') ? floatval($experience_years) : null,
+            'expected_monthly_business' => ($expected_monthly_business !== '') ? floatval($expected_monthly_business) : null,
+            'bank_account_holder'       => !empty($bank_account_holder) ? $bank_account_holder : null,
+            'bank_account_number'       => !empty($bank_account_number) ? $bank_account_number : null,
+            'bank_ifsc'                 => !empty($bank_ifsc) ? strtoupper($bank_ifsc) : null,
+            'terms_accepted'            => (int) $terms_accepted,
+            'updated_at'                => date('Y-m-d H:i:s'),
+        ];
+
+        if ($shop_office_photo !== null) {
+            $db_data['shop_office_photo'] = $shop_office_photo;
+        }
+        if ($gst_certificate !== null) {
+            $db_data['gst_certificate'] = $gst_certificate;
+        }
+        if ($pan_card !== null) {
+            $db_data['pan_card'] = $pan_card;
+        }
+
+        if ($is_update) {
+            // Delete old files from disk if new ones are uploaded
+            $existing_record = $this->db->get_where('distributors', ['id' => $distributor_id])->row();
+            if ($shop_office_photo !== null && !empty($existing_record->shop_office_photo)) {
+                @unlink('./uploads/distributors/' . $existing_record->shop_office_photo);
+            }
+            if ($gst_certificate !== null && !empty($existing_record->gst_certificate)) {
+                @unlink('./uploads/distributors/' . $existing_record->gst_certificate);
+            }
+            if ($pan_card !== null && !empty($existing_record->pan_card)) {
+                @unlink('./uploads/distributors/' . $existing_record->pan_card);
+            }
+
+            $this->db->where('id', $distributor_id)->update('distributors', $db_data);
+            $final_id = $distributor_id;
+        } else {
+            $db_data['application_status'] = 'pending';
+            $db_data['admin_remark']       = '';
+            $db_data['created_at']         = date('Y-m-d H:i:s');
+
+            $this->db->insert('distributors', $db_data);
+            $final_id = $this->db->insert_id();
+        }
+
+        // Get updated record for response
+        $updated_distributor = $this->db->get_where('distributors', ['id' => $final_id])->row();
+
+        $this->send_response(true, $is_update ? 'Distributor application updated successfully.' : 'Distributor application submitted successfully.', [
+            'id'                 => (int) $updated_distributor->id,
+            'application_status' => $updated_distributor->application_status,
+        ]);
+    }
+
+    private function get_distributor_file_url(?string $filename): string
+    {
+        return !empty($filename) ? base_url('uploads/distributors/' . $filename) : '';
+    }
+
+    private function send_validation_response(array $errors): void
+    {
+        http_response_code(400);
+        echo json_encode([
+            'status'  => false,
+            'message' => 'Validation failed.',
+            'errors'  => $errors,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    private function upload_distributor_file(string $field_name, array &$errors): ?string
+    {
+        if (empty($_FILES[$field_name]['name'])) {
+            return null;
+        }
+
+        $upload_dir = './uploads/distributors/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0777, true);
+        }
+
+        $config = [
+            'upload_path'   => $upload_dir,
+            'allowed_types' => 'jpg|jpeg|png|webp|pdf',
+            'max_size'      => 5120, // 5MB
+            'encrypt_name'  => TRUE,
+        ];
+
+        $this->load->library('upload');
+        $this->upload->initialize($config);
+
+        if (!$this->upload->do_upload($field_name)) {
+            $errors[$field_name] = $this->upload->display_errors('', '');
+            return null;
+        }
+
+        return $this->upload->data('file_name');
+    }
+
+    public function get_distributor(): void
+    {
+        $this->require_method('GET');
+
+        $token_data = $this->validate_token();
+
+        $user = $this->db->get_where('users', ['id' => $token_data->id])->row();
+        if (!$user) {
+            $this->send_response(false, 'User not found.', null, 404);
+        }
+
+        $distributor = $this->db->get_where('distributors', ['user_id' => (int) $user->id])->row();
+
+        if (!$distributor) {
+            $this->send_response(false, 'Distributor details not found.', null, 404);
+        }
+
+        $this->send_response(true, 'Distributor details fetched successfully.', [
+            'id'                         => (int) $distributor->id,
+            'distributor_name'           => $distributor->distributor_name,
+            'mobile_number'              => $distributor->mobile_number,
+            'mobile_verified'            => (int) $distributor->mobile_verified,
+            'email'                      => $distributor->email,
+            'business_name'              => $distributor->business_name,
+            'business_type'              => $distributor->business_type,
+            'gst_number'                 => $distributor->gst_number ?? '',
+            'pan_number'                 => $distributor->pan_number,
+            'full_address'               => $distributor->full_address,
+            'city'                       => $distributor->city,
+            'state'                      => $distributor->state,
+            'pincode'                    => $distributor->pincode,
+            'territory'                  => $distributor->territory,
+            'experience_years'           => $distributor->experience_years !== null ? floatval($distributor->experience_years) : null,
+            'expected_monthly_business'  => $distributor->expected_monthly_business !== null ? floatval($distributor->expected_monthly_business) : null,
+            'shop_office_photo'          => $this->get_distributor_file_url($distributor->shop_office_photo),
+            'gst_certificate'            => $this->get_distributor_file_url($distributor->gst_certificate),
+            'pan_card'                   => $this->get_distributor_file_url($distributor->pan_card),
+            'bank_account_holder'        => $distributor->bank_account_holder ?? '',
+            'bank_account_number'        => $distributor->bank_account_number ?? '',
+            'bank_ifsc'                  => $distributor->bank_ifsc ?? '',
+            'terms_accepted'             => (int) $distributor->terms_accepted,
+            'application_status'         => $distributor->application_status,
+            'admin_remark'               => $distributor->admin_remark ?? '',
+            'created_at'                 => $distributor->created_at,
+            'updated_at'                 => $distributor->updated_at,
+        ]);
+    }
+
+    /*=======================================================================
+    | MANUFACTURER API MODULE
+    |=======================================================================*/
+
+    public function manufacturer(): void
+    {
+        $this->require_method('POST');
+
+        $token_data = $this->validate_token();
+
+        $user = $this->db->get_where('users', ['id' => $token_data->id])->row();
+        if (!$user) {
+            $this->send_response(false, 'User not found.', null, 404);
+        }
+
+        // Check if manufacturer record already exists
+        $manufacturer = $this->db->get_where('manufacturers', ['user_id' => (int) $user->id])->row();
+
+        $is_update = ($manufacturer !== null);
+        $manufacturer_id = $is_update ? $manufacturer->id : null;
+
+        $errors = [];
+
+        $company_name           = $this->input_value('company_name');
+        $owner_name             = $this->input_value('owner_name');
+        $mobile_number          = $this->input_value('mobile_number');
+        $email                  = $this->input_value('email');
+        $company_type           = $this->input_value('company_type');
+        $manufacturing_category = $this->input_value('manufacturing_category');
+        $brand_name             = $this->input_value('brand_name');
+        $gst_number             = $this->input_value('gst_number');
+        $pan_number             = $this->input_value('pan_number');
+        $factory_address        = $this->input_value('factory_address');
+        $state                  = $this->input_value('state');
+        $city                   = $this->input_value('city');
+        $pincode                = $this->input_value('pincode');
+        $manufacturing_location = $this->input_value('manufacturing_location');
+        $warehouse_details      = $this->input_value('warehouse_details');
+        $products_category      = $this->input_value('products_category');
+        $moq                    = $this->input_value('moq');
+        $price_list             = $this->input_value('price_list');
+        $production_capacity    = $this->input_value('production_capacity');
+        $delivery_area          = $this->input_value('delivery_area');
+        $dispatch_time          = $this->input_value('dispatch_time');
+
+        // Validation Rules
+        if (empty($company_name)) {
+            $errors['company_name'] = 'Company name is required.';
+        }
+        if (empty($owner_name)) {
+            $errors['owner_name'] = 'Owner name is required.';
+        }
+        if (empty($mobile_number)) {
+            $errors['mobile_number'] = 'Mobile number is required.';
+        } elseif (!preg_match('/^[0-9]{10}$/', $mobile_number)) {
+            $errors['mobile_number'] = 'Mobile number must be exactly 10 digits.';
+        }
+
+        if (empty($email)) {
+            $errors['email'] = 'Email is required.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Please enter a valid email address.';
+        }
+
+        if (empty($company_type)) {
+            $errors['company_type'] = 'Company type is required.';
+        }
+        if (empty($manufacturing_category)) {
+            $errors['manufacturing_category'] = 'Manufacturing category is required.';
+        }
+        if (empty($brand_name)) {
+            $errors['brand_name'] = 'Brand name is required.';
+        }
+
+        if (!empty($gst_number) && !preg_match('/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i', $gst_number)) {
+            $errors['gst_number'] = 'Please enter a valid GST number.';
+        }
+
+        if (empty($pan_number)) {
+            $errors['pan_number'] = 'PAN number is required.';
+        } elseif (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i', $pan_number)) {
+            $errors['pan_number'] = 'Please enter a valid PAN number.';
+        }
+
+        if (empty($factory_address)) {
+            $errors['factory_address'] = 'Factory address is required.';
+        }
+        if (empty($state)) {
+            $errors['state'] = 'State is required.';
+        }
+        if (empty($city)) {
+            $errors['city'] = 'City is required.';
+        }
+
+        if (empty($pincode)) {
+            $errors['pincode'] = 'Pincode is required.';
+        } elseif (!preg_match('/^[1-9][0-9]{5}$/', $pincode)) {
+            $errors['pincode'] = 'Please enter a valid 6-digit pincode.';
+        }
+
+        if (empty($manufacturing_location)) {
+            $errors['manufacturing_location'] = 'Manufacturing location is required.';
+        }
+        if (empty($products_category)) {
+            $errors['products_category'] = 'Products category is required.';
+        }
+        if (empty($moq)) {
+            $errors['moq'] = 'Minimum Order Quantity (MOQ) is required.';
+        }
+        if (empty($production_capacity)) {
+            $errors['production_capacity'] = 'Production capacity is required.';
+        }
+        if (empty($delivery_area)) {
+            $errors['delivery_area'] = 'Delivery area is required.';
+        }
+        if (empty($dispatch_time)) {
+            $errors['dispatch_time'] = 'Dispatch time is required.';
+        }
+
+        // Duplicate checks across other manufacturers
+        $check_fields = [
+            'mobile_number' => $mobile_number,
+            'email'         => $email,
+            'pan_number'    => $pan_number,
+        ];
+        if (!empty($gst_number)) {
+            $check_fields['gst_number'] = $gst_number;
+        }
+
+        foreach ($check_fields as $field => $val) {
+            $this->db->where($field, $val);
+            if ($is_update) {
+                $this->db->where('id !=', $manufacturer_id);
+            }
+            if ($this->db->count_all_results('manufacturers') > 0) {
+                $field_label = str_replace('_', ' ', $field);
+                $errors[$field] = "This " . ucwords($field_label) . " is already registered.";
+            }
+        }
+
+        // Secure file uploading for Catalogue PDF
+        $catalogue_pdf = $this->upload_manufacturer_file('product_catalogue_pdf', $errors, 'pdf');
+
+        if (count($errors) > 0) {
+            $this->send_validation_response($errors);
+        }
+
+        // Start Transaction
+        $this->db->trans_begin();
+
+        // Prepare manufacturers database array (excluding status and admin_remarks)
+        $db_data = [
+            'user_id'                => (int) $user->id,
+            'company_name'           => $company_name,
+            'owner_name'             => $owner_name,
+            'mobile_number'          => $mobile_number,
+            'otp_verified'           => 1, // Authenticated via OTP verification JWT
+            'email'                  => $email,
+            'company_type'           => $company_type,
+            'manufacturing_category' => $manufacturing_category,
+            'brand_name'             => $brand_name,
+            'gst_number'             => !empty($gst_number) ? strtoupper($gst_number) : null,
+            'pan_number'             => strtoupper($pan_number),
+            'factory_address'        => $factory_address,
+            'state'                  => $state,
+            'city'                   => $city,
+            'pincode'                => $pincode,
+            'manufacturing_location' => $manufacturing_location,
+            'warehouse_details'      => $warehouse_details,
+            'products_category'      => $products_category,
+            'moq'                    => $moq,
+            'price_list'             => $price_list,
+            'production_capacity'    => $production_capacity,
+            'delivery_area'          => $delivery_area,
+            'dispatch_time'          => $dispatch_time,
+            'updated_at'             => date('Y-m-d H:i:s'),
+        ];
+
+        if ($catalogue_pdf !== null) {
+            $db_data['product_catalogue_pdf'] = $catalogue_pdf;
+        }
+
+        if ($is_update) {
+            // Delete old catalogue PDF from disk if new one is uploaded
+            $existing_record = $this->db->get_where('manufacturers', ['id' => $manufacturer_id])->row();
+            if ($catalogue_pdf !== null && !empty($existing_record->product_catalogue_pdf)) {
+                @unlink('./uploads/manufacturers/' . $existing_record->product_catalogue_pdf);
+            }
+            $this->db->where('id', $manufacturer_id)->update('manufacturers', $db_data);
+        } else {
+            $db_data['status']        = 'pending';
+            $db_data['admin_remarks'] = '';
+            $db_data['created_at']    = date('Y-m-d H:i:s');
+            $this->db->insert('manufacturers', $db_data);
+            $manufacturer_id = $this->db->insert_id();
+        }
+
+        // Upload and insert documents
+        $document_types = [
+            'gst_certificate'       => 'gst_certificate',
+            'pan_document'          => 'pan_document',
+            'business_registration' => 'business_registration',
+            'bank_details'          => 'bank_details',
+            'other_document'        => 'other'
+        ];
+
+        foreach ($document_types as $input_key => $doc_type) {
+            if (!empty($_FILES[$input_key]['name'])) {
+                $doc_url = $this->upload_manufacturer_file($input_key, $errors, 'jpg|jpeg|png|webp|pdf');
+                if ($doc_url !== null) {
+                    if ($is_update) {
+                        $old_doc = $this->db->get_where('manufacturer_documents', [
+                            'manufacturer_id' => $manufacturer_id,
+                            'document_type'   => $doc_type
+                        ])->row();
+                        if ($old_doc) {
+                            @unlink('./uploads/manufacturers/' . $old_doc->document_url);
+                            $this->db->where('id', $old_doc->id)->delete('manufacturer_documents');
+                        }
+                    }
+
+                    $this->db->insert('manufacturer_documents', [
+                        'manufacturer_id' => $manufacturer_id,
+                        'document_type'   => $doc_type,
+                        'document_url'    => $doc_url,
+                        'uploaded_at'     => date('Y-m-d H:i:s')
+                    ]);
+                }
+            }
+        }
+
+        // Upload and insert photos
+        $photo_types = [
+            'factory_photo'   => 'factory',
+            'warehouse_photo' => 'warehouse',
+            'product_photo'   => 'product',
+            'other_photo'     => 'other',
+            'factory'         => 'factory',
+            'warehouse'       => 'warehouse',
+            'product'         => 'product',
+            'other'           => 'other'
+        ];
+
+        foreach ($photo_types as $input_key => $photo_type) {
+            if (!empty($_FILES[$input_key]['name'])) {
+                $photo_url = $this->upload_manufacturer_file($input_key, $errors, 'jpg|jpeg|png|webp');
+                if ($photo_url !== null) {
+                    if ($is_update) {
+                        $old_photo = $this->db->get_where('manufacturer_photos', [
+                            'manufacturer_id' => $manufacturer_id,
+                            'photo_type'      => $photo_type
+                        ])->row();
+                        if ($old_photo) {
+                            @unlink('./uploads/manufacturers/' . $old_photo->photo_url);
+                            $this->db->where('id', $old_photo->id)->delete('manufacturer_photos');
+                        }
+                    }
+
+                    $this->db->insert('manufacturer_photos', [
+                        'manufacturer_id' => $manufacturer_id,
+                        'photo_type'      => $photo_type,
+                        'photo_url'       => $photo_url,
+                        'uploaded_at'     => date('Y-m-d H:i:s')
+                    ]);
+                }
+            }
+        }
+
+        // Handle validation errors from document/photo uploads
+        if (count($errors) > 0) {
+            $this->db->trans_rollback();
+            $this->send_validation_response($errors);
+        }
+
+        if ($this->db->trans_status() === FALSE) {
+            $this->db->trans_rollback();
+            $this->send_response(false, 'Failed to save manufacturer application data.', null, 500);
+        } else {
+            $this->db->trans_commit();
+        }
+
+        $updated_manufacturer = $this->db->get_where('manufacturers', ['id' => $manufacturer_id])->row();
+
+        $response_code = $is_update ? 200 : 201;
+        $response_message = $is_update 
+            ? 'Manufacturer information updated successfully.' 
+            : 'Manufacturer application submitted successfully.';
+
+        $this->send_response(true, $response_message, [
+            'manufacturer_id' => (int) $updated_manufacturer->id,
+            'status'          => $updated_manufacturer->status,
+        ], $response_code);
+    }
+
+    public function get_manufacturer(): void
+    {
+        $this->require_method('GET');
+
+        $token_data = $this->validate_token();
+
+        $user = $this->db->get_where('users', ['id' => $token_data->id])->row();
+        if (!$user) {
+            $this->send_response(false, 'User not found.', null, 404);
+        }
+
+        $manufacturer = $this->db->get_where('manufacturers', ['user_id' => (int) $user->id])->row();
+        if (!$manufacturer) {
+            $this->send_response(false, 'Manufacturer details not found.', null, 404);
+        }
+
+        $id = (int)$manufacturer->id;
+
+        // Fetch documents
+        $documents = $this->db->get_where('manufacturer_documents', ['manufacturer_id' => $id])->result();
+        foreach ($documents as $doc) {
+            $doc->document_url = $this->get_manufacturer_file_url($doc->document_url);
+        }
+
+        // Fetch photos
+        $photos = $this->db->get_where('manufacturer_photos', ['manufacturer_id' => $id])->result();
+        foreach ($photos as $photo) {
+            $photo->photo_url = $this->get_manufacturer_file_url($photo->photo_url);
+        }
+
+        // Prepend base URL to catalogue PDF if present
+        $manufacturer->product_catalogue_pdf = $this->get_manufacturer_file_url($manufacturer->product_catalogue_pdf);
+
+        $this->send_response(true, 'Manufacturer details fetched successfully.', [
+            'manufacturer' => [
+                'id'                     => (int) $manufacturer->id,
+                'company_name'           => $manufacturer->company_name,
+                'owner_name'             => $manufacturer->owner_name,
+                'mobile_number'          => $manufacturer->mobile_number,
+                'otp_verified'           => (bool) $manufacturer->otp_verified,
+                'email'                  => $manufacturer->email,
+                'company_type'           => $manufacturer->company_type,
+                'manufacturing_category' => $manufacturer->manufacturing_category,
+                'brand_name'             => $manufacturer->brand_name,
+                'gst_number'             => $manufacturer->gst_number ?? '',
+                'pan_number'             => $manufacturer->pan_number,
+                'factory_address'        => $manufacturer->factory_address,
+                'state'                  => $manufacturer->state,
+                'city'                   => $manufacturer->city,
+                'pincode'                => $manufacturer->pincode,
+                'manufacturing_location' => $manufacturer->manufacturing_location,
+                'warehouse_details'      => $manufacturer->warehouse_details ?? '',
+                'products_category'      => $manufacturer->products_category,
+                'product_catalogue_pdf'  => $manufacturer->product_catalogue_pdf,
+                'moq'                    => $manufacturer->moq,
+                'price_list'             => $manufacturer->price_list ?? '',
+                'production_capacity'    => $manufacturer->production_capacity,
+                'delivery_area'          => $manufacturer->delivery_area,
+                'dispatch_time'          => $manufacturer->dispatch_time,
+                'status'                 => $manufacturer->status,
+                'admin_remarks'          => $manufacturer->admin_remarks ?? '',
+                'created_at'             => $manufacturer->created_at,
+                'updated_at'             => $manufacturer->updated_at,
+            ],
+            'documents' => $documents,
+            'photos'    => $photos,
+        ]);
+    }
+
+    private function get_manufacturer_file_url(?string $filename): string
+    {
+        return !empty($filename) ? base_url('uploads/manufacturers/' . $filename) : '';
+    }
+
+    private function upload_manufacturer_file(string $field_name, array &$errors, string $allowed_types = 'jpg|jpeg|png|webp|pdf'): ?string
+    {
+        if (empty($_FILES[$field_name]['name'])) {
+            return null;
+        }
+
+        $upload_dir = './uploads/manufacturers/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0777, true);
+        }
+
+        $config = [
+            'upload_path'   => $upload_dir,
+            'allowed_types' => $allowed_types,
+            'max_size'      => 10240, // 10MB
+            'encrypt_name'  => TRUE,
+        ];
+
+        $this->load->library('upload');
+        $this->upload->initialize($config);
+
+        if (!$this->upload->do_upload($field_name)) {
+            $errors[$field_name] = $this->upload->display_errors('', '');
+            return null;
+        }
+
+        return $this->upload->data('file_name');
+    }
+
+    /*=======================================================================
+    | PARTNER API MODULE
+    |=======================================================================*/
+
+    public function partners(): void
+    {
+        $this->require_method('POST');
+
+        $token_data = $this->validate_token();
+
+        $user = $this->db->get_where('users', ['id' => $token_data->id])->row();
+        if (!$user) {
+            $this->send_response(false, 'User not found.', null, 404);
+        }
+
+        $errors = [];
+
+        $partner_name                   = $this->input_value('partner_name');
+        $mobile_number                  = $this->input_value('mobile_number');
+        $email                          = $this->input_value('email');
+        $city                           = $this->input_value('city');
+        $state                          = $this->input_value('state');
+        $address                        = $this->input_value('address');
+        $pan_number                     = $this->input_value('pan_number');
+        $gst_number                     = $this->input_value('gst_number');
+        $business_name                  = $this->input_value('business_name');
+        $partnership_type               = $this->input_value('partnership_type');
+        $investment_amount              = $this->input_value('investment_amount');
+        $investment_mode                = $this->input_value('investment_mode');
+        $experience                     = $this->input_value('experience');
+        $contribution                   = $this->input_value('contribution');
+        $expected_role                  = $this->input_value('expected_role');
+        $expected_equity_percent        = $this->input_value('expected_equity_percent');
+        $expected_profit_share_percent  = $this->input_value('expected_profit_share_percent');
+
+        // Validation Rules
+        if (empty($partner_name)) {
+            $errors['partner_name'] = 'Partner name is required.';
+        }
+        if (empty($mobile_number)) {
+            $errors['mobile_number'] = 'Mobile number is required.';
+        } elseif (!preg_match('/^[0-9]{10}$/', $mobile_number)) {
+            $errors['mobile_number'] = 'Mobile number must be exactly 10 digits.';
+        }
+        if (empty($email)) {
+            $errors['email'] = 'Email is required.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Please enter a valid email address.';
+        }
+        if (empty($pan_number)) {
+            $errors['pan_number'] = 'PAN number is required.';
+        } elseif (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i', $pan_number)) {
+            $errors['pan_number'] = 'Please enter a valid PAN number.';
+        }
+        if (!empty($gst_number) && !preg_match('/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/i', $gst_number)) {
+            $errors['gst_number'] = 'Please enter a valid GST number.';
+        }
+        if (empty($partnership_type)) {
+            $errors['partnership_type'] = 'Partnership type is required.';
+        } elseif (!in_array($partnership_type, ['investor', 'distributor', 'business_partner', 'technology_partner'])) {
+            $errors['partnership_type'] = 'Invalid partnership type. Allowed: investor, distributor, business_partner, technology_partner.';
+        }
+        if (empty($investment_mode)) {
+            $errors['investment_mode'] = 'Investment mode is required.';
+        } elseif (!in_array($investment_mode, ['one_time', 'monthly'])) {
+            $errors['investment_mode'] = 'Invalid investment mode. Allowed: one_time, monthly.';
+        }
+        if (empty($investment_amount)) {
+            $errors['investment_amount'] = 'Investment amount is required.';
+        } elseif (!is_numeric($investment_amount) || $investment_amount < 0) {
+            $errors['investment_amount'] = 'Investment amount must be a positive number.';
+        }
+        if ($expected_equity_percent !== null && $expected_equity_percent !== '') {
+            if (!is_numeric($expected_equity_percent) || $expected_equity_percent < 0 || $expected_equity_percent > 100) {
+                $errors['expected_equity_percent'] = 'Expected equity percent must be between 0 and 100.';
+            }
+        }
+        if ($expected_profit_share_percent !== null && $expected_profit_share_percent !== '') {
+            if (!is_numeric($expected_profit_share_percent) || $expected_profit_share_percent < 0 || $expected_profit_share_percent > 100) {
+                $errors['expected_profit_share_percent'] = 'Expected profit share percent must be between 0 and 100.';
+            }
+        }
+
+        // Duplicate checks
+        $check_fields = [
+            'mobile_number' => $mobile_number,
+            'email'         => $email,
+            'pan_number'    => $pan_number,
+        ];
+        if (!empty($gst_number)) {
+            $check_fields['gst_number'] = $gst_number;
+        }
+
+        foreach ($check_fields as $field => $val) {
+            if ($this->db->get_where('partners', [$field => $val])->num_rows() > 0) {
+                $field_label = str_replace('_', ' ', $field);
+                $errors[$field] = "This " . ucwords($field_label) . " is already registered.";
+                $this->send_response(false, "Duplicate application details detected.", $errors, 409);
+            }
+        }
+
+        // Check if user already has a partner application
+        if ($this->db->get_where('partners', ['user_id' => (int)$user->id])->num_rows() > 0) {
+            $errors['user_id'] = "You have already submitted a partner application.";
+            $this->send_response(false, "You have already submitted a partner application.", $errors, 409);
+        }
+
+        if (count($errors) > 0) {
+            $this->send_validation_response($errors);
+        }
+
+        // Start Database Transaction
+        $this->db->trans_begin();
+
+        $db_data = [
+            'user_id'                       => (int) $user->id,
+            'partner_name'                  => $partner_name,
+            'mobile_number'                 => $mobile_number,
+            'otp_verified'                  => 1, // Authenticated via OTP verification flow
+            'email'                         => $email,
+            'city'                          => $city,
+            'state'                         => $state,
+            'address'                       => $address,
+            'pan_number'                    => strtoupper($pan_number),
+            'gst_number'                    => !empty($gst_number) ? strtoupper($gst_number) : null,
+            'business_name'                 => $business_name,
+            'partnership_type'              => $partnership_type,
+            'investment_amount'             => $investment_amount,
+            'investment_mode'               => $investment_mode,
+            'experience'                    => $experience,
+            'contribution'                  => $contribution,
+            'expected_role'                 => $expected_role,
+            'expected_equity_percent'       => !empty($expected_equity_percent) ? floatval($expected_equity_percent) : null,
+            'expected_profit_share_percent' => !empty($expected_profit_share_percent) ? floatval($expected_profit_share_percent) : null,
+            'status'                        => 'pending',
+            'account_active'                => 0,
+            'admin_remarks'                 => '',
+            'created_at'                    => date('Y-m-d H:i:s'),
+            'updated_at'                    => date('Y-m-d H:i:s'),
+        ];
+
+        $this->db->insert('partners', $db_data);
+        $partner_id = $this->db->insert_id();
+
+        // Document Uploader
+        $document_types = ['pan', 'gst', 'agreement', 'id_proof', 'address_proof', 'other'];
+        foreach ($document_types as $type) {
+            if (!empty($_FILES[$type]['name'])) {
+                $doc_url = $this->upload_partner_file($type, $errors);
+                if ($doc_url !== null) {
+                    $this->db->insert('partner_documents', [
+                        'partner_id'    => $partner_id,
+                        'document_type' => $type,
+                        'document_url'  => $doc_url,
+                        'uploaded_at'   => date('Y-m-d H:i:s')
+                    ]);
+                }
+            }
+        }
+
+        // Proposed Investment Handling
+        $payment_mode = $this->input_value('payment_mode');
+        if (empty($payment_mode)) {
+            $payment_mode = ($investment_mode === 'one_time') ? 'bank_transfer' : 'upi';
+        }
+
+        $this->db->insert('partner_investments', [
+            'partner_id'          => $partner_id,
+            'proposed_investment' => $investment_amount,
+            'investment_date'     => date('Y-m-d'),
+            'payment_mode'        => $payment_mode,
+            'source_of_funds'     => $this->input_value('source_of_funds') ?: 'Personal Savings',
+            'terms_accepted'      => 1,
+            'investment_status'   => 'pending',
+            'created_at'          => date('Y-m-d H:i:s')
+        ]);
+
+        if (count($errors) > 0) {
+            $this->db->trans_rollback();
+            $this->send_validation_response($errors);
+        }
+
+        if ($this->db->trans_status() === FALSE) {
+            $this->db->trans_rollback();
+            $this->send_response(false, 'Failed to submit partner application.', null, 500);
+        } else {
+            $this->db->trans_commit();
+        }
+
+        $this->send_response(true, 'Partner application submitted successfully', [
+            'partner_id'     => (int) $partner_id,
+            'status'         => 'pending',
+            'account_active' => false
+        ], 201);
+    }
+
+    public function get_partner(): void
+    {
+        $this->require_method('GET');
+
+        $token_data = $this->validate_token();
+
+        $user = $this->db->get_where('users', ['id' => $token_data->id])->row();
+        if (!$user) {
+            $this->send_response(false, 'User not found.', null, 404);
+        }
+
+        // Strictly resolve partner record by user token user_id or fallback to mobile/email
+        $partner = $this->db->group_start()
+            ->where('user_id', (int) $user->id)
+            ->or_group_start()
+                ->where('user_id IS NULL', null, false)
+                ->group_start()
+                    ->where('mobile_number', $user->mobile)
+                    ->or_where('email', $user->email)
+                ->group_end()
+            ->group_end()
+            ->group_end()
+            ->get('partners')
+            ->row();
+
+        if (!$partner) {
+            $this->send_response(false, 'Partner details not found.', null, 404);
+        }
+
+        $partner_id = (int)$partner->id;
+
+        // Fetch documents
+        $documents = $this->db->get_where('partner_documents', ['partner_id' => $partner_id])->result();
+        foreach ($documents as $doc) {
+            $doc->document_url = $this->get_partner_file_url($doc->document_url);
+        }
+
+        // Fetch investment
+        $investment = $this->db->order_by('created_at', 'DESC')
+            ->get_where('partner_investments', ['partner_id' => $partner_id])
+            ->row();
+
+        // Fetch agreement
+        $agreement = $this->db->order_by('created_at', 'DESC')
+            ->get_where('partner_agreements', ['partner_id' => $partner_id])
+            ->row();
+
+        if ($agreement) {
+            $agreement->agreement_file_url = $this->get_partner_file_url($agreement->agreement_file_url);
+        }
+
+        // Calculate dynamic workflow statuses
+        $workflow = [
+            'application_status' => $partner->status,
+            'documents_uploaded' => (count($documents) > 0),
+            'admin_verification' => $partner->status,
+            'investment_status'   => $investment ? $investment->investment_status : null,
+            'agreement_status'    => $agreement ? $agreement->agreement_status : null,
+            'account_active'      => (bool)$partner->account_active
+        ];
+
+        $this->send_response(true, 'Partner details fetched successfully', [
+            'partner' => [
+                'id'                            => $partner_id,
+                'partner_name'                  => $partner->partner_name,
+                'mobile_number'                 => $partner->mobile_number,
+                'otp_verified'                  => (bool)$partner->otp_verified,
+                'email'                         => $partner->email,
+                'city'                          => $partner->city,
+                'state'                         => $partner->state,
+                'address'                       => $partner->address,
+                'pan_number'                    => $partner->pan_number,
+                'gst_number'                    => $partner->gst_number ?? '',
+                'business_name'                 => $partner->business_name,
+                'partnership_type'              => $partner->partnership_type,
+                'investment_amount'             => floatval($partner->investment_amount),
+                'investment_mode'               => $partner->investment_mode,
+                'experience'                    => $partner->experience,
+                'contribution'                  => $partner->contribution,
+                'expected_role'                 => $partner->expected_role,
+                'expected_equity_percent'       => $partner->expected_equity_percent !== null ? floatval($partner->expected_equity_percent) : null,
+                'expected_profit_share_percent' => $partner->expected_profit_share_percent !== null ? floatval($partner->expected_profit_share_percent) : null,
+                'status'                        => $partner->status,
+                'account_active'                => (bool)$partner->account_active,
+                'admin_remarks'                 => $partner->admin_remarks ?? '',
+                'created_at'                    => $partner->created_at,
+                'updated_at'                    => $partner->updated_at,
+            ],
+            'documents'  => $documents,
+            'investment' => $investment ? [
+                'id'                  => (int)$investment->id,
+                'proposed_investment' => floatval($investment->proposed_investment),
+                'investment_date'     => $investment->investment_date,
+                'payment_mode'        => $investment->payment_mode,
+                'source_of_funds'     => $investment->source_of_funds,
+                'terms_accepted'      => (bool)$investment->terms_accepted,
+                'investment_status'   => $investment->investment_status,
+                'created_at'          => $investment->created_at
+            ] : null,
+            'agreement'  => $agreement ? [
+                'id'                   => (int)$agreement->id,
+                'agreement_file_url'   => $agreement->agreement_file_url,
+                'agreement_status'     => $agreement->agreement_status,
+                'equity_percent'       => $agreement->equity_percent !== null ? floatval($agreement->equity_percent) : null,
+                'profit_share_percent' => $agreement->profit_share_percent !== null ? floatval($agreement->profit_share_percent) : null,
+                'signed_date'          => $agreement->signed_date,
+                'created_at'           => $agreement->created_at
+            ] : null,
+            'workflow'   => $workflow
+        ]);
+    }
+
+    private function get_partner_file_url(?string $filename): string
+    {
+        return !empty($filename) ? base_url('uploads/partners/' . $filename) : '';
+    }
+
+    private function upload_partner_file(string $field_name, array &$errors): ?string
+    {
+        if (empty($_FILES[$field_name]['name'])) {
+            return null;
+        }
+
+        $upload_dir = './uploads/partners/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0777, true);
+        }
+
+        $config = [
+            'upload_path'   => $upload_dir,
+            'allowed_types' => 'jpg|jpeg|png|webp|pdf',
+            'max_size'      => 10240, // 10MB
+            'encrypt_name'  => TRUE,
+        ];
+
+        $this->load->library('upload');
+        $this->upload->initialize($config);
+
+        if (!$this->upload->do_upload($field_name)) {
+            $errors[$field_name] = $this->upload->display_errors('', '');
+            return null;
+        }
+
+        return $this->upload->data('file_name');
+    }
 }
+
+

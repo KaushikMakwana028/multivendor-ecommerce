@@ -345,6 +345,39 @@ $route['admin/offers/change_status/(:num)'] = 'admin/Offers/change_status/$1';
 $route['admin/offers/toggle_featured/(:num)'] = 'admin/Offers/toggle_featured/$1';
 $route['admin/offers/get_offers']    = 'admin/Offers/get_offers';
 
+/*
+|--------------------------------------------------------------------------
+| Distributors Admin Routes
+|--------------------------------------------------------------------------
+*/
+$route['admin/distributors'] = 'admin/Distributors/index';
+$route['admin/distributors/view/(:num)'] = 'admin/Distributors/view/$1';
+$route['admin/distributors/update_status/(:num)'] = 'admin/Distributors/update_status/$1';
+$route['admin/distributors/get_distributors'] = 'admin/Distributors/get_distributors';
+
+/*
+|--------------------------------------------------------------------------
+| Manufacturers Admin Routes
+|--------------------------------------------------------------------------
+*/
+$route['admin/manufacturers'] = 'admin/Manufacturers/index';
+$route['admin/manufacturers/view/(:num)'] = 'admin/Manufacturers/view/$1';
+$route['admin/manufacturers/update_status/(:num)'] = 'admin/Manufacturers/update_status/$1';
+$route['admin/manufacturers/get_manufacturers'] = 'admin/Manufacturers/get_manufacturers';
+
+/*
+|--------------------------------------------------------------------------
+| Partners Admin Routes
+|--------------------------------------------------------------------------
+*/
+$route['admin/partners'] = 'admin/Partners/index';
+$route['admin/partners/view/(:num)'] = 'admin/Partners/view/$1';
+$route['admin/partners/update_status/(:num)'] = 'admin/Partners/update_status/$1';
+$route['admin/partners/update_investment/(:num)'] = 'admin/Partners/update_investment/$1';
+$route['admin/partners/update_agreement/(:num)'] = 'admin/Partners/update_agreement/$1';
+$route['admin/partners/get_partners'] = 'admin/Partners/get_partners';
+
+
 
 /* ==========================================================================
 |   API ROUTES
@@ -399,3 +432,10 @@ $route['api/remove_from_cart_no_auth']       = 'api/remove_from_cart_no_auth';
 $route['api/clear_cart_no_auth']             = 'api/clear_cart_no_auth';
 $route['api/track_order']          = 'api/track_order';
 $route['live_status_webhook']          = 'api/shiprocket_webhook';
+$route['api/distributor']                  = 'api/distributor';
+$route['api/get_distributor']              = 'api/get_distributor';
+$route['api/manufacturer']                  = 'api/manufacturer';
+$route['api/get_manufacturer']              = 'api/get_manufacturer';
+$route['api/partners']['post']             = 'api/partners';
+$route['api/partners']['get']              = 'api/get_partner';
+$route['api/get_partner']                  = 'api/get_partner';

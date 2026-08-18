@@ -440,26 +440,85 @@
 
     .order-actions-row {
         display: flex;
-        gap: 15px;
+        align-items: center;
+        gap: 10px;
+        border-top: 1px solid #1f1f23;
+        padding-top: 15px;
+        margin-top: 15px;
     }
 
     .btn-order-action {
-        color: #a1a1aa;
-        text-decoration: none;
-        font-size: 13.5px;
+        font-family: 'Outfit', sans-serif;
+        font-size: 12.5px;
         font-weight: 600;
+        padding: 8px 14px;
+        border-radius: 6px;
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        transition: color 0.2s;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.25s ease;
     }
 
-    .btn-order-action:hover {
+    .btn-view-details {
+        background-color: #27272a;
+        border: 1px solid #3f3f46;
         color: #f4f4f5;
     }
+    .btn-view-details:hover {
+        background-color: #3f3f46;
+        border-color: #52525b;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
 
-    .btn-order-action.invoice:hover {
-        color: #dc2626;
+    .btn-cancel-order {
+        background-color: rgba(220, 38, 38, 0.08);
+        border: 1px solid rgba(220, 38, 38, 0.25);
+        color: #f87171;
+    }
+    .btn-cancel-order:hover {
+        background-color: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
+    }
+
+    .btn-delete-order {
+        background-color: rgba(220, 38, 38, 0.05);
+        border: 1px solid rgba(220, 38, 38, 0.15);
+        color: #f87171;
+    }
+    .btn-delete-order:hover {
+        background-color: #dc2626;
+        border-color: #dc2626;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
+    }
+
+    .btn-track-order {
+        background-color: rgba(59, 130, 246, 0.08);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        color: #60a5fa;
+    }
+    .btn-track-order:hover {
+        background-color: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+    }
+
+    .btn-retry-payment {
+        background-color: rgba(217, 119, 6, 0.08);
+        border: 1px solid rgba(217, 119, 6, 0.2);
+        color: #f59e0b;
+    }
+    .btn-retry-payment:hover {
+        background-color: #d97706;
+        border-color: #d97706;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(217, 119, 6, 0.15);
     }
 
     /* Mobile tabs layout */
@@ -491,6 +550,268 @@
             padding-left: 16px;
             margin-left: 10px;
         }
+    }
+
+    /* --- Order Details Modal Styles --- */
+    .details-modal-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 16px;
+        text-align: left;
+    }
+    @media (max-width: 768px) {
+        .details-modal-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    .premium-card {
+        background-color: #121214;
+        border: 1px solid #1f1f23;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    }
+    .details-section-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #f4f4f5;
+        border-bottom: 1px solid #27272a;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.75px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .details-item-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px;
+        background-color: #18181b;
+        border: 1px solid #27272a;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        transition: border-color 0.2s, transform 0.2s;
+    }
+    .details-item-row:hover {
+        border-color: #dc2626;
+        transform: translateY(-1px);
+    }
+    .details-item-img {
+        width: 44px;
+        height: 44px;
+        border-radius: 6px;
+        object-fit: cover;
+        border: 1px solid #27272a;
+        background-color: #09090b;
+    }
+    .details-item-info {
+        flex-grow: 1;
+    }
+    .details-item-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #f4f4f5;
+        margin-bottom: 2px;
+        line-height: 1.3;
+    }
+    .details-item-meta {
+        font-size: 11.5px;
+        color: #a1a1aa;
+    }
+    .details-totals-box {
+        border-top: 1px dashed #27272a;
+        padding-top: 12px;
+        margin-top: 12px;
+    }
+    .details-total-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #a1a1aa;
+        margin-bottom: 6px;
+    }
+    .details-total-row:last-child {
+        margin-bottom: 0;
+        padding-top: 8px;
+        border-top: 1px solid #27272a;
+        font-size: 14px;
+        font-weight: 700;
+        color: #f4f4f5;
+    }
+    .details-info-block {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+    .details-info-block p {
+        margin: 0 0 6px 0;
+    }
+    .details-info-block p:last-child {
+        margin-bottom: 0;
+    }
+    
+    /* Tracking Timeline style */
+    .tracking-timeline {
+        position: relative;
+        padding-left: 20px;
+        border-left: 2px solid #27272a;
+        margin-left: 10px;
+        margin-top: 15px;
+    }
+    .timeline-item {
+        position: relative;
+        margin-bottom: 16px;
+    }
+    .timeline-item:last-child {
+        margin-bottom: 0;
+    }
+    .timeline-dot {
+        position: absolute;
+        left: -26px;
+        top: 4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background-color: #3f3f46;
+        border: 2px solid #18181b;
+        z-index: 2;
+    }
+    .timeline-item.active .timeline-dot {
+        background-color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220,38,38,0.25);
+    }
+    .timeline-item.completed .timeline-dot {
+        background-color: #2ecc71;
+    }
+
+    /* Custom Step Timeline (B2B orders progress fallback) */
+    .timeline-steps-container {
+        position: relative;
+        padding-left: 15px;
+        margin-left: 12px;
+        margin-top: 10px;
+    }
+    .timeline-steps-container::before {
+        content: '';
+        position: absolute;
+        left: 14px;
+        top: 15px;
+        bottom: 15px;
+        width: 2px;
+        background-color: #27272a;
+        z-index: 1;
+    }
+    .timeline-step-row {
+        position: relative;
+        z-index: 2;
+    }
+    .step-icon-wrapper {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background-color: #1c1c1e;
+        border: 2px solid #27272a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #71717a;
+        font-size: 12px;
+        transition: all 0.3s;
+    }
+    .timeline-step-row.completed .step-icon-wrapper {
+        background-color: rgba(34, 197, 94, 0.15);
+        border-color: #22c55e;
+        color: #22c55e;
+    }
+    .timeline-step-row.active .step-icon-wrapper {
+        background-color: rgba(220, 38, 38, 0.15);
+        border-color: #dc2626;
+        color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220,38,38,0.15);
+    }
+    .timeline-step-row.upcoming .step-icon-wrapper {
+        background-color: #09090b;
+        border-color: #27272a;
+        color: #52525b;
+    }
+
+    /* Scrollbars customization */
+    .details-item-list::-webkit-scrollbar {
+        width: 4px;
+    }
+    .details-item-list::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .details-item-list::-webkit-scrollbar-thumb {
+        background: #27272a;
+        border-radius: 2px;
+    }
+    .details-item-list::-webkit-scrollbar-thumb:hover {
+        background: #dc2626;
+    }
+
+    /* SweetAlert2 Popup Overrides for Premium Layout */
+    .swal2-popup .swal2-html-container {
+        max-height: 75vh !important;
+        overflow-y: auto !important;
+        margin: 1.25rem 1.25rem 0 !important;
+        padding-right: 4px !important;
+    }
+    .swal2-popup .swal2-html-container::-webkit-scrollbar {
+        width: 6px;
+    }
+    .swal2-popup .swal2-html-container::-webkit-scrollbar-track {
+        background: #18181b;
+        border-radius: 4px;
+    }
+    .swal2-popup .swal2-html-container::-webkit-scrollbar-thumb {
+        background: #27272a;
+        border-radius: 4px;
+    }
+    .swal2-popup .swal2-html-container::-webkit-scrollbar-thumb:hover {
+        background: #dc2626;
+    }
+    .swal2-popup .swal2-actions {
+        margin-top: 20px !important;
+        border-top: 1px solid #27272a;
+        padding-top: 15px;
+        width: calc(100% - 2.5rem) !important;
+        margin-left: 1.25rem !important;
+        margin-right: 1.25rem !important;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+    .swal2-popup .swal2-styled {
+        padding: 10px 24px !important;
+        font-family: 'Outfit', sans-serif !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        transition: all 0.25s !important;
+    }
+    .swal2-popup .swal2-confirm {
+        background-color: #27272a !important;
+        color: #f4f4f5 !important;
+        border: 1px solid #3f3f46 !important;
+    }
+    .swal2-popup .swal2-confirm:hover {
+        background-color: #3f3f46 !important;
+        color: #ffffff !important;
+    }
+    .swal2-popup .swal2-cancel {
+        background-color: #dc2626 !important;
+        color: #ffffff !important;
+        border: 1px solid #dc2626 !important;
+    }
+    .swal2-popup .swal2-cancel:hover {
+        background-color: #b91c1c !important;
+        border-color: #b91c1c !important;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2) !important;
     }
 </style>
 
@@ -760,32 +1081,35 @@
                                         <div class="text-secondary" style="font-size: 13.5px;">
                                             Payment: <span class="pay-badge pay-method-<?php echo strtolower($order->payment_method); ?>"><?php echo strtoupper($order->payment_method); ?></span> | 
                                             Status: <span class="pay-badge pay-status-<?php echo strtolower($order->payment_status); ?>"><?php echo strtoupper($order->payment_status); ?></span>
+                                            <?php if (!empty($order->expected_delivery_date)): ?>
+                                                | <span class="text-secondary"><i class="fa-solid fa-truck-ramp-box text-danger me-1"></i>Expected Delivery: <strong class="text-white"><?php echo htmlspecialchars($order->expected_delivery_date); ?></strong></span>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
-
                                     <div class="order-actions-row">
+                                        <button onclick="showOrderDetails(<?php echo $order->id; ?>)" class="btn-order-action btn-view-details">
+                                            <i class="fa-solid fa-circle-info"></i> View Details
+                                        </button>
+
                                         <?php if (!empty($order->awb_code)): ?>
-                                            <button onclick="trackOrder('<?php echo htmlspecialchars($order->awb_code); ?>', '<?php echo htmlspecialchars($order->courier_name); ?>')" class="btn-order-action text-info bg-transparent border-0 p-0">
+                                            <button onclick="trackOrder('<?php echo htmlspecialchars($order->awb_code); ?>', '<?php echo htmlspecialchars($order->courier_name); ?>')" class="btn-order-action btn-track-order">
                                                 <i class="fa-solid fa-truck"></i> Track Order
                                             </button>
                                         <?php endif; ?>
-                                        <a href="<?php echo site_url('invoice/' . $order->id); ?>" target="_blank" class="btn-order-action invoice text-secondary me-2">
-                                            <i class="fa-solid fa-file-invoice-dollar"></i> View Invoice
-                                        </a>
 
                                         <?php if ($order->payment_method === 'online' && $order->status === 'pending'): ?>
-                                            <button onclick="retryOrderPayment(<?php echo $order->id; ?>)" class="btn-order-action text-warning bg-transparent border-0 p-0 me-2">
+                                            <button onclick="retryOrderPayment(<?php echo $order->id; ?>)" class="btn-order-action btn-retry-payment">
                                                 <i class="fa-solid fa-rotate-right"></i> Retry Payment
                                             </button>
                                         <?php endif; ?>
 
                                         <?php if (in_array($order->status, array('pending', 'processing'))): ?>
-                                            <button onclick="confirmCancelOrder(<?php echo $order->id; ?>)" class="btn-order-action text-danger bg-transparent border-0 p-0">
+                                            <button onclick="confirmCancelOrder(<?php echo $order->id; ?>)" class="btn-order-action btn-cancel-order">
                                                 <i class="fa-solid fa-xmark"></i> Cancel Order
                                             </button>
                                         <?php endif; ?>
 
-                                        <button onclick="confirmDeleteOrder(<?php echo $order->id; ?>)" class="btn-order-action text-danger bg-transparent border-0 p-0 ms-auto">
+                                        <button onclick="confirmDeleteOrder(<?php echo $order->id; ?>)" class="btn-order-action btn-delete-order ms-auto">
                                             <i class="fa-solid fa-trash-can"></i> Delete Order
                                         </button>
                                     </div>
@@ -1393,6 +1717,299 @@
         } catch (e) {
             console.error(e);
             Swal.close();
+        }
+    }
+
+    // Show Order Details Modal (including tracking & invoice action)
+    async function showOrderDetails(orderId) {
+        Swal.fire({
+            title: '',
+            html: `
+                <div class="text-center py-4">
+                    <i class="fas fa-spinner fa-spin text-danger mb-3" style="font-size: 40px;"></i>
+                    <h5 class="text-white fw-bold mb-1">Loading Details...</h5>
+                    <p class="text-secondary small mb-0">Fetching real-time tracking from Shiprocket</p>
+                </div>`,
+            showConfirmButton: false,
+            allowOutsideClick: false,
+            width: '320px',
+            customClass: {
+                popup: 'border border-dark gold-glow'
+            }
+        });
+
+        try {
+            const response = await fetch("<?php echo site_url('profile/get_order_details'); ?>/" + orderId);
+            const data = await response.json();
+
+            Swal.close();
+
+            if (!data.success) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: data.message,
+                    confirmButtonColor: '#dc2626'
+                });
+                return;
+            }
+
+            const order = data.order;
+            const address = data.address;
+            const items = data.items;
+            const tracking = data.tracking;
+
+            // 1. Build Items HTML
+            let itemsHtml = '';
+            const baseUrl = "<?php echo base_url(); ?>";
+            items.forEach(item => {
+                const itemImg = item.product_image ? `${baseUrl}uploads/products/${item.product_image}` : `${baseUrl}uploads/product_placeholder.png`;
+                itemsHtml += `
+                    <div class="details-item-row">
+                        <img src="${itemImg}" class="details-item-img" alt="${item.product_name || 'Product'}">
+                        <div class="details-item-info">
+                            <div class="details-item-name">${item.product_name || 'Product'}</div>
+                            <div class="details-item-meta">Qty: ${item.quantity} × ₹${parseFloat(item.price).toFixed(2)}</div>
+                        </div>
+                        <div class="text-white fw-bold" style="font-size: 13.5px;">₹${parseFloat(item.subtotal).toFixed(2)}</div>
+                    </div>`;
+            });
+
+            // 2. Build Totals box HTML
+            let totalsHtml = `
+                <div class="details-totals-box">
+                    <div class="details-total-row">
+                        <span>Subtotal</span>
+                        <span>₹${parseFloat(order.subtotal).toFixed(2)}</span>
+                    </div>
+                    <div class="details-total-row">
+                        <span>GST (Tax)</span>
+                        <span>₹${parseFloat(order.gst_amount).toFixed(2)}</span>
+                    </div>
+                    <div class="details-total-row">
+                        <span>Delivery Charges</span>
+                        <span>₹${parseFloat(order.delivery_charge).toFixed(2)}</span>
+                    </div>
+                    ${parseFloat(order.discount) > 0 ? `
+                    <div class="details-total-row text-success">
+                        <span>Discount</span>
+                        <span>-₹${parseFloat(order.discount).toFixed(2)}</span>
+                    </div>` : ''}
+                    <div class="details-total-row">
+                        <span>Grand Total</span>
+                        <span class="text-danger">₹${parseFloat(order.total_amount).toFixed(2)}</span>
+                    </div>
+                </div>`;
+
+            // 3. Build Shipping address block
+            let addressHtml = '';
+            if (address) {
+                addressHtml = `
+                    <div class="details-info-block text-start">
+                        <p class="fw-bold text-white mb-2" style="font-size: 13.5px;"><i class="fa-solid fa-user text-muted me-1"></i> ${address.full_name}</p>
+                        <p class="text-secondary mb-1" style="font-size:12.5px;"><i class="fa-solid fa-location-dot text-muted me-1"></i> ${address.address_line1}</p>
+                        ${address.address_line2 ? `<p class="text-secondary mb-1 ms-3" style="font-size:12.5px;">${address.address_line2}</p>` : ''}
+                        <p class="text-secondary mb-2 ms-3" style="font-size:12.5px;">${address.city}, ${address.state} - <strong>${address.pincode}</strong></p>
+                        <p class="text-secondary mb-0" style="font-size:12.5px;"><i class="fa-solid fa-phone text-muted me-1"></i> Phone: <strong>${address.mobile}</strong></p>
+                    </div>`;
+            } else {
+                addressHtml = `<div class="details-info-block text-center text-secondary py-3">Address details unavailable.</div>`;
+            }
+
+            // 4. Build Payment info block
+            const payMethodClass = order.payment_method.toLowerCase() === 'cod' ? 'pay-method-cod' : 'pay-method-online';
+            const payStatusClass = ['paid', 'success'].includes(order.payment_status.toLowerCase()) ? 'pay-status-paid' : 'pay-status-pending';
+            let paymentHtml = `
+                <div class="details-info-block text-start d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-2 text-secondary" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Method</p>
+                        <span class="pay-badge ${payMethodClass}">${order.payment_method.toUpperCase()}</span>
+                    </div>
+                    <div class="text-end">
+                        <p class="mb-2 text-secondary" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Status</p>
+                        <span class="pay-badge ${payStatusClass}">${order.payment_status.toUpperCase()}</span>
+                    </div>
+                </div>`;
+
+            // 5. Build Timeline / Live tracking timeline including ETD
+            let etdText = '';
+            let timelineHtml = '';
+
+            let displayEtd = null;
+            if (tracking && tracking.tracking_data && tracking.tracking_data.shipment_track && tracking.tracking_data.shipment_track[0] && tracking.tracking_data.shipment_track[0].etd) {
+                displayEtd = tracking.tracking_data.shipment_track[0].etd;
+            } else if (order.expected_delivery_date) {
+                displayEtd = order.expected_delivery_date;
+            }
+
+            if (displayEtd) {
+                etdText = `
+                    <div class="alert alert-info py-2 px-3 mb-3 text-start small border-0 d-flex align-items-center gap-2" style="background-color: rgba(52, 152, 219, 0.12); color: #3498db; border-radius: 8px;">
+                        <i class="fa-solid fa-calendar-check fs-6"></i>
+                        <div>Expected Delivery: <strong>${displayEtd}</strong></div>
+                    </div>`;
+            }
+
+            if (tracking && tracking.tracking_data && tracking.tracking_data.shipment_track && tracking.tracking_data.shipment_track[0]) {
+                const track = tracking.tracking_data.shipment_track[0];
+
+                const scans = track.scans || [];
+                if (scans.length > 0) {
+                    timelineHtml += '<div class="tracking-timeline mt-2">';
+                    scans.forEach((scan, index) => {
+                        const isActive = index === 0 ? 'active' : '';
+                        const isCompleted = index > 0 ? 'completed' : '';
+                        timelineHtml += `
+                            <div class="timeline-item d-flex gap-3 mb-3 ${isActive} ${isCompleted}">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content">
+                                    <div class="fw-bold text-white small">${scan.activity}</div>
+                                    <div class="text-secondary" style="font-size:11px; margin-top: 2px;">
+                                        ${scan.location ? `<i class="fa-solid fa-location-dot me-1"></i>${scan.location} | ` : ''}
+                                        <i class="fa-solid fa-clock me-1"></i>${scan.date}
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                    timelineHtml += '</div>';
+                } else {
+                    timelineHtml += `
+                        <div class="details-info-block text-start">
+                            <p class="mb-2">Courier Partner: <strong class="text-white">${track.courier_name || order.courier_name || 'N/A'}</strong></p>
+                            <p class="mb-2">Tracking ID (AWB): <strong class="text-danger">${track.awb_code || order.awb_code || 'N/A'}</strong></p>
+                            <p class="mb-0 text-secondary">Status: <span class="status-pill status-processing">${track.current_status || order.tracking_status || 'AWB Assigned'}</span></p>
+                        </div>`;
+                }
+            } else if (order.awb_code) {
+                // local fallback timeline
+                timelineHtml += `
+                    <div class="details-info-block text-start mb-3">
+                        <p class="mb-2">Courier Partner: <strong class="text-white">${order.courier_name}</strong></p>
+                        <p class="mb-2">Tracking ID (AWB): <strong class="text-danger">${order.awb_code}</strong></p>
+                        <p class="mb-0">Status: <span class="status-pill status-${order.tracking_status ? order.tracking_status.toLowerCase().replace(' ', '_') : 'pending'}">${order.tracking_status || 'AWB Assigned'}</span></p>
+                    </div>
+                    <div class="tracking-timeline mt-2">
+                        <div class="timeline-item d-flex gap-3 mb-3 active">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="fw-bold text-white small">${order.tracking_status || 'AWB Code Assigned'}</div>
+                                <div class="text-secondary" style="font-size:11px; margin-top: 2px;">Waiting for courier scan update.</div>
+                            </div>
+                        </div>
+                        <div class="timeline-item d-flex gap-3 mb-3 completed">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="fw-bold text-white small">AWB Generated</div>
+                                <div class="text-secondary" style="font-size:11px; margin-top: 2px;">AWB Code ${order.awb_code} was linked to order.</div>
+                            </div>
+                        </div>
+                    </div>`;
+            } else {
+                // Step progress timeline for non-shipped status (local delivery or pending/processing)
+                const currentStatus = order.status.toLowerCase();
+                const steps = [
+                    { key: 'pending', label: 'Order Placed', icon: 'fa-shopping-basket' },
+                    { key: 'confirmed', label: 'Confirmed', icon: 'fa-check-circle' },
+                    { key: 'shipped', label: 'Shipped', icon: 'fa-truck-fast' },
+                    { key: 'delivered', label: 'Delivered', icon: 'fa-house-circle-check' }
+                ];
+
+                let activeIndex = 0;
+                if (['confirmed', 'processing'].includes(currentStatus)) activeIndex = 1;
+                else if (currentStatus === 'shipped') activeIndex = 2;
+                else if (currentStatus === 'delivered') activeIndex = 3;
+
+                timelineHtml += '<div class="timeline-steps-container">';
+                steps.forEach((step, idx) => {
+                    let stepClass = 'upcoming';
+                    if (idx < activeIndex) stepClass = 'completed';
+                    else if (idx === activeIndex) stepClass = 'active';
+
+                    timelineHtml += `
+                        <div class="timeline-step-row d-flex align-items-center gap-3 mb-3 ${stepClass}">
+                            <div class="step-icon-wrapper">
+                                <i class="fa-solid ${step.icon}"></i>
+                            </div>
+                            <div class="step-info">
+                                <div class="step-label text-white fw-bold small">${step.label}</div>
+                                <div class="step-status text-secondary" style="font-size:11px;">
+                                    ${idx < activeIndex ? 'Completed' : (idx === activeIndex ? 'In Progress' : 'Pending')}
+                                </div>
+                            </div>
+                        </div>`;
+                });
+                timelineHtml += '</div>';
+            }
+
+            // 6. Build Grid Layout
+            const modalContent = `
+                <div class="details-modal-grid">
+                    <!-- LEFT COLUMN: Items and Billing -->
+                    <div>
+                        <div class="premium-card mb-3">
+                            <div class="details-section-title"><i class="fa-solid fa-box text-danger me-1"></i> Ordered Items</div>
+                            <div class="details-item-list" style="max-height: 220px; overflow-y: auto; padding-right: 5px;">
+                                ${itemsHtml}
+                            </div>
+                            ${totalsHtml}
+                        </div>
+                    </div>
+                    
+                    <!-- RIGHT COLUMN: Shipping and Tracking -->
+                    <div>
+                        <div class="premium-card mb-3">
+                            <div class="details-section-title"><i class="fa-solid fa-map-location-dot text-danger me-1"></i> Delivery Address</div>
+                            ${addressHtml}
+                        </div>
+                        
+                        <div class="premium-card mb-3">
+                            <div class="details-section-title"><i class="fa-solid fa-credit-card text-danger me-1"></i> Payment Info</div>
+                            ${paymentHtml}
+                        </div>
+                        
+                        <div class="premium-card">
+                            <div class="details-section-title"><i class="fa-solid fa-truck text-danger me-1"></i> Tracking Timeline</div>
+                            ${etdText}
+                            ${timelineHtml}
+                        </div>
+                    </div>
+                </div>`;
+
+            // 7. Show Modal using SweetAlert2
+            Swal.fire({
+                title: `<div class="text-start fs-5 fw-bold text-white border-bottom border-dark pb-2" style="font-family: 'Outfit', sans-serif; letter-spacing: 0.5px;"><i class="fa-solid fa-receipt text-danger me-2"></i>Order Details: ${order.order_number}</div>`,
+                html: modalContent,
+                width: '850px',
+                showCancelButton: true,
+                confirmButtonColor: '#27272a',
+                confirmButtonText: '<i class="fa-solid fa-xmark me-1"></i> Close',
+                cancelButtonColor: '#dc2626',
+                cancelButtonText: '<i class="fa-solid fa-file-invoice-dollar me-1"></i> View Invoice',
+                reverseButtons: false,
+                customClass: {
+                    popup: 'border border-dark gold-glow'
+                },
+                didOpen: () => {
+                    const container = Swal.getHtmlContainer();
+                    if (container) {
+                        container.scrollTop = 0;
+                    }
+                }
+            }).then((result) => {
+                if (result.dismiss === Swal.DismissReason.cancel) {
+                    // Open Invoice in a new tab
+                    window.open("<?php echo site_url('invoice/'); ?>" + order.id, '_blank');
+                }
+            });
+
+        } catch (e) {
+            console.error(e);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Could not fetch order details. Please try again.',
+                confirmButtonColor: '#dc2626'
+            });
         }
     }
 

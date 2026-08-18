@@ -283,6 +283,13 @@
             </div>
             <div class="card-body-dark">
 
+                <?php if (!empty($order['expected_delivery_date'])): ?>
+                    <div class="info-group">
+                        <div class="info-label">Expected Delivery Date</div>
+                        <div class="info-value text-danger fw-bold"><?= htmlspecialchars($order['expected_delivery_date']) ?></div>
+                    </div>
+                <?php endif; ?>
+
                 <?php if (!empty($order['awb_code'])): ?>
                     <div class="info-group">
                         <div class="info-label">AWB Number</div>

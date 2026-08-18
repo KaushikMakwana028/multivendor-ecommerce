@@ -505,4 +505,57 @@ class Profile extends CI_Controller
             $this->send_json_response(FALSE, 'Failed to remove the order. Please try again.');
         }
     }
+
+    public function get_order_details($order_id)
+    {
+        $user_id = $this->get_logged_in_user_id();
+        $order_id = (int) $order_id;
+
+        // Verify order belonging to user
+        $order = $this->db->get_where('retail_orders', array('id' => $order_id, 'user_id' => $user_id))->row();
+        if (!$order) {
+            $this->send_json_response(FALSE, 'Order not found.');
+            return;
+        }
+
+        // Fetch address
+        $address = $this->db->get_where('retail_user_addresses', array('id' => $order->address_id))->row();
+
+        // Fetch order items
+        $this->db->select('roi.*, rp.hsn_code');
+        $this->db->from('retail_order_items roi');
+        $this->db->join('retail_products rp', 'roi.product_id = rp.id', 'left');
+        $this->db->where('roi.order_id', $order_id);
+        $items = $this->db->get()->result();
+
+        // Live track with Shiprocket if synced
+        $tracking_info = null;
+        if (!empty($order->shiprocket_shipment_id)) {
+            try {
+                $this->load->library('shiprocket');
+                $track_res = $this->shiprocket->track_order($order_id);
+                if (!empty($track_res['status']) && !empty($track_res['data'])) {
+                    $tracking_info = $track_res['data'];
+                    
+                    // Update tracking status locally in DB if available
+                    if (!empty($tracking_info['tracking_data']['shipment_track'][0]['current_status'])) {
+                        $current_status = $tracking_info['tracking_data']['shipment_track'][0]['current_status'];
+                        $this->db->where('id', $order_id)->update('orders', ['tracking_status' => $current_status]);
+                        $this->db->where('id', $order_id)->update('retail_orders', ['tracking_status' => $current_status]);
+                        $order->tracking_status = $current_status;
+                    }
+                }
+            } catch (Exception $e) {
+                log_message('error', 'Shiprocket tracking fetch failed in Profile: ' . $e->getMessage());
+            }
+        }
+
+        $this->send_json_response(TRUE, 'Order details fetched successfully', [
+            'order' => $order,
+            'address' => $address,
+            'items' => $items,
+            'tracking' => $tracking_info
+        ]);
+    }
 }
+

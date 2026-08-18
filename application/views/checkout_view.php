@@ -440,6 +440,12 @@
                                 <?php echo ($totals->delivery_charge == 0) ? '<span class="text-success fw-semibold">FREE</span>' : '₹' . number_format($totals->delivery_charge, 2); ?>
                             </span>
                         </div>
+                        <div class="summary-row" id="expected-delivery-row" style="display: <?php echo !empty($totals->expected_delivery_date) ? 'flex' : 'none'; ?>; justify-content: space-between; font-size: 13.5px; color: #a1a1aa; margin-bottom: 15px;">
+                            <span>Expected Delivery:</span>
+                            <span id="summary-expected-delivery" class="text-white fw-semibold">
+                                <?php echo !empty($totals->expected_delivery_date) ? htmlspecialchars($totals->expected_delivery_date) : ''; ?>
+                            </span>
+                        </div>
 
                         <!-- Grand Total -->
                         <div class="summary-row grand-total-row" style="display: flex; justify-content: space-between; font-size: 17px; font-weight: 700; color: #f4f4f5; border-top: 1px solid #27272a; padding-top: 15px; margin-bottom: 20px;">
@@ -561,6 +567,17 @@
                 const grandElement = document.getElementById('summary-grand-total');
                 if (deliveryElement) deliveryElement.innerHTML = data.delivery_charge_html;
                 if (grandElement) grandElement.innerHTML = data.grand_total_html;
+
+                const expectedDeliveryRow = document.getElementById('expected-delivery-row');
+                const expectedDeliveryVal = document.getElementById('summary-expected-delivery');
+                if (expectedDeliveryRow && expectedDeliveryVal) {
+                    if (data.expected_delivery_date) {
+                        expectedDeliveryVal.textContent = data.expected_delivery_date;
+                        expectedDeliveryRow.style.display = 'flex';
+                    } else {
+                        expectedDeliveryRow.style.display = 'none';
+                    }
+                }
             }
         } catch (err) {
             console.error('Error updating checkout totals:', err);
@@ -796,15 +813,47 @@
                 }
             },
             "modal": {
-                "ondismiss": function() {
+                "ondismiss": async function() {
+                    const csrfName = "<?php echo $this->security->get_csrf_token_name(); ?>";
+                    const csrfHash = document.querySelector('input[name="' + csrfName + '"]').value;
+
                     Swal.fire({
-                        icon: 'info',
-                        title: 'Payment Cancelled',
-                        text: 'Online checkout payment flow was dismissed. Your order remains pending.',
-                        confirmButtonColor: '#dc2626'
-                    }).then(() => {
-                        window.location.href = "<?php echo site_url('profile?tab=orders'); ?>";
+                        title: 'Cancelling Order...',
+                        text: 'Please wait while we restore your stock...',
+                        allowOutsideClick: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
                     });
+
+                    try {
+                        const cancelData = new FormData();
+                        cancelData.append('order_id', orderParams.order_id);
+                        cancelData.append(csrfName, csrfHash);
+
+                        const cancelResp = await fetch("<?php echo site_url('checkout/cancel_pending_order'); ?>", {
+                            method: 'POST',
+                            body: cancelData
+                        });
+                        const cancelResult = await cancelResp.json();
+
+                        // Refresh CSRF tokens
+                        document.querySelectorAll('input[name="' + cancelResult.csrf_name + '"]').forEach(inp => {
+                            inp.value = cancelResult.csrf_hash;
+                        });
+
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Payment Cancelled',
+                            text: 'Online checkout payment flow was dismissed. Your order has not been placed.',
+                            confirmButtonColor: '#dc2626'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } catch (e) {
+                        console.error(e);
+                        location.reload();
+                    }
                 }
             }
         };

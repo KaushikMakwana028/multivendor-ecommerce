@@ -128,6 +128,16 @@ class Order extends CI_Controller
                 ';
             }
 
+            // Expected Delivery Date
+            $etd_html = '';
+            if (!empty($order['expected_delivery_date'])) {
+                $etd_html = '
+                    <div style="font-size:10px; color:#a1a1aa; margin-top:2px;">
+                        <i class="fas fa-calendar-alt text-muted"></i> ETD: <strong>' . htmlspecialchars($order['expected_delivery_date'], ENT_QUOTES, 'UTF-8') . '</strong>
+                    </div>
+                ';
+            }
+
             // Payment badge
             $payment_badges = [
                 'pending' => ['class' => 'badge-inactive', 'text' => 'Pending'],
@@ -189,6 +199,7 @@ class Order extends CI_Controller
                             ' . htmlspecialchars($order['order_number'], ENT_QUOTES, 'UTF-8') . '
                         </div>
                         ' . $razorpay_html . '
+                        ' . $etd_html . '
                         ' . $awb_html . '
                     </td>
 
@@ -538,11 +549,13 @@ class Order extends CI_Controller
         ]);
     }
 
-    // Mock Shiprocket integration methods for retail testability
+    // Shiprocket integration methods for retail admin
     public function assign_courier($order_id)
     {
         $retailer_id = $this->session->userdata('retail_id');
         $courier_id = $this->input->post('courier_id');
+        $etd = $this->input->post('etd');
+        
         $order = $this->db->get_where('retail_orders', ['id' => $order_id, 'retailer_id' => $retailer_id])->row();
 
         if (!$order) {
@@ -550,64 +563,80 @@ class Order extends CI_Controller
             return;
         }
 
-        $awb = 'SR' . mt_rand(100000000000, 999999999999);
-        $courier_name = ($courier_id == 1) ? 'Delhivery' : 'Xpressbees';
+        $this->load->library('shiprocket');
+        $response = $this->shiprocket->assign_awb($order->shiprocket_shipment_id, $courier_id);
 
-        $this->db->where('id', $order_id)->where('retailer_id', $retailer_id)->update('retail_orders', [
-            'awb_code' => $awb,
-            'courier_name' => $courier_name,
-            'expected_delivery_date' => date('d M Y', strtotime('+4 days')),
-            'status' => 'shipped',
-            'updated_at' => date('Y-m-d H:i:s')
-        ]);
+        if (!empty($response['response']['data']['awb_code'])) {
+            $awb_code = $response['response']['data']['awb_code'];
+            $courier_name = $response['response']['data']['courier_name'] ?? null;
 
-        $this->db->insert('retail_order_status_history', [
-            'order_id' => $order_id,
-            'status' => 'shipped',
-            'remarks' => 'Courier assigned (Mock): ' . $courier_name . ' (AWB: ' . $awb . ')',
-            'changed_by' => 'retailer',
-            'created_at' => date('Y-m-d H:i:s')
-        ]);
+            // Update retail_orders table
+            $this->db->where('id', $order_id)->update('retail_orders', [
+                'awb_code'                => $awb_code,
+                'courier_name'            => $courier_name,
+                'expected_delivery_date'  => $etd,
+                'status'                  => 'shipped',
+                'updated_at'              => date('Y-m-d H:i:s'),
+            ]);
 
-        echo json_encode([
-            'status' => true,
-            'awb_code' => $awb
-        ]);
+            // Sync update to B2C orders table
+            $this->db->where('id', $order_id)->update('orders', [
+                'awb_code'                => $awb_code,
+                'courier_name'            => $courier_name,
+                'expected_delivery_date'  => $etd,
+                'status'                  => 'shipped',
+                'updated_at'              => date('Y-m-d H:i:s'),
+            ]);
+
+            // Log status history in retail_order_status_history
+            $this->db->insert('retail_order_status_history', [
+                'order_id'   => $order_id,
+                'status'     => 'shipped',
+                'remarks'    => 'Courier assigned: ' . ($response['response']['data']['courier_name'] ?? ''),
+                'changed_by' => 'retailer',
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            // Log status history in B2C order_status_history
+            $this->db->insert('order_status_history', [
+                'order_id'   => $order_id,
+                'status'     => 'shipped',
+                'comment'    => 'Courier assigned: ' . ($response['response']['data']['courier_name'] ?? ''),
+                'updated_by' => 'retailer',
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            echo json_encode([
+                'status'   => true,
+                'awb_code' => $awb_code,
+            ]);
+        } else {
+            echo json_encode([
+                'status'  => false,
+                'message' => $response['message'] ?? 'Failed to assign courier',
+            ]);
+        }
     }
 
     public function get_couriers($order_id)
     {
         $retailer_id = $this->session->userdata('retail_id');
-        $order = $this->db->get_where('retail_orders', ['id' => $order_id, 'retailer_id' => $retailer_id])->row();
+        $order = $this->db->select('retail_orders.*, retail_user_addresses.pincode')
+            ->from('retail_orders')
+            ->join('retail_user_addresses', 'retail_user_addresses.id = retail_orders.address_id', 'left')
+            ->where('retail_orders.id', $order_id)
+            ->where('retail_orders.retailer_id', $retailer_id)
+            ->get()->row();
 
-        if (!$order) {
-            echo json_encode(['status' => false, 'message' => 'Order not found']);
+        if (!$order || empty($order->shiprocket_shipment_id)) {
+            echo json_encode(['status' => false, 'message' => 'Shipment not created yet']);
             return;
         }
 
-        // Return mock available couriers
-        echo json_encode([
-            'status' => 200,
-            'data' => [
-                'recommended_courier_company_id' => 1,
-                'available_courier_companies' => [
-                    [
-                        'courier_company_id' => 1,
-                        'courier_name' => 'Delhivery Air',
-                        'rate' => 62.00,
-                        'etd' => date('d M Y', strtotime('+3 days')),
-                        'rating' => '4.8'
-                    ],
-                    [
-                        'courier_company_id' => 2,
-                        'courier_name' => 'Xpressbees Surface',
-                        'rate' => 45.00,
-                        'etd' => date('d M Y', strtotime('+5 days')),
-                        'rating' => '4.2'
-                    ]
-                ]
-            ]
-        ]);
+        $this->load->library('shiprocket');
+        $result = $this->shiprocket->get_available_couriers($order->shiprocket_shipment_id);
+
+        echo json_encode($result);
     }
 
     public function schedule_pickup($order_id)
@@ -620,30 +649,71 @@ class Order extends CI_Controller
             return;
         }
 
-        $this->db->where('id', $order_id)->where('retailer_id', $retailer_id)->update('retail_orders', [
-            'pickup_scheduled' => 1
-        ]);
+        $this->load->library('shiprocket');
+        $response = $this->shiprocket->schedule_pickup($order->shiprocket_shipment_id);
 
-        echo json_encode([
-            'status' => true,
-            'message' => 'Pickup scheduled successfully (Mocked)'
-        ]);
+        if (!empty($response['pickup_status']) || stripos($response['message'] ?? '', 'already') !== false) {
+            $this->db->where('id', $order_id)->update('retail_orders', ['pickup_scheduled' => 1]);
+            $this->db->where('id', $order_id)->update('orders', ['pickup_scheduled' => 1]);
+            echo json_encode(['status' => true, 'message' => $response['message'] ?? 'Pickup scheduled successfully']);
+        } else {
+            echo json_encode(['status' => false, 'message' => $response['message'] ?? 'Failed to schedule pickup']);
+        }
     }
 
     public function download_label($order_id)
     {
-        echo json_encode([
-            'status' => true,
-            'url' => site_url('retail/admin/order/print_label/' . $order_id)
-        ]);
+        $retailer_id = $this->session->userdata('retail_id');
+        $order = $this->db->get_where('retail_orders', ['id' => $order_id, 'retailer_id' => $retailer_id])->row();
+        if (!$order) {
+            echo json_encode(['status' => false, 'message' => 'Order not found']);
+            return;
+        }
+
+        if ($order->delivery_type === 'local') {
+            echo json_encode(['status' => true, 'url' => site_url('retail/admin/order/print_local_label/' . $order_id)]);
+            return;
+        }
+
+        if (!empty($order->shiprocket_shipment_id)) {
+            try {
+                $this->load->library('shiprocket');
+                $response = $this->shiprocket->generate_label($order->shiprocket_shipment_id);
+                if (!empty($response['label_url'])) {
+                    $this->db->where('id', $order_id)->update('retail_orders', ['label_url' => $response['label_url']]);
+                    $this->db->where('id', $order_id)->update('orders', ['label_url' => $response['label_url']]);
+                }
+            } catch (Exception $e) {
+                log_message('error', 'Shiprocket label generation failed for retail: ' . $e->getMessage());
+            }
+        }
+
+        echo json_encode(['status' => true, 'url' => site_url('retail/admin/order/print_label/' . $order_id)]);
     }
 
     public function download_invoice($order_id)
     {
-        echo json_encode([
-            'status' => true,
-            'url' => site_url('retail/admin/order/print_invoice/' . $order_id)
-        ]);
+        $retailer_id = $this->session->userdata('retail_id');
+        $order = $this->db->get_where('retail_orders', ['id' => $order_id, 'retailer_id' => $retailer_id])->row();
+        if (!$order) {
+            echo json_encode(['status' => false, 'message' => 'Order not found']);
+            return;
+        }
+
+        if (!empty($order->shiprocket_order_id)) {
+            try {
+                $this->load->library('shiprocket');
+                $response = $this->shiprocket->generate_invoice($order->shiprocket_order_id);
+                if (!empty($response['invoice_url'])) {
+                    $this->db->where('id', $order_id)->update('retail_orders', ['invoice_url' => $response['invoice_url']]);
+                    $this->db->where('id', $order_id)->update('orders', ['invoice_url' => $response['invoice_url']]);
+                }
+            } catch (Exception $e) {
+                log_message('error', 'Shiprocket invoice generation failed for retail: ' . $e->getMessage());
+            }
+        }
+
+        echo json_encode(['status' => true, 'url' => site_url('retail/admin/order/print_invoice/' . $order_id)]);
     }
 
     public function print_label($order_id)
@@ -769,17 +839,31 @@ class Order extends CI_Controller
 
     public function refresh_tracking($order_id)
     {
-        echo json_encode([
-            'status' => true,
-            'data' => [
-                'tracking_data' => [
-                    'shipment_track' => [
-                        [
-                            'current_status' => 'Out For Delivery'
-                        ]
-                    ]
-                ]
-            ]
-        ]);
+        $retailer_id = $this->session->userdata('retail_id');
+        $order = $this->db->get_where('retail_orders', ['id' => $order_id, 'retailer_id' => $retailer_id])->row();
+
+        if (!$order || empty($order->shiprocket_shipment_id)) {
+            echo json_encode(['status' => false, 'message' => 'Shipment not created yet']);
+            return;
+        }
+
+        $this->load->library('shiprocket');
+        $result = $this->shiprocket->track_order($order_id);
+
+        if (!empty($result['data']['tracking_data']['shipment_track'][0]['current_status'])) {
+            $status = $result['data']['tracking_data']['shipment_track'][0]['current_status'];
+            
+            $this->db->where('id', $order_id)->update('retail_orders', [
+                'tracking_status' => $status,
+                'updated_at'      => date('Y-m-d H:i:s'),
+            ]);
+            
+            $this->db->where('id', $order_id)->update('orders', [
+                'tracking_status' => $status,
+                'updated_at'      => date('Y-m-d H:i:s'),
+            ]);
+        }
+
+        echo json_encode(['status' => true, 'data' => $result]);
     }
 }

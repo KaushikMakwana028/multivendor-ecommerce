@@ -626,6 +626,18 @@
                 <i class="fas fa-shopping-bag"></i> Orders
             </a>
 
+            <a href="<?= base_url('admin/distributors') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && $this->uri->segment(2) == 'distributors') ? 'active' : '' ?>">
+                <i class="fas fa-handshake"></i> Distributors
+            </a>
+
+            <a href="<?= base_url('admin/manufacturers') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && $this->uri->segment(2) == 'manufacturers') ? 'active' : '' ?>">
+                <i class="fas fa-industry"></i> Manufacturers
+            </a>
+
+            <a href="<?= base_url('admin/partners') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && $this->uri->segment(2) == 'partners') ? 'active' : '' ?>">
+                <i class="fas fa-users-cog"></i> Partners
+            </a>
+
             <!-- Marketing -->
             <div class="sidebar-section-title">Marketing</div>
 
