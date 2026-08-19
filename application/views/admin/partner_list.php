@@ -130,6 +130,20 @@
                                 </td>
                                 <td class="py-3 px-4 text-end">
                                     <div class="d-inline-flex gap-2">
+                                        <?php if ($pt->status === 'approved'): ?>
+                                            <button class="action-btn payment-btn" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#paymentModal"
+                                                data-id="<?= $pt->id ?>"
+                                                data-name="<?= htmlspecialchars($pt->partner_name) ?>"
+                                                data-business="<?= htmlspecialchars($pt->business_name ?? '') ?>"
+                                                data-mobile="<?= htmlspecialchars($pt->mobile_number) ?>"
+                                                data-status="<?= $pt->status ?>"
+                                                title="Add Payment" 
+                                                style="border-color: #2e7d32; color: #2e7d32; background: rgba(46, 125, 50, 0.05);">
+                                                <i class="fas fa-money-bill-wave"></i>
+                                            </button>
+                                        <?php endif; ?>
                                         <button class="action-btn status-btn" 
                                             data-bs-toggle="modal" 
                                             data-bs-target="#statusModal"
@@ -214,6 +228,92 @@
         </div>
     </div>
 </div>
+
+<!-- Payment Creation Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border-color) !important;">
+            <div class="modal-header border-bottom py-3 px-4" style="border-color: var(--border-color) !important;">
+                <h6 class="modal-title text-white fw-bold" id="paymentModalLabel"><i class="fas fa-money-bill-wave text-success me-2"></i>Record Partner Payment</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" style="font-size: 12px;"></button>
+            </div>
+            <form method="POST" action="" id="paymentForm">
+                <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                <div class="modal-body p-4">
+                    <!-- Partner Info Header Summary -->
+                    <div class="row g-3 mb-4 p-3 rounded" style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color);">
+                        <div class="col-6 col-md-3">
+                            <span class="info-label text-muted-custom small text-uppercase" style="font-size: 10px;">Partner ID</span>
+                            <div class="text-white fw-bold mt-0.5" id="payModalPartnerId" style="font-size: 14px;"></div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <span class="info-label text-muted-custom small text-uppercase" style="font-size: 10px;">Partner Name</span>
+                            <div class="text-white fw-bold mt-0.5" id="payModalPartnerName" style="font-size: 14px;"></div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <span class="info-label text-muted-custom small text-uppercase" style="font-size: 10px;">Business Name</span>
+                            <div class="text-white fw-bold mt-0.5" id="payModalBusinessName" style="font-size: 14px;"></div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <span class="info-label text-muted-custom small text-uppercase" style="font-size: 10px;">Mobile & Status</span>
+                            <div class="text-white fw-semibold mt-0.5" style="font-size: 13px;">
+                                <span id="payModalMobile"></span>
+                                <span class="badge bg-success text-white ms-1" style="font-size: 9px; vertical-align: middle;">Approved</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Entry Fields -->
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="payAmount" class="form-label text-muted-custom small text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Amount (₹) *</label>
+                            <input type="number" step="0.01" name="amount" id="payAmount" class="form-control-dark" placeholder="e.g. 50000.00" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="payDate" class="form-label text-muted-custom small text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Payment Date *</label>
+                            <input type="date" name="payment_date" id="payDate" class="form-control-dark" value="<?= date('Y-m-d') ?>" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="payMode" class="form-label text-muted-custom small text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Payment Mode *</label>
+                            <select name="payment_mode" id="payMode" class="form-control-dark" required>
+                                <option value="cash">Cash</option>
+                                <option value="upi">UPI</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="cheque">Cheque</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="payType" class="form-label text-muted-custom small text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Payment Type *</label>
+                            <select name="payment_type" id="payType" class="form-control-dark" required>
+                                <option value="investment">Investment</option>
+                                <option value="refund">Refund</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6" id="txRefContainer">
+                            <label for="payTxRef" class="form-label text-muted-custom small text-uppercase fw-bold" id="txRefLabel" style="font-size: 11px; letter-spacing: 0.5px;">Transaction Reference *</label>
+                            <input type="text" name="transaction_ref" id="payTxRef" class="form-control-dark" placeholder="Enter reference number">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="payStatus" class="form-label text-muted-custom small text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Payment Status *</label>
+                            <select name="status" id="payStatus" class="form-control-dark" required>
+                                <option value="success">Success</option>
+                                <option value="pending">Pending</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top p-3" style="border-color: var(--border-color) !important;">
+                    <button type="button" class="btn-clear py-2 px-3 border transition-all" data-bs-dismiss="modal" style="font-size: 13px;">Cancel</button>
+                    <button type="submit" class="btn-red py-2 px-4 fw-semibold transition-all" style="font-size: 13px;">Save Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -308,6 +408,28 @@ document.addEventListener('DOMContentLoaded', function () {
                 modal.querySelector('#modalRemarkInput').value = remarks || '';
             }
         }
+
+        // Payment modal trigger
+        const paymentBtn = event.target.closest('.payment-btn');
+        if (paymentBtn) {
+            const id = paymentBtn.getAttribute('data-id');
+            const name = paymentBtn.getAttribute('data-name');
+            const business = paymentBtn.getAttribute('data-business');
+            const mobile = paymentBtn.getAttribute('data-mobile');
+            
+            const modal = document.getElementById('paymentModal');
+            if (modal) {
+                modal.querySelector('#payModalPartnerId').textContent = '#' + id;
+                modal.querySelector('#payModalPartnerName').textContent = name;
+                modal.querySelector('#payModalBusinessName').textContent = business || 'N/A';
+                modal.querySelector('#payModalMobile').textContent = mobile;
+                modal.querySelector('form').setAttribute('action', '<?= site_url("admin/partners/add_payment/") ?>' + id);
+                
+                // Reset form values
+                document.getElementById('paymentForm').reset();
+                updateTxRefValidation();
+            }
+        }
     });
 
     function loadPartners() {
@@ -364,6 +486,43 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
             resetFiltersBtn.style.display = 'none';
         }
+    }
+
+    // Toggle transaction reference container based on payment mode
+    const payModeSelect = document.getElementById('payMode');
+    const txRefContainer = document.getElementById('txRefContainer');
+    const payTxRefInput = document.getElementById('payTxRef');
+    const txRefLabel = document.getElementById('txRefLabel');
+
+    function updateTxRefValidation() {
+        if (!payModeSelect) return;
+        const mode = payModeSelect.value;
+        if (mode === 'cash') {
+            txRefContainer.style.display = 'none';
+            payTxRefInput.disabled = true;
+            payTxRefInput.required = false;
+            payTxRefInput.value = '';
+        } else {
+            txRefContainer.style.display = 'block';
+            payTxRefInput.disabled = false;
+            if (mode === 'upi' || mode === 'bank_transfer') {
+                txRefLabel.innerHTML = 'Transaction Reference <span class="text-danger">*</span>';
+                payTxRefInput.required = true;
+                payTxRefInput.placeholder = 'Enter Transaction/UTR Reference';
+            } else if (mode === 'cheque') {
+                txRefLabel.innerHTML = 'Cheque/Reference Number';
+                payTxRefInput.required = false;
+                payTxRefInput.placeholder = 'Enter Cheque Number (Optional)';
+            } else {
+                txRefLabel.innerHTML = 'Transaction Reference';
+                payTxRefInput.required = false;
+                payTxRefInput.placeholder = 'Enter Reference Details (Optional)';
+            }
+        }
+    }
+
+    if (payModeSelect) {
+        payModeSelect.addEventListener('change', updateTxRefValidation);
     }
 
     function showLoading() {

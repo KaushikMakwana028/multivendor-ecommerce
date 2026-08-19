@@ -217,9 +217,12 @@
                             <div class="p-3 rounded text-center d-flex flex-column justify-content-between" style="background: var(--light-gray); border: 1px solid var(--border-color); min-height: 180px; height: 100%;">
                                 <div class="info-label mb-2 fw-bold" style="font-size: 11px; letter-spacing: 0.5px;"><?= $label ?></div>
                                 <?php if (!empty($filename)): 
-                                    $ext = pathinfo($filename, PATHINFO_EXTENSION);
-                                    $is_image = in_array(strtolower($ext), ['jpg', 'jpeg', 'png', 'webp']);
-                                    $file_url = base_url('uploads/distributors/' . $filename);
+                                    $clean_filename = strtok($filename, '?');
+                                    $ext = pathinfo($clean_filename, PATHINFO_EXTENSION);
+                                    $is_image = (strtolower($ext) !== 'pdf');
+                                    $file_url = (strpos($filename, 'http://') === 0 || strpos($filename, 'https://') === 0) 
+                                        ? $filename 
+                                        : base_url('uploads/distributors/' . $filename);
                                 ?>
                                     <?php if ($is_image): ?>
                                         <div class="mb-3 d-flex align-items-center justify-content-center overflow-hidden rounded border" style="height:90px; border-color: rgba(255,255,255,0.08) !important; background: #000;">

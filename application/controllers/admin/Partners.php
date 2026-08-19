@@ -92,11 +92,32 @@ class Partners extends CI_Controller
         $investment = $this->db->order_by('created_at', 'DESC')->get_where('partner_investments', ['partner_id' => $id])->row();
         $agreement = $this->db->order_by('created_at', 'DESC')->get_where('partner_agreements', ['partner_id' => $id])->row();
 
-        $data['partner']    = $partner;
-        $data['documents']  = $documents;
-        $data['investment'] = $investment;
-        $data['agreement']  = $agreement;
-        $data['page_title'] = 'Partner Details';
+        // Fetch payment and profit histories
+        $payments = $this->db->order_by('created_at', 'DESC')->get_where('partner_payments', ['partner_id' => $id])->result();
+        $profits  = $this->db->order_by('created_at', 'DESC')->get_where('partner_profit_history', ['partner_id' => $id])->result();
+
+        // Financial Aggregations
+        $total_successful_payments = $this->db->select_sum('amount')
+            ->where(['partner_id' => $id, 'status' => 'success'])
+            ->get('partner_payments')
+            ->row()
+            ->amount ?? 0;
+
+        $total_successful_investments = $this->db->select_sum('amount')
+            ->where(['partner_id' => $id, 'status' => 'success', 'payment_type' => 'investment'])
+            ->get('partner_payments')
+            ->row()
+            ->amount ?? 0;
+
+        $data['partner']                      = $partner;
+        $data['documents']                    = $documents;
+        $data['investment']                   = $investment;
+        $data['agreement']                    = $agreement;
+        $data['payments']                     = $payments;
+        $data['profits']                      = $profits;
+        $data['total_successful_payments']    = floatval($total_successful_payments);
+        $data['total_successful_investments'] = floatval($total_successful_investments);
+        $data['page_title']                   = 'Partner Details';
 
         $this->load->view('admin/includes/header', $data);
         $this->load->view('admin/partner_detail', $data);
@@ -372,6 +393,24 @@ class Partners extends CI_Controller
             $remarks_esc       = htmlspecialchars($pt->admin_remarks ?? '', ENT_QUOTES, 'UTF-8');
             $investment_esc    = number_format($pt->investment_amount, 2);
 
+            $payment_btn = '';
+            if ($pt->status === 'approved') {
+                $payment_btn = '
+                            <button class="action-btn payment-btn" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#paymentModal"
+                                data-id="' . $pt->id . '"
+                                data-name="' . $partner_name_esc . '"
+                                data-business="' . $business_esc . '"
+                                data-mobile="' . $mobile_esc . '"
+                                data-status="' . $pt->status . '"
+                                title="Add Payment" 
+                                style="border-color: #2e7d32; color: #2e7d32; background: rgba(46, 125, 50, 0.05);">
+                                <i class="fas fa-money-bill-wave"></i>
+                            </button>
+                ';
+            }
+
             $html .= '
                 <tr class="border-bottom transition-all" style="border-color: rgba(255, 255, 255, 0.05) !important;">
                     <td class="py-3 px-4 text-muted-custom fw-medium">' . ($offset + $i + 1) . '</td>
@@ -395,6 +434,7 @@ class Partners extends CI_Controller
                     <td class="py-3 px-3 text-light-gray" style="font-size: 13px;">' . $created_at . '</td>
                     <td class="py-3 px-4 text-end">
                         <div class="d-inline-flex gap-2">
+                            ' . $payment_btn . '
                             <button class="action-btn status-btn" 
                                 data-bs-toggle="modal" 
                                 data-bs-target="#statusModal"
@@ -518,5 +558,203 @@ class Partners extends CI_Controller
         $html .= '</div>';
 
         return $html;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Add Partner Payment
+    |--------------------------------------------------------------------------
+    */
+    public function add_payment($id = 0)
+    {
+        $id = (int)$id;
+        
+        // Start Transaction
+        $this->db->trans_begin();
+
+        $partner = $this->db->get_where('partners', ['id' => $id])->row();
+
+        if (!$partner) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('error', 'Partner not found.');
+            redirect('admin/partners');
+        }
+
+        if ($partner->status !== 'approved') {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('error', 'Payments can only be added for approved partners.');
+            redirect('admin/partners/view/' . $id);
+        }
+
+        $amount          = $this->input->post('amount', true);
+        $payment_date    = $this->input->post('payment_date', true);
+        $payment_mode    = $this->input->post('payment_mode', true);
+        $payment_type    = $this->input->post('payment_type', true);
+        $transaction_ref = $this->input->post('transaction_ref', true);
+        $status          = $this->input->post('status', true);
+
+        // Validation
+        $errors = [];
+        if (empty($amount) || !is_numeric($amount) || floatval($amount) <= 0) {
+            $errors[] = 'Amount must be a numeric value greater than 0.';
+        }
+        if (empty($payment_date) || !strtotime($payment_date)) {
+            $errors[] = 'A valid payment date is required.';
+        }
+        if (!in_array($payment_mode, ['cash', 'upi', 'bank_transfer', 'cheque', 'other'])) {
+            $errors[] = 'Invalid payment mode selected.';
+        }
+        if (!in_array($payment_type, ['investment', 'refund', 'other'])) {
+            $errors[] = 'Invalid payment type selected.';
+        }
+        if (!in_array($status, ['success', 'pending', 'failed'])) {
+            $errors[] = 'Invalid payment status selected.';
+        }
+
+        // Transaction Reference Logic
+        if ($payment_mode === 'cash') {
+            $transaction_ref = null;
+        } else {
+            // Required for upi, bank_transfer. Optional for cheque/other (but required if non-cash online)
+            $transaction_ref = trim($transaction_ref ?? '');
+            if (in_array($payment_mode, ['upi', 'bank_transfer']) && empty($transaction_ref)) {
+                $errors[] = 'Transaction reference is required for ' . strtoupper($payment_mode) . ' payments.';
+            }
+            if (empty($transaction_ref)) {
+                $transaction_ref = null;
+            }
+        }
+
+        // Duplicate payment protection
+        if ($transaction_ref !== null && in_array($payment_mode, ['upi', 'bank_transfer'])) {
+            $duplicate = $this->db->get_where('partner_payments', [
+                'transaction_ref' => $transaction_ref,
+                'status'          => 'success'
+            ])->num_rows() > 0;
+            if ($duplicate) {
+                $this->db->trans_rollback();
+                $this->session->set_flashdata('error', 'Conflict: Payment with this transaction reference already exists.');
+                redirect('admin/partners/view/' . $id);
+            }
+        }
+
+        if (count($errors) > 0) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('error', implode(' ', $errors));
+            redirect('admin/partners/view/' . $id);
+        }
+
+        $db_data = [
+            'partner_id'      => $id,
+            'amount'          => floatval($amount),
+            'payment_date'    => $payment_date,
+            'payment_mode'    => $payment_mode,
+            'transaction_ref' => $transaction_ref,
+            'payment_type'    => $payment_type,
+            'status'          => $status,
+            'created_at'      => date('Y-m-d H:i:s')
+        ];
+
+        $this->db->insert('partner_payments', $db_data);
+
+        if ($this->db->trans_status() === FALSE) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('error', 'Failed to add payment record.');
+        } else {
+            $this->db->trans_commit();
+            $this->session->set_flashdata('success', 'Payment record added successfully.');
+        }
+
+        redirect('admin/partners/view/' . $id);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Add Partner Profit
+    |--------------------------------------------------------------------------
+    */
+    public function add_profit($id = 0)
+    {
+        $id = (int)$id;
+
+        // Start Transaction
+        $this->db->trans_begin();
+
+        $partner = $this->db->get_where('partners', ['id' => $id])->row();
+
+        if (!$partner) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('error', 'Partner not found.');
+            redirect('admin/partners');
+        }
+
+        if ($partner->status !== 'approved') {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('error', 'Profit records can only be added for approved partners.');
+            redirect('admin/partners/view/' . $id);
+        }
+
+        $period_month      = $this->input->post('period_month', true);
+        $period_year       = $this->input->post('period_year', true);
+        $profit_amount     = $this->input->post('profit_amount', true);
+        $commission_amount = $this->input->post('commission_amount', true);
+        $payout_status     = $this->input->post('payout_status', true);
+        $payout_date       = $this->input->post('payout_date', true);
+
+        // Validation
+        $errors = [];
+        if (empty($period_month)) {
+            $errors[] = 'Period Month is required.';
+        }
+        if (empty($period_year) || !is_numeric($period_year)) {
+            $errors[] = 'A numeric Period Year is required.';
+        }
+        if ($profit_amount === '' || !is_numeric($profit_amount) || floatval($profit_amount) < 0) {
+            $errors[] = 'Profit amount cannot be negative.';
+        }
+        if ($commission_amount === '' || !is_numeric($commission_amount) || floatval($commission_amount) < 0) {
+            $errors[] = 'Commission amount cannot be negative.';
+        }
+        if (!in_array($payout_status, ['pending', 'paid', 'hold'])) {
+            $errors[] = 'Invalid payout status selected.';
+        }
+
+        // Payout Date Logic
+        if ($payout_status === 'paid') {
+            if (empty($payout_date) || !strtotime($payout_date)) {
+                $errors[] = 'Payout Date is required when Payout Status is Paid.';
+            }
+        } else {
+            $payout_date = null;
+        }
+
+        if (count($errors) > 0) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('error', implode(' ', $errors));
+            redirect('admin/partners/view/' . $id);
+        }
+
+        $db_data = [
+            'partner_id'        => $id,
+            'period_month'      => $period_month,
+            'period_year'       => intval($period_year),
+            'profit_amount'     => floatval($profit_amount),
+            'commission_amount' => floatval($commission_amount),
+            'payout_status'     => $payout_status,
+            'payout_date'       => $payout_date,
+            'created_at'        => date('Y-m-d H:i:s')
+        ];
+
+        $this->db->insert('partner_profit_history', $db_data);
+
+        if ($this->db->trans_status() === FALSE) {
+            $this->db->trans_rollback();
+            $this->session->set_flashdata('error', 'Failed to add profit record.');
+        } else {
+            $this->db->trans_commit();
+            $this->session->set_flashdata('success', 'Profit record added successfully.');
+        }
+
+        redirect('admin/partners/view/' . $id);
     }
 }

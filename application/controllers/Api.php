@@ -4400,6 +4400,28 @@ subtotal
             $agreement->agreement_file_url = $this->get_partner_file_url($agreement->agreement_file_url);
         }
 
+        // Fetch payment history
+        $payment_history = $this->db->order_by('created_at', 'DESC')
+            ->get_where('partner_payments', ['partner_id' => $partner_id])
+            ->result();
+        foreach ($payment_history as $pay) {
+            $pay->id = (int)$pay->id;
+            $pay->partner_id = (int)$pay->partner_id;
+            $pay->amount = floatval($pay->amount);
+        }
+
+        // Fetch profit history
+        $profit_history = $this->db->order_by('created_at', 'DESC')
+            ->get_where('partner_profit_history', ['partner_id' => $partner_id])
+            ->result();
+        foreach ($profit_history as $prof) {
+            $prof->id = (int)$prof->id;
+            $prof->partner_id = (int)$prof->partner_id;
+            $prof->period_year = (int)$prof->period_year;
+            $prof->profit_amount = floatval($prof->profit_amount);
+            $prof->commission_amount = floatval($prof->commission_amount);
+        }
+
         // Calculate dynamic workflow statuses
         $workflow = [
             'application_status' => $partner->status,
@@ -4457,7 +4479,9 @@ subtotal
                 'signed_date'          => $agreement->signed_date,
                 'created_at'           => $agreement->created_at
             ] : null,
-            'workflow'   => $workflow
+            'workflow'        => $workflow,
+            'payment_history' => $payment_history,
+            'profit_history'  => $profit_history
         ]);
     }
 

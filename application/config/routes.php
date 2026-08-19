@@ -376,6 +376,8 @@ $route['admin/partners/update_status/(:num)'] = 'admin/Partners/update_status/$1
 $route['admin/partners/update_investment/(:num)'] = 'admin/Partners/update_investment/$1';
 $route['admin/partners/update_agreement/(:num)'] = 'admin/Partners/update_agreement/$1';
 $route['admin/partners/get_partners'] = 'admin/Partners/get_partners';
+$route['admin/partners/add_payment/(:num)'] = 'admin/Partners/add_payment/$1';
+$route['admin/partners/add_profit/(:num)'] = 'admin/Partners/add_profit/$1';
 
 
 
