@@ -441,3 +441,13 @@ $route['api/get_manufacturer']              = 'api/get_manufacturer';
 $route['api/partners']['post']             = 'api/partners';
 $route['api/partners']['get']              = 'api/get_partner';
 $route['api/get_partner']                  = 'api/get_partner';
+
+// Damage / Refund Request API Routes
+$route['api/get_damage_refund']['get']  = 'api/get_damage_refund_requests';
+$route['api/damage_refund']['post'] = 'api/create_damage_refund_request';
+
+// Damage / Refund Request Admin Routes
+$route['admin/damage_refund']                   = 'admin/Damage_refund/index';
+$route['admin/damage_refund/get_requests']      = 'admin/Damage_refund/get_requests';
+$route['admin/damage_refund/view/(:num)']       = 'admin/Damage_refund/view/$1';
+$route['admin/damage_refund/update_status/(:num)'] = 'admin/Damage_refund/update_status/$1';

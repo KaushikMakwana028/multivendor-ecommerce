@@ -4518,6 +4518,461 @@ subtotal
 
         return $this->upload->data('file_name');
     }
+
+    /*=======================================================================
+    | DAMAGE / REFUND REQUESTS API MODULE
+    |=======================================================================*/
+
+    public function get_damage_refund_requests(): void
+    {
+        $this->require_method('GET');
+        $user_id = $this->require_token_user_id();
+
+        // 1. Fetch eligible items for new requests
+        // Delivered orders of this user that don't already have an active request
+        $eligible_items = $this->db->select('
+            oi.id as order_product_id,
+            oi.order_id,
+            oi.product_id,
+            oi.product_name,
+            oi.product_image,
+            oi.price as product_price,
+            oi.quantity,
+            o.order_number,
+            o.created_at as order_date
+        ')
+        ->from('order_items oi')
+        ->join('orders o', 'o.id = oi.order_id')
+        ->join('users u', 'u.id = o.user_id')
+        ->group_start()
+            ->where('o.user_id', $user_id)
+            ->where('o.status', 'delivered')
+        ->group_end()
+        ->where("NOT EXISTS (
+            SELECT 1 FROM damage_refund_requests drr 
+            WHERE drr.order_product_id = oi.id AND drr.status != 'rejected'
+        )", NULL, FALSE)
+        ->order_by('o.created_at', 'DESC')
+        ->get()
+        ->result_array();
+
+        // Format eligible item images and calculate refund amounts
+        foreach ($eligible_items as &$item) {
+            $item['order_product_id'] = (int) $item['order_product_id'];
+            $item['order_id'] = (int) $item['order_id'];
+            $item['product_id'] = (int) $item['product_id'];
+            $item['product_price'] = (float) $item['product_price'];
+            $item['quantity'] = (int) $item['quantity'];
+            $item['product_image'] = $this->get_product_image_url($item['product_image']);
+            
+            // Re-fetch full order item details to compute exact refund amount (including gst)
+            $oi_details = $this->db->select('subtotal, gst_amount')->get_where('order_items', ['id' => $item['order_product_id']])->row();
+            $subtotal = $oi_details ? (float) $oi_details->subtotal : ($item['product_price'] * $item['quantity']);
+            $gst_amount = $oi_details ? (float) $oi_details->gst_amount : 0.0;
+            $item['calculated_refund_amount'] = round($subtotal + $gst_amount, 2);
+        }
+
+        // 2. Fetch existing requests
+        $requests = $this->db->select('
+            drr.id as request_id,
+            drr.request_number,
+            drr.request_type,
+            drr.damage_reason,
+            drr.other_damage_reason,
+            drr.customer_remark,
+            drr.refund_amount,
+            drr.status,
+            drr.created_at as request_date_time,
+            drr.order_id,
+            o.order_number,
+            o.created_at as order_date,
+            oi.product_id,
+            oi.product_name,
+            oi.product_image,
+            oi.price as product_price,
+            oi.quantity
+        ')
+        ->from('damage_refund_requests drr')
+        ->join('orders o', 'o.id = drr.order_id')
+        ->join('order_items oi', 'oi.id = drr.order_product_id')
+        ->where('drr.user_id', $user_id)
+        ->order_by('drr.created_at', 'DESC')
+        ->get()
+        ->result_array();
+
+        // Format existing requests
+        foreach ($requests as &$req) {
+            $req['request_id'] = (int) $req['request_id'];
+            $req['order_id'] = (int) $req['order_id'];
+            $req['product_id'] = (int) $req['product_id'];
+            $req['product_price'] = (float) $req['product_price'];
+            $req['quantity'] = (int) $req['quantity'];
+            $req['refund_amount'] = (float) $req['refund_amount'];
+            $req['product_image'] = $this->get_product_image_url($req['product_image']);
+            
+            // Get files
+            $files = $this->db->get_where('damage_refund_request_files', ['request_id' => $req['request_id']])->result_array();
+            $uploaded_images = [];
+            $uploaded_video = null;
+            foreach ($files as $file) {
+                $file_url = base_url($file['file_path']);
+                if ($file['file_type'] === 'image') {
+                    $uploaded_images[] = $file_url;
+                } else if ($file['file_type'] === 'video') {
+                    $uploaded_video = $file_url;
+                }
+            }
+            $req['uploaded_images'] = $uploaded_images;
+            $req['uploaded_video'] = $uploaded_video;
+        }
+
+        $this->send_response(true, 'Damage / refund requests and eligible products fetched successfully.', [
+            'requests'       => $requests,
+            'eligible_items' => $eligible_items,
+        ]);
+    }
+
+    public function create_damage_refund_request(): void
+    {
+        $this->require_method('POST');
+        $user_id = $this->require_token_user_id();
+
+        // Input data
+        $order_id          = (int) $this->input_value('order_id', '0');
+        $product_id        = (int) $this->input_value('product_id', '0');
+        $order_product_id  = (int) $this->input_value('order_product_id', '0');
+        $damage_reason     = $this->input_value('damage_reason');
+        $other_reason      = $this->input_value('other_damage_reason');
+        $customer_remark   = $this->input_value('customer_remark');
+        $request_type      = $this->input_value('request_type'); // refund / replacement
+
+        // Basic validation
+        if ($order_id <= 0) {
+            $this->send_response(false, 'Invalid order ID.', null, 400);
+        }
+
+        // Verify Order exists and belongs to the authenticated customer
+        $order = $this->db->get_where('orders', [
+            'id'      => $order_id,
+            'user_id' => $user_id
+        ])->row();
+
+        if (!$order) {
+            $this->send_response(false, 'Order not found or does not belong to you.', null, 404);
+        }
+
+        // Resolve order item
+        $order_item = null;
+        if ($order_product_id > 0) {
+            $order_item = $this->db->get_where('order_items', [
+                'id'       => $order_product_id,
+                'order_id' => $order_id
+            ])->row();
+        } else if ($product_id > 0) {
+            $order_item = $this->db->get_where('order_items', [
+                'product_id' => $product_id,
+                'order_id'   => $order_id
+            ])->row();
+        }
+
+        if (!$order_item) {
+            $this->send_response(false, 'Product not found in this order.', null, 404);
+        }
+
+        // Re-assign correct IDs
+        $order_product_id = (int)$order_item->id;
+        $product_id = (int)$order_item->product_id;
+
+        // Verify Product exists in products table
+        $product = $this->db->get_where('products', ['id' => $product_id])->row();
+        if (!$product) {
+            $this->send_response(false, 'Product does not exist.', null, 404);
+        }
+
+        // Verify order status is delivered (eligibility)
+        if ($order->status !== 'delivered') {
+            $this->send_response(false, 'This order item is not eligible for return/refund request as it is not delivered yet.', null, 400);
+        }
+
+        // Verify duplicate request (no active request for this order_product_id)
+        $existing = $this->db->get_where('damage_refund_requests', [
+            'order_id'         => $order_id,
+            'order_product_id' => $order_product_id,
+            'status !='        => 'rejected'
+        ])->row();
+
+        if ($existing) {
+            $this->send_response(false, 'An active damage/refund request already exists for this product in this order.', null, 400);
+        }
+
+        // Validate damage reasons
+        $allowed_reasons = [
+            'Product Damaged',
+            'Broken Product',
+            'Defective Product',
+            'Damaged During Delivery',
+            'Wrong Product Received',
+            'Missing Parts / Accessories',
+            'Product Not Working',
+            'Packaging Damaged',
+            'Product Quality Issue',
+            'Other'
+        ];
+
+        if (empty($damage_reason)) {
+            $this->send_response(false, 'Damage reason is required.', null, 400);
+        }
+
+        if (!in_array($damage_reason, $allowed_reasons, true)) {
+            $this->send_response(false, 'Invalid damage reason selected.', null, 400);
+        }
+
+        if ($damage_reason === 'Other' && empty($other_reason)) {
+            $this->send_response(false, 'Please provide an explanation for other damage reason.', null, 400);
+        }
+
+        // Validate request type
+        if (empty($request_type)) {
+            $this->send_response(false, 'Request type is required.', null, 400);
+        }
+
+        if (!in_array($request_type, ['refund', 'replacement'], true)) {
+            $this->send_response(false, 'Request type must be either refund or replacement.', null, 400);
+        }
+
+        // Normalise and validate uploaded files
+        $uploaded_images = [];
+        if (!empty($_FILES['damage_images'])) {
+            $file_post = $_FILES['damage_images'];
+            if (is_array($file_post['name'])) {
+                $file_count = count($file_post['name']);
+                $file_keys = array_keys($file_post);
+                for ($i = 0; $i < $file_count; $i++) {
+                    if (empty($file_post['name'][$i])) {
+                        continue;
+                    }
+                    $item = [];
+                    foreach ($file_keys as $key) {
+                        $item[$key] = $file_post[$key][$i];
+                    }
+                    $uploaded_images[] = $item;
+                }
+            } else {
+                if (!empty($file_post['name'])) {
+                    $uploaded_images[] = $file_post;
+                }
+            }
+        }
+
+        if (count($uploaded_images) === 0) {
+            $this->send_response(false, 'At least one damage image is required.', null, 400);
+        }
+
+        // 2 MB limit in bytes
+        $max_file_size = 2097152;
+        $allowed_img_mimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        $allowed_img_exts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+        $allowed_video_mimes = ['video/mp4', 'video/webm', 'video/x-matroska', 'video/x-msvideo', 'video/quicktime'];
+        $allowed_video_exts = ['mp4', 'webm', 'mkv', 'avi', 'mov'];
+
+        $files_to_save = [];
+        $moved_file_paths = [];
+
+        // Validate images
+        foreach ($uploaded_images as $index => $img) {
+            if ($img['error'] !== UPLOAD_ERR_OK) {
+                $this->send_response(false, 'Failed to upload image at index ' . $index, null, 400);
+            }
+
+            if ($img['size'] > $max_file_size) {
+                $this->send_response(false, 'Each image must be smaller than 2 MB.', null, 400);
+            }
+
+            // Secure MIME and Ext validation
+            $orig_name = $img['name'];
+            if (strpos($orig_name, '.php') !== false) {
+                $this->send_response(false, 'Unsafe file upload rejected.', null, 400);
+            }
+
+            $ext = strtolower(pathinfo($orig_name, PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed_img_exts, true)) {
+                $this->send_response(false, 'Invalid image format. Allowed: JPG, JPEG, PNG, WEBP, GIF.', null, 400);
+            }
+
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = finfo_file($finfo, $img['tmp_name']);
+            finfo_close($finfo);
+
+            if (!in_array($mime, $allowed_img_mimes, true)) {
+                $this->send_response(false, 'Invalid image content type. Unsafe file rejected.', null, 400);
+            }
+
+            // Generate unique secure filename
+            $new_name = md5(uniqid(microtime(), true)) . '.' . $ext;
+            $dest_dir = './uploads/damage_refund/';
+            $dest_path = $dest_dir . $new_name;
+
+            if (move_uploaded_file($img['tmp_name'], $dest_path)) {
+                $moved_file_paths[] = $dest_path;
+                $files_to_save[] = [
+                    'file_type' => 'image',
+                    'file_name' => $new_name,
+                    'file_path' => 'uploads/damage_refund/' . $new_name,
+                    'mime_type' => $mime,
+                    'file_size' => $img['size'],
+                ];
+            } else {
+                // Delete already moved files on disk
+                foreach ($moved_file_paths as $p) {
+                    @unlink($p);
+                }
+                $this->send_response(false, 'Failed to save uploaded images.', null, 500);
+            }
+        }
+
+        // Validate video if provided
+        if (!empty($_FILES['damage_video']['name'])) {
+            $vid = $_FILES['damage_video'];
+
+            if ($vid['error'] !== UPLOAD_ERR_OK) {
+                // Clean up images
+                foreach ($moved_file_paths as $p) {
+                    @unlink($p);
+                }
+                $this->send_response(false, 'Failed to upload video.', null, 400);
+            }
+
+            if ($vid['size'] > $max_file_size) {
+                // Clean up images
+                foreach ($moved_file_paths as $p) {
+                    @unlink($p);
+                }
+                $this->send_response(false, 'Video must be smaller than 2 MB.', null, 400);
+            }
+
+            // Secure MIME and Ext validation
+            $orig_name = $vid['name'];
+            if (strpos($orig_name, '.php') !== false) {
+                // Clean up images
+                foreach ($moved_file_paths as $p) {
+                    @unlink($p);
+                }
+                $this->send_response(false, 'Unsafe file upload rejected.', null, 400);
+            }
+
+            $ext = strtolower(pathinfo($orig_name, PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowed_video_exts, true)) {
+                // Clean up images
+                foreach ($moved_file_paths as $p) {
+                    @unlink($p);
+                }
+                $this->send_response(false, 'Invalid video format. Allowed: MP4, WEBM, MKV, AVI, MOV.', null, 400);
+            }
+
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = finfo_file($finfo, $vid['tmp_name']);
+            finfo_close($finfo);
+
+            if (!in_array($mime, $allowed_video_mimes, true)) {
+                // Clean up images
+                foreach ($moved_file_paths as $p) {
+                    @unlink($p);
+                }
+                $this->send_response(false, 'Invalid video content type. Unsafe file rejected.', null, 400);
+            }
+
+            // Generate unique secure filename
+            $new_name = md5(uniqid(microtime(), true)) . '.' . $ext;
+            $dest_dir = './uploads/damage_refund/';
+            $dest_path = $dest_dir . $new_name;
+
+            if (move_uploaded_file($vid['tmp_name'], $dest_path)) {
+                $moved_file_paths[] = $dest_path;
+                $files_to_save[] = [
+                    'file_type' => 'video',
+                    'file_name' => $new_name,
+                    'file_path' => 'uploads/damage_refund/' . $new_name,
+                    'mime_type' => $mime,
+                    'file_size' => $vid['size'],
+                ];
+            } else {
+                // Clean up all files
+                foreach ($moved_file_paths as $p) {
+                    @unlink($p);
+                }
+                $this->send_response(false, 'Failed to save uploaded video.', null, 500);
+            }
+        }
+
+        // Calculate trusted refund amount (subtotal + gst_amount)
+        $subtotal = (float)$order_item->subtotal;
+        $gst_amount = (float)$order_item->gst_amount;
+        $refund_amount = round($subtotal + $gst_amount, 2);
+
+        // Generate unique Request Number
+        $request_number = 'REQ-' . date('YmdHis') . rand(100, 999);
+
+        // Prepare request row
+        $request_data = [
+            'request_number'      => $request_number,
+            'user_id'             => $user_id,
+            'order_id'            => $order_id,
+            'order_product_id'    => $order_product_id,
+            'request_type'        => $request_type,
+            'damage_reason'       => $damage_reason,
+            'other_damage_reason' => $damage_reason === 'Other' ? $other_reason : null,
+            'customer_remark'     => !empty($customer_remark) ? $customer_remark : null,
+            'refund_amount'       => $refund_amount,
+            'status'              => 'pending',
+            'created_at'          => date('Y-m-d H:i:s'),
+            'updated_at'          => date('Y-m-d H:i:s'),
+        ];
+
+        // DB transaction
+        $this->db->trans_start();
+
+        $this->db->insert('damage_refund_requests', $request_data);
+        $request_id = $this->db->insert_id();
+
+        foreach ($files_to_save as &$file) {
+            $file['request_id'] = $request_id;
+            $this->db->insert('damage_refund_request_files', $file);
+        }
+
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === FALSE) {
+            // Rollback files on disk
+            foreach ($moved_file_paths as $p) {
+                @unlink($p);
+            }
+            $this->send_response(false, 'Failed to submit request due to a database error.', null, 500);
+        }
+
+        // Fetch the full request details to return in the API response
+        $req_details = [
+            'request_number'      => $request_number,
+            'request_id'          => (int)$request_id,
+            'user_id'             => $user_id,
+            'order_id'            => $order_id,
+            'order_product_id'    => $order_product_id,
+            'request_type'        => $request_type,
+            'damage_reason'       => $damage_reason,
+            'other_damage_reason' => $request_data['other_damage_reason'],
+            'customer_remark'     => $request_data['customer_remark'],
+            'refund_amount'       => $refund_amount,
+            'status'              => 'pending',
+            'created_at'          => $request_data['created_at'],
+            'uploaded_files'      => array_map(function($f) {
+                return [
+                    'file_type' => $f['file_type'],
+                    'url'       => base_url($f['file_path'])
+                ];
+            }, $files_to_save)
+        ];
+
+        $this->send_response(true, 'Damage / refund request submitted successfully.', $req_details);
+    }
 }
 
 
