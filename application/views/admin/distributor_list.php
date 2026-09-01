@@ -145,6 +145,9 @@
                                         <a href="<?= site_url('admin/distributors/view/' . $dist->id) ?>" class="action-btn view" title="View full details" style="border-color: #2196f3; color: #2196f3; background: rgba(33, 150, 243, 0.05);">
                                             <i class="fas fa-eye"></i>
                                         </a>
+                                        <a href="<?= site_url('admin/distributors/delete/' . $dist->id) ?>" class="action-btn delete" title="Delete Distributor" onclick="return confirm('Are you sure you want to delete this distributor application?')" style="border-color: var(--primary-red); color: var(--primary-red); background: rgba(224, 16, 32, 0.05);">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </a>
                                     </div>
                                 </td>
                             </tr>

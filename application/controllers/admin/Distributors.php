@@ -130,6 +130,39 @@ class Distributors extends CI_Controller
 
     /*
     |--------------------------------------------------------------------------
+    | Delete Distributor
+    |--------------------------------------------------------------------------
+    */
+    public function delete($id = 0)
+    {
+        $id = (int)$id;
+        $distributor = $this->db->get_where('distributors', ['id' => $id])->row();
+
+        if (!$distributor) {
+            $this->session->set_flashdata('error', 'Distributor not found.');
+            redirect('admin/distributors');
+        }
+
+        // Delete uploaded files if present locally
+        $upload_dir = './uploads/distributors/';
+        $files = ['shop_office_photo', 'gst_certificate', 'pan_card'];
+        foreach ($files as $field) {
+            if (!empty($distributor->$field) && !filter_var($distributor->$field, FILTER_VALIDATE_URL)) {
+                $file_path = $upload_dir . $distributor->$field;
+                if (file_exists($file_path)) {
+                    @unlink($file_path);
+                }
+            }
+        }
+
+        $this->db->where('id', $id)->delete('distributors');
+
+        $this->session->set_flashdata('success', 'Distributor application deleted successfully.');
+        redirect('admin/distributors');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Pagination Link Generator
     |--------------------------------------------------------------------------
     */
@@ -275,6 +308,7 @@ class Distributors extends CI_Controller
 
             $created_at = date('Y-m-d H:i', strtotime($dist->created_at));
             $view_url = site_url('admin/distributors/view/' . $dist->id);
+            $delete_url = site_url('admin/distributors/delete/' . $dist->id);
             
             $dist_name_esc = htmlspecialchars($dist->distributor_name, ENT_QUOTES, 'UTF-8');
             $dist_email_esc = htmlspecialchars($dist->email, ENT_QUOTES, 'UTF-8');
@@ -321,6 +355,9 @@ class Distributors extends CI_Controller
                             </button>
                             <a href="' . $view_url . '" class="action-btn view" title="View full details" style="border-color: #2196f3; color: #2196f3; background: rgba(33, 150, 243, 0.05);">
                                 <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="' . $delete_url . '" class="action-btn delete" title="Delete Distributor" onclick="return confirm(\'Are you sure you want to delete this distributor application?\')" style="border-color: var(--primary-red); color: var(--primary-red); background: rgba(224, 16, 32, 0.05);">
+                                <i class="fas fa-trash-alt"></i>
                             </a>
                         </div>
                     </td>

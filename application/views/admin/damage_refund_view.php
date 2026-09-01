@@ -111,7 +111,7 @@
                         <th>Date & Time</th>
                         <th>Refund Amount</th>
                         <th>Status</th>
-                        <th style="width: 70px;">Actions</th>
+                        <th style="width: 90px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="requestsTableBody">

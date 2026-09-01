@@ -179,9 +179,14 @@ class Damage_refund extends CI_Controller
                         <span class="order-status-badge ' . $status_class . '">' . $status_label . '</span>
                     </td>
                     <td>
-                        <a href="' . $view_url . '" class="action-btn view" title="View Request Details">
-                            <i class="fas fa-eye"></i>
-                        </a>
+                        <div style="display:flex; gap:6px;">
+                            <a href="' . $view_url . '" class="action-btn view" title="View Request Details">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="' . site_url('admin/damage_refund/delete/' . $req['id']) . '" class="action-btn delete" title="Delete Request" onclick="return confirm(\'Are you sure you want to delete this damage / refund request and all uploaded evidence?\')">
+                                <i class="fas fa-trash-alt"></i>
+                            </a>
+                        </div>
                     </td>
                 </tr>
             ';
@@ -464,5 +469,40 @@ class Damage_refund extends CI_Controller
         }
 
         redirect('admin/damage_refund/view/' . $id);
+    }
+
+    public function delete($id = 0)
+    {
+        $id = (int)$id;
+        if ($id <= 0) {
+            $this->session->set_flashdata('error', 'Invalid Request ID.');
+            redirect('admin/damage_refund');
+        }
+
+        $request = $this->db->get_where('damage_refund_requests', ['id' => $id])->row();
+        if (!$request) {
+            $this->session->set_flashdata('error', 'Damage / Refund request not found.');
+            redirect('admin/damage_refund');
+        }
+
+        // Delete uploaded files
+        $files = $this->db->get_where('damage_refund_request_files', ['request_id' => $id])->result_array();
+        foreach ($files as $f) {
+            if (!empty($f['file_path'])) {
+                $filepath = './' . $f['file_path'];
+                if (file_exists($filepath)) {
+                    @unlink($filepath);
+                }
+            }
+        }
+
+        // Delete files records
+        $this->db->where('request_id', $id)->delete('damage_refund_request_files');
+
+        // Delete request record
+        $this->db->where('id', $id)->delete('damage_refund_requests');
+
+        $this->session->set_flashdata('success', 'Damage / Refund request and evidence files deleted successfully.');
+        redirect('admin/damage_refund');
     }
 }

@@ -41,9 +41,14 @@
         $status_class = $status_badges[$request['status']] ?? 'badge-pending';
         $status_label = $status_labels[$request['status']] ?? ucfirst($request['status']);
         ?>
-        <span class="order-status-badge <?= $status_class ?>" style="font-size: 14px; padding: 8px 16px;">
-            <?= $status_label ?>
-        </span>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <a href="<?= site_url('admin/damage_refund/delete/' . $request['id']) ?>" class="btn-outline-light-custom text-danger" style="border-color: rgba(224, 16, 32, 0.4); padding: 8px 16px; font-size: 13px;" onclick="return confirm('Are you sure you want to delete this damage / refund request and all uploaded evidence?')" title="Delete Request">
+                <i class="fas fa-trash-alt me-1"></i> Delete Request
+            </a>
+            <span class="order-status-badge <?= $status_class ?>" style="font-size: 14px; padding: 8px 16px;">
+                <?= $status_label ?>
+            </span>
+        </div>
     </div>
 </div>
 

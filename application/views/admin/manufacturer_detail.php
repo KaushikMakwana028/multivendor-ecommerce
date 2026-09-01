@@ -17,9 +17,14 @@
         <h4 class="text-white fw-bold">Manufacturer Details</h4>
         <p class="text-muted-custom mb-0" style="font-size: 13.5px;">Review manufacturer profile information and manage application status</p>
     </div>
-    <a href="<?= site_url('admin/manufacturers') ?>" class="btn-clear py-2 px-3 border transition-all">
-        <i class="fas fa-arrow-left me-1"></i> Back to List
-    </a>
+    <div class="d-flex gap-2">
+        <a href="<?= site_url('admin/manufacturers/delete/' . $manufacturer->id) ?>" class="btn-clear py-2 px-3 border transition-all text-danger" onclick="return confirm('Are you sure you want to delete this manufacturer application?')" title="Delete Manufacturer" style="border-color: rgba(224, 16, 32, 0.4) !important;">
+            <i class="fas fa-trash-alt me-1"></i> Delete
+        </a>
+        <a href="<?= site_url('admin/manufacturers') ?>" class="btn-clear py-2 px-3 border transition-all">
+            <i class="fas fa-arrow-left me-1"></i> Back to List
+        </a>
+    </div>
 </div>
 
 <div class="row g-4">

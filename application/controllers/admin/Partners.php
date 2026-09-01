@@ -161,6 +161,63 @@ class Partners extends CI_Controller
 
     /*
     |--------------------------------------------------------------------------
+    | Delete Partner
+    |--------------------------------------------------------------------------
+    */
+    public function delete($id = 0)
+    {
+        $id = (int)$id;
+        $partner = $this->db->get_where('partners', ['id' => $id])->row();
+
+        if (!$partner) {
+            $this->session->set_flashdata('error', 'Partner not found.');
+            redirect('admin/partners');
+        }
+
+        $upload_dir = './uploads/partners/';
+
+        // 1. Delete documents
+        $documents = $this->db->get_where('partner_documents', ['partner_id' => $id])->result();
+        foreach ($documents as $doc) {
+            if (!empty($doc->document_url) && !filter_var($doc->document_url, FILTER_VALIDATE_URL)) {
+                $doc_path = $upload_dir . $doc->document_url;
+                if (file_exists($doc_path)) {
+                    @unlink($doc_path);
+                }
+            }
+        }
+        $this->db->where('partner_id', $id)->delete('partner_documents');
+
+        // 2. Delete agreements
+        $agreements = $this->db->get_where('partner_agreements', ['partner_id' => $id])->result();
+        foreach ($agreements as $agr) {
+            if (!empty($agr->agreement_file_url) && !filter_var($agr->agreement_file_url, FILTER_VALIDATE_URL)) {
+                $agr_path = $upload_dir . $agr->agreement_file_url;
+                if (file_exists($agr_path)) {
+                    @unlink($agr_path);
+                }
+            }
+        }
+        $this->db->where('partner_id', $id)->delete('partner_agreements');
+
+        // 3. Delete partner investments
+        $this->db->where('partner_id', $id)->delete('partner_investments');
+
+        // 4. Delete partner payments
+        $this->db->where('partner_id', $id)->delete('partner_payments');
+
+        // 5. Delete partner profit history
+        $this->db->where('partner_id', $id)->delete('partner_profit_history');
+
+        // 6. Delete partner
+        $this->db->where('id', $id)->delete('partners');
+
+        $this->session->set_flashdata('success', 'Partner application and associated data deleted successfully.');
+        redirect('admin/partners');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | Update Proposed Investment status
     |--------------------------------------------------------------------------
     */
@@ -382,6 +439,7 @@ class Partners extends CI_Controller
 
             $created_at = date('Y-m-d H:i', strtotime($pt->created_at));
             $view_url = site_url('admin/partners/view/' . $pt->id);
+            $delete_url = site_url('admin/partners/delete/' . $pt->id);
             
             $partner_name_esc  = htmlspecialchars($pt->partner_name, ENT_QUOTES, 'UTF-8');
             $email_esc         = htmlspecialchars($pt->email, ENT_QUOTES, 'UTF-8');
@@ -449,6 +507,9 @@ class Partners extends CI_Controller
                             </button>
                             <a href="' . $view_url . '" class="action-btn view" title="View full details" style="border-color: #2196f3; color: #2196f3; background: rgba(33, 150, 243, 0.05);">
                                 <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="' . $delete_url . '" class="action-btn delete" title="Delete Partner" onclick="return confirm(\'Are you sure you want to delete this partner application and all associated records?\')" style="border-color: var(--primary-red); color: var(--primary-red); background: rgba(224, 16, 32, 0.05);">
+                                <i class="fas fa-trash-alt"></i>
                             </a>
                         </div>
                     </td>

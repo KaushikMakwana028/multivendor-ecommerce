@@ -17,9 +17,14 @@
         <h4 class="text-white fw-bold mb-1">Partner Application Details</h4>
         <p class="text-muted-custom mb-0">Review profile information, discuss investments, draft agreements, and manage status</p>
     </div>
-    <a href="<?= site_url('admin/partners') ?>" class="btn-clear">
-        <i class="fas fa-arrow-left"></i> Back to List
-    </a>
+    <div class="d-flex gap-2">
+        <a href="<?= site_url('admin/partners/delete/' . $partner->id) ?>" class="btn-clear text-danger" onclick="return confirm('Are you sure you want to delete this partner application and all associated records?')" title="Delete Partner" style="border-color: rgba(224, 16, 32, 0.4) !important;">
+            <i class="fas fa-trash-alt me-1"></i> Delete
+        </a>
+        <a href="<?= site_url('admin/partners') ?>" class="btn-clear">
+            <i class="fas fa-arrow-left me-1"></i> Back to List
+        </a>
+    </div>
 </div>
 
 <?php

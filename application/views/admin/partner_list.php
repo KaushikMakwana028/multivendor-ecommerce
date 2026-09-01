@@ -159,6 +159,9 @@
                                         <a href="<?= site_url('admin/partners/view/' . $pt->id) ?>" class="action-btn view" title="View details & logs" style="border-color: #2196f3; color: #2196f3; background: rgba(33, 150, 243, 0.05);">
                                             <i class="fas fa-eye"></i>
                                         </a>
+                                        <a href="<?= site_url('admin/partners/delete/' . $pt->id) ?>" class="action-btn delete" title="Delete Partner" onclick="return confirm('Are you sure you want to delete this partner application and all associated records?')" style="border-color: var(--primary-red); color: var(--primary-red); background: rgba(224, 16, 32, 0.05);">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </a>
                                     </div>
                                 </td>
                             </tr>

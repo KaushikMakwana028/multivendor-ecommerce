@@ -137,6 +137,62 @@ class Manufacturers extends CI_Controller
 
     /*
     |--------------------------------------------------------------------------
+    | Delete Manufacturer
+    |--------------------------------------------------------------------------
+    */
+    public function delete($id = 0)
+    {
+        $id = (int)$id;
+        $manufacturer = $this->db->get_where('manufacturers', ['id' => $id])->row();
+
+        if (!$manufacturer) {
+            $this->session->set_flashdata('error', 'Manufacturer not found.');
+            redirect('admin/manufacturers');
+        }
+
+        $upload_dir = './uploads/manufacturers/';
+
+        // 1. Delete product_catalogue_pdf if exists
+        if (!empty($manufacturer->product_catalogue_pdf)) {
+            $cat_path = $upload_dir . $manufacturer->product_catalogue_pdf;
+            if (file_exists($cat_path)) {
+                @unlink($cat_path);
+            }
+        }
+
+        // 2. Delete manufacturer_documents
+        $documents = $this->db->get_where('manufacturer_documents', ['manufacturer_id' => $id])->result();
+        foreach ($documents as $doc) {
+            if (!empty($doc->document_url) && !filter_var($doc->document_url, FILTER_VALIDATE_URL)) {
+                $doc_path = $upload_dir . $doc->document_url;
+                if (file_exists($doc_path)) {
+                    @unlink($doc_path);
+                }
+            }
+        }
+        $this->db->where('manufacturer_id', $id)->delete('manufacturer_documents');
+
+        // 3. Delete manufacturer_photos
+        $photos = $this->db->get_where('manufacturer_photos', ['manufacturer_id' => $id])->result();
+        foreach ($photos as $ph) {
+            if (!empty($ph->photo_url) && !filter_var($ph->photo_url, FILTER_VALIDATE_URL)) {
+                $photo_path = $upload_dir . $ph->photo_url;
+                if (file_exists($photo_path)) {
+                    @unlink($photo_path);
+                }
+            }
+        }
+        $this->db->where('manufacturer_id', $id)->delete('manufacturer_photos');
+
+        // 4. Delete manufacturer
+        $this->db->where('id', $id)->delete('manufacturers');
+
+        $this->session->set_flashdata('success', 'Manufacturer application deleted successfully.');
+        redirect('admin/manufacturers');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | AJAX: Get Manufacturers list with filters and pagination
     |--------------------------------------------------------------------------
     */
@@ -223,6 +279,7 @@ class Manufacturers extends CI_Controller
 
             $created_at = date('Y-m-d H:i', strtotime($mfg->created_at));
             $view_url = site_url('admin/manufacturers/view/' . $mfg->id);
+            $delete_url = site_url('admin/manufacturers/delete/' . $mfg->id);
             
             $company_name_esc  = htmlspecialchars($mfg->company_name, ENT_QUOTES, 'UTF-8');
             $owner_name_esc    = htmlspecialchars($mfg->owner_name, ENT_QUOTES, 'UTF-8');
@@ -270,6 +327,9 @@ class Manufacturers extends CI_Controller
                             </button>
                             <a href="' . $view_url . '" class="action-btn view" title="View full details" style="border-color: #2196f3; color: #2196f3; background: rgba(33, 150, 243, 0.05);">
                                 <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="' . $delete_url . '" class="action-btn delete" title="Delete Manufacturer" onclick="return confirm(\'Are you sure you want to delete this manufacturer application?\')" style="border-color: var(--primary-red); color: var(--primary-red); background: rgba(224, 16, 32, 0.05);">
+                                <i class="fas fa-trash-alt"></i>
                             </a>
                         </div>
                     </td>

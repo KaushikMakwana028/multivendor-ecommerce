@@ -353,6 +353,7 @@ $route['admin/offers/get_offers']    = 'admin/Offers/get_offers';
 $route['admin/distributors'] = 'admin/Distributors/index';
 $route['admin/distributors/view/(:num)'] = 'admin/Distributors/view/$1';
 $route['admin/distributors/update_status/(:num)'] = 'admin/Distributors/update_status/$1';
+$route['admin/distributors/delete/(:num)'] = 'admin/Distributors/delete/$1';
 $route['admin/distributors/get_distributors'] = 'admin/Distributors/get_distributors';
 
 /*
@@ -363,6 +364,7 @@ $route['admin/distributors/get_distributors'] = 'admin/Distributors/get_distribu
 $route['admin/manufacturers'] = 'admin/Manufacturers/index';
 $route['admin/manufacturers/view/(:num)'] = 'admin/Manufacturers/view/$1';
 $route['admin/manufacturers/update_status/(:num)'] = 'admin/Manufacturers/update_status/$1';
+$route['admin/manufacturers/delete/(:num)'] = 'admin/Manufacturers/delete/$1';
 $route['admin/manufacturers/get_manufacturers'] = 'admin/Manufacturers/get_manufacturers';
 
 /*
@@ -375,10 +377,21 @@ $route['admin/partners/view/(:num)'] = 'admin/Partners/view/$1';
 $route['admin/partners/update_status/(:num)'] = 'admin/Partners/update_status/$1';
 $route['admin/partners/update_investment/(:num)'] = 'admin/Partners/update_investment/$1';
 $route['admin/partners/update_agreement/(:num)'] = 'admin/Partners/update_agreement/$1';
+$route['admin/partners/delete/(:num)'] = 'admin/Partners/delete/$1';
 $route['admin/partners/get_partners'] = 'admin/Partners/get_partners';
 $route['admin/partners/add_payment/(:num)'] = 'admin/Partners/add_payment/$1';
 $route['admin/partners/add_profit/(:num)'] = 'admin/Partners/add_profit/$1';
 
+/*
+|--------------------------------------------------------------------------
+| Damage / Refund Request Admin Routes
+|--------------------------------------------------------------------------
+*/
+$route['admin/damage_refund']                   = 'admin/Damage_refund/index';
+$route['admin/damage_refund/get_requests']      = 'admin/Damage_refund/get_requests';
+$route['admin/damage_refund/view/(:num)']       = 'admin/Damage_refund/view/$1';
+$route['admin/damage_refund/update_status/(:num)'] = 'admin/Damage_refund/update_status/$1';
+$route['admin/damage_refund/delete/(:num)']     = 'admin/Damage_refund/delete/$1';
 
 
 /* ==========================================================================
@@ -445,9 +458,3 @@ $route['api/get_partner']                  = 'api/get_partner';
 // Damage / Refund Request API Routes
 $route['api/get_damage_refund']['get']  = 'api/get_damage_refund_requests';
 $route['api/damage_refund']['post'] = 'api/create_damage_refund_request';
-
-// Damage / Refund Request Admin Routes
-$route['admin/damage_refund']                   = 'admin/Damage_refund/index';
-$route['admin/damage_refund/get_requests']      = 'admin/Damage_refund/get_requests';
-$route['admin/damage_refund/view/(:num)']       = 'admin/Damage_refund/view/$1';
-$route['admin/damage_refund/update_status/(:num)'] = 'admin/Damage_refund/update_status/$1';
