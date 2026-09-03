@@ -626,6 +626,10 @@
                 <i class="fas fa-shopping-bag"></i> Orders
             </a>
 
+            <a href="<?= base_url('admin/customers') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && ($this->uri->segment(2) == 'customers' || $this->uri->segment(2) == 'customer')) ? 'active' : '' ?>">
+                <i class="fas fa-users"></i> Customers
+            </a>
+
             <a href="<?= base_url('admin/damage_refund') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'admin' && $this->uri->segment(2) == 'damage_refund') ? 'active' : '' ?>">
                 <i class="fas fa-exclamation-triangle"></i> Damage / Refund Requests
             </a>

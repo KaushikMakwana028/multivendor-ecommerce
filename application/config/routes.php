@@ -211,6 +211,17 @@ $route['retail/admin/order/download_invoice/(:num)'] = 'retail/Order/download_in
 $route['retail/admin/orders/download_invoice/(:num)'] = 'retail/Order/download_invoice/$1';
 $route['retail/admin/order/refresh_tracking/(:num)'] = 'retail/Order/refresh_tracking/$1';
 
+/*
+|--------------------------------------------------------------------------
+| Retail Customers
+|--------------------------------------------------------------------------
+*/
+$route['retail/admin/customers']               = 'retail/Customers/index';
+$route['retail/admin/customer']                = 'retail/Customers/index';
+$route['retail/admin/customers/view/(:num)']   = 'retail/Customers/view/$1';
+$route['retail/admin/customer/view/(:num)']    = 'retail/Customers/view/$1';
+$route['retail/admin/customers/get_customers'] = 'retail/Customers/get_customers';
+
 
 /* ==========================================================================
 |   ADMIN ROUTES
@@ -315,6 +326,17 @@ $route['admin/order/print_local_label/(:num)'] = 'admin/Order/print_local_label/
 $route['admin/order/download_invoice/(:num)'] = 'admin/Order/download_invoice/$1';
 $route['admin/orders/download_invoice/(:num)'] = 'admin/Order/download_invoice/$1';
 $route['admin/order/refresh_tracking/(:num)'] = 'admin/Order/refresh_tracking/$1';
+
+/*
+|--------------------------------------------------------------------------
+| Customers Admin Routes
+|--------------------------------------------------------------------------
+*/
+$route['admin/customers']               = 'admin/Customers/index';
+$route['admin/customer']                = 'admin/Customers/index';
+$route['admin/customers/view/(:num)']   = 'admin/Customers/view/$1';
+$route['admin/customer/view/(:num)']    = 'admin/Customers/view/$1';
+$route['admin/customers/get_customers'] = 'admin/Customers/get_customers';
 
 /*
 |--------------------------------------------------------------------------

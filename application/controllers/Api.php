@@ -1009,7 +1009,7 @@ class Api extends CI_Controller
     | GET /api/get_product_list  [Auth required]
     | Query params: ?page=1 &category_id=2 &search=keyword
     |-----------------------------------------------------------------------*/
-    public function get_product_list(): void 
+    public function get_product_list(): void
     {
         $this->validate_token();
 
@@ -4040,8 +4040,8 @@ subtotal
         $updated_manufacturer = $this->db->get_where('manufacturers', ['id' => $manufacturer_id])->row();
 
         $response_code = $is_update ? 200 : 201;
-        $response_message = $is_update 
-            ? 'Manufacturer information updated successfully.' 
+        $response_message = $is_update
+            ? 'Manufacturer information updated successfully.'
             : 'Manufacturer application submitted successfully.';
 
         $this->send_response(true, $response_message, [
@@ -4364,11 +4364,11 @@ subtotal
         $partner = $this->db->group_start()
             ->where('user_id', (int) $user->id)
             ->or_group_start()
-                ->where('user_id IS NULL', null, false)
-                ->group_start()
-                    ->where('mobile_number', $user->mobile)
-                    ->or_where('email', $user->email)
-                ->group_end()
+            ->where('user_id IS NULL', null, false)
+            ->group_start()
+            ->where('mobile_number', $user->mobile)
+            ->or_where('email', $user->email)
+            ->group_end()
             ->group_end()
             ->group_end()
             ->get('partners')
@@ -4541,20 +4541,20 @@ subtotal
             o.order_number,
             o.created_at as order_date
         ')
-        ->from('order_items oi')
-        ->join('orders o', 'o.id = oi.order_id')
-        ->join('users u', 'u.id = o.user_id')
-        ->group_start()
+            ->from('order_items oi')
+            ->join('orders o', 'o.id = oi.order_id')
+            ->join('users u', 'u.id = o.user_id')
+            ->group_start()
             ->where('o.user_id', $user_id)
             ->where('o.status', 'delivered')
-        ->group_end()
-        ->where("NOT EXISTS (
+            ->group_end()
+            ->where("NOT EXISTS (
             SELECT 1 FROM damage_refund_requests drr 
             WHERE drr.order_product_id = oi.id AND drr.status != 'rejected'
         )", NULL, FALSE)
-        ->order_by('o.created_at', 'DESC')
-        ->get()
-        ->result_array();
+            ->order_by('o.created_at', 'DESC')
+            ->get()
+            ->result_array();
 
         // Format eligible item images and calculate refund amounts
         foreach ($eligible_items as &$item) {
@@ -4564,7 +4564,7 @@ subtotal
             $item['product_price'] = (float) $item['product_price'];
             $item['quantity'] = (int) $item['quantity'];
             $item['product_image'] = $this->get_product_image_url($item['product_image']);
-            
+
             // Re-fetch full order item details to compute exact refund amount (including gst)
             $oi_details = $this->db->select('subtotal, gst_amount')->get_where('order_items', ['id' => $item['order_product_id']])->row();
             $subtotal = $oi_details ? (float) $oi_details->subtotal : ($item['product_price'] * $item['quantity']);
@@ -4582,8 +4582,19 @@ subtotal
             drr.customer_remark,
             drr.refund_amount,
             drr.status,
+            drr.admin_remark,
+            drr.refund_method,
+            drr.refund_transaction_id,
+            drr.approved_by,
+            drr.approved_at,
+            drr.rejected_by,
+            drr.rejected_at,
+            drr.refund_processed_by,
+            drr.refund_processed_at,
             drr.created_at as request_date_time,
+            drr.updated_at,
             drr.order_id,
+            drr.order_product_id,
             o.order_number,
             o.created_at as order_date,
             oi.product_id,
@@ -4592,30 +4603,144 @@ subtotal
             oi.price as product_price,
             oi.quantity
         ')
-        ->from('damage_refund_requests drr')
-        ->join('orders o', 'o.id = drr.order_id')
-        ->join('order_items oi', 'oi.id = drr.order_product_id')
-        ->where('drr.user_id', $user_id)
-        ->order_by('drr.created_at', 'DESC')
-        ->get()
-        ->result_array();
+            ->from('damage_refund_requests drr')
+            ->join('orders o', 'o.id = drr.order_id')
+            ->join('order_items oi', 'oi.id = drr.order_product_id')
+            ->where('drr.user_id', $user_id)
+            ->order_by('drr.created_at', 'DESC')
+            ->get()
+            ->result_array();
+
+        // Status metadata definitions
+        $status_labels = [
+            'pending'           => 'Pending',
+            'under_review'      => 'Under Review',
+            'approved'          => 'Approved',
+            'refund_processing' => 'Refund Processing',
+            'refunded'          => 'Refunded',
+            'rejected'          => 'Rejected'
+        ];
+
+        $status_badges = [
+            'pending'           => 'badge-pending',
+            'under_review'      => 'badge-processing',
+            'approved'          => 'badge-confirmed',
+            'refund_processing' => 'badge-shipped',
+            'refunded'          => 'badge-delivered',
+            'rejected'          => 'badge-cancelled'
+        ];
+
+        $status_colors = [
+            'pending'           => '#ffa726',
+            'under_review'      => '#29b6f6',
+            'approved'          => '#ab47bc',
+            'refund_processing' => '#26c6da',
+            'refunded'          => '#66bb6a',
+            'rejected'          => '#ef5350'
+        ];
 
         // Format existing requests
         foreach ($requests as &$req) {
-            $req['request_id'] = (int) $req['request_id'];
-            $req['order_id'] = (int) $req['order_id'];
-            $req['product_id'] = (int) $req['product_id'];
-            $req['product_price'] = (float) $req['product_price'];
-            $req['quantity'] = (int) $req['quantity'];
-            $req['refund_amount'] = (float) $req['refund_amount'];
-            $req['product_image'] = $this->get_product_image_url($req['product_image']);
-            
+            $req['request_id']       = (int) $req['request_id'];
+            $req['order_id']         = (int) $req['order_id'];
+            $req['order_product_id'] = (int) $req['order_product_id'];
+            $req['product_id']       = (int) $req['product_id'];
+            $req['product_price']    = (float) $req['product_price'];
+            $req['quantity']         = (int) $req['quantity'];
+            $req['refund_amount']    = (float) $req['refund_amount'];
+            $req['calculated_refund_amount'] = (float) $req['refund_amount'];
+            $req['created_at']       = $req['request_date_time'];
+            $req['product_image']    = $this->get_product_image_url($req['product_image']);
+
+            // Status mapping and badges
+            $status_key = $req['status'] ?? 'pending';
+            $req['status_label'] = $status_labels[$status_key] ?? ucfirst(str_replace('_', ' ', $status_key));
+            $req['status_text']  = $req['status_label'];
+            $req['status_class'] = $status_badges[$status_key] ?? 'badge-pending';
+            $req['status_color'] = $status_colors[$status_key] ?? '#ffa726';
+
+            // Boolean convenience flags
+            $req['is_pending']      = ($status_key === 'pending');
+            $req['is_under_review'] = ($status_key === 'under_review');
+            $req['is_approved']     = in_array($status_key, ['approved', 'refund_processing', 'refunded'], true);
+            $req['is_processing']   = in_array($status_key, ['under_review', 'refund_processing'], true);
+            $req['is_refunded']     = ($status_key === 'refunded');
+            $req['is_rejected']     = ($status_key === 'rejected');
+
+            // Fetch admin user names for resolution log
+            $approved_by_name = null;
+            if (!empty($req['approved_by'])) {
+                $approver = $this->db->select('name')->get_where('users', ['id' => $req['approved_by']])->row();
+                $approved_by_name = $approver ? $approver->name : 'Admin';
+            }
+            $req['approved_by_name'] = $approved_by_name;
+
+            $rejected_by_name = null;
+            if (!empty($req['rejected_by'])) {
+                $rejecter = $this->db->select('name')->get_where('users', ['id' => $req['rejected_by']])->row();
+                $rejected_by_name = $rejecter ? $rejecter->name : 'Admin';
+            }
+            $req['rejected_by_name'] = $rejected_by_name;
+
+            $refund_processed_by_name = null;
+            if (!empty($req['refund_processed_by'])) {
+                $processer = $this->db->select('name')->get_where('users', ['id' => $req['refund_processed_by']])->row();
+                $refund_processed_by_name = $processer ? $processer->name : 'Admin';
+            }
+            $req['refund_processed_by_name'] = $refund_processed_by_name;
+
+            $req['transaction_id'] = $req['refund_transaction_id'];
+
+            // Payment Confirmation payload (shown when refunded or when transaction ID exists)
+            if ($status_key === 'refunded' || !empty($req['refund_transaction_id'])) {
+                $req['payment_confirmation'] = [
+                    'is_confirmed'          => true,
+                    'payment_method'        => !empty($req['refund_method']) ? $req['refund_method'] : 'Original Payment Method',
+                    'transaction_id'        => (string)($req['refund_transaction_id'] ?? ''),
+                    'refund_transaction_id' => (string)($req['refund_transaction_id'] ?? ''),
+                    'refund_amount'         => (float)$req['refund_amount'],
+                    'processed_at'          => $req['refund_processed_at'] ?? $req['updated_at'],
+                    'processed_by'          => $refund_processed_by_name,
+                    'approved_by'           => $approved_by_name,
+                    'approved_at'           => $req['approved_at'],
+                    'admin_remark'          => (string)($req['admin_remark'] ?? ''),
+                    'message'               => 'Your refund of ₹' . number_format((float)$req['refund_amount'], 2) . ' has been processed successfully.'
+                ];
+            } else {
+                $req['payment_confirmation'] = null;
+            }
+
+            // Resolution Log payload (exact mirror of admin action center)
+            $req['resolution_log'] = [
+                'approved_by'           => $approved_by_name,
+                'approved_at'           => $req['approved_at'],
+                'rejected_by'           => $rejected_by_name,
+                'rejected_at'           => $req['rejected_at'],
+                'refund_processed_by'   => $refund_processed_by_name,
+                'refund_processed_at'   => $req['refund_processed_at'],
+                'refund_method'         => $req['refund_method'],
+                'refund_amount'         => (float)$req['refund_amount'],
+                'refund_transaction_id' => $req['refund_transaction_id'],
+                'transaction_id'        => $req['refund_transaction_id'],
+                'admin_remark'          => $req['admin_remark'],
+            ];
+
             // Get files
             $files = $this->db->get_where('damage_refund_request_files', ['request_id' => $req['request_id']])->result_array();
             $uploaded_images = [];
             $uploaded_video = null;
+            $files_list = [];
             foreach ($files as $file) {
                 $file_url = base_url($file['file_path']);
+                $files_list[] = [
+                    'file_id'   => (int)($file['id'] ?? 0),
+                    'file_type' => $file['file_type'],
+                    'file_name' => $file['file_name'],
+                    'file_path' => $file['file_path'],
+                    'file_url'  => $file_url,
+                    'mime_type' => $file['mime_type'] ?? null,
+                    'file_size' => (int)($file['file_size'] ?? 0),
+                ];
                 if ($file['file_type'] === 'image') {
                     $uploaded_images[] = $file_url;
                 } else if ($file['file_type'] === 'video') {
@@ -4623,7 +4748,8 @@ subtotal
                 }
             }
             $req['uploaded_images'] = $uploaded_images;
-            $req['uploaded_video'] = $uploaded_video;
+            $req['uploaded_video']  = $uploaded_video;
+            $req['files']           = $files_list;
         }
 
         $this->send_response(true, 'Damage / refund requests and eligible products fetched successfully.', [
@@ -4961,9 +5087,23 @@ subtotal
             'other_damage_reason' => $request_data['other_damage_reason'],
             'customer_remark'     => $request_data['customer_remark'],
             'refund_amount'       => $refund_amount,
+            'calculated_refund_amount' => $refund_amount,
             'status'              => 'pending',
+            'status_label'        => 'Pending',
+            'status_text'         => 'Pending',
+            'status_class'        => 'badge-pending',
+            'status_color'        => '#ffa726',
+            'is_pending'          => true,
+            'is_under_review'     => false,
+            'is_approved'         => false,
+            'is_processing'       => false,
+            'is_refunded'         => false,
+            'is_rejected'         => false,
             'created_at'          => $request_data['created_at'],
-            'uploaded_files'      => array_map(function($f) {
+            'request_date_time'   => $request_data['created_at'],
+            'payment_confirmation' => null,
+            'resolution_log'      => null,
+            'uploaded_files'      => array_map(function ($f) {
                 return [
                     'file_type' => $f['file_type'],
                     'url'       => base_url($f['file_path'])
@@ -4974,5 +5114,3 @@ subtotal
         $this->send_response(true, 'Damage / refund request submitted successfully.', $req_details);
     }
 }
-
-

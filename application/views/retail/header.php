@@ -626,6 +626,10 @@
                 <i class="fas fa-shopping-bag"></i> Orders
             </a>
 
+            <a href="<?= base_url('retail/admin/customers') ?>" class="sidebar-menu-item <?= ($this->uri->segment(1) == 'retail' && $this->uri->segment(2) == 'admin' && ($this->uri->segment(3) == 'customers' || $this->uri->segment(3) == 'customer')) ? 'active' : '' ?>">
+                <i class="fas fa-users"></i> Customers
+            </a>
+
             <!-- Marketing -->
             <div class="sidebar-section-title">Marketing</div>
 
