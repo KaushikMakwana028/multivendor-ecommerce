@@ -221,6 +221,10 @@ $route['retail/admin/customer']                = 'retail/Customers/index';
 $route['retail/admin/customers/view/(:num)']   = 'retail/Customers/view/$1';
 $route['retail/admin/customer/view/(:num)']    = 'retail/Customers/view/$1';
 $route['retail/admin/customers/get_customers'] = 'retail/Customers/get_customers';
+$route['retail/admin/customers/delete/(:num)'] = 'retail/Customers/delete/$1';
+$route['retail/admin/customers/delete']        = 'retail/Customers/delete';
+$route['retail/admin/customers/delete_selected'] = 'retail/Customers/delete_selected';
+$route['retail/admin/customers/delete_all']    = 'retail/Customers/delete_all';
 
 
 /* ==========================================================================
@@ -337,6 +341,10 @@ $route['admin/customer']                = 'admin/Customers/index';
 $route['admin/customers/view/(:num)']   = 'admin/Customers/view/$1';
 $route['admin/customer/view/(:num)']    = 'admin/Customers/view/$1';
 $route['admin/customers/get_customers'] = 'admin/Customers/get_customers';
+$route['admin/customers/delete/(:num)'] = 'admin/Customers/delete/$1';
+$route['admin/customers/delete']        = 'admin/Customers/delete';
+$route['admin/customers/delete_selected'] = 'admin/Customers/delete_selected';
+$route['admin/customers/delete_all']    = 'admin/Customers/delete_all';
 
 /*
 |--------------------------------------------------------------------------

@@ -385,10 +385,22 @@
 
 <script>
 function updateStatus(orderId, status) {
-    if (!confirm('Are you sure you want to update this order status to ' + status + '?')) {
-        return false;
-    }
-    window.location.href = '<?= site_url("retail/admin/order/update_status/") ?>' + orderId + '/' + status;
+    Swal.fire({
+        title: 'Update Status?',
+        html: `Are you sure you want to update this order status to <strong>${status.replace(/_/g, ' ')}</strong>?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#E01020',
+        cancelButtonColor: '#252528',
+        confirmButtonText: 'Yes, update',
+        cancelButtonText: 'Cancel',
+        reverseButtons: true,
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = '<?= site_url("retail/admin/order/update_status/") ?>' + orderId + '/' + status;
+        }
+    });
 }
 
 let currentOrderId = null;
@@ -423,20 +435,32 @@ function openCourierModal(orderId) {
 }
 
 function selectCourier(courierId) {
-    if (!confirm('Assign this courier and generate AWB?')) return;
-
-    fetch('<?= site_url("retail/admin/order/assign_courier/") ?>' + currentOrderId, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'courier_id=' + courierId
-    })
-    .then(res => res.json())
-    .then(res => {
-        if (res.status) {
-            alert('Courier assigned! AWB: ' + res.awb_code);
-            location.reload();
-        } else {
-            alert('Failed: ' + res.message);
+    Swal.fire({
+        title: 'Assign Courier?',
+        html: 'Assign this courier and generate AWB?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#E01020',
+        cancelButtonColor: '#252528',
+        confirmButtonText: 'Yes, assign',
+        cancelButtonText: 'Cancel',
+        reverseButtons: true,
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch('<?= site_url("retail/admin/order/assign_courier/") ?>' + currentOrderId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'courier_id=' + courierId
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.status) {
+                    Swal.fire({ icon: 'success', title: 'Courier Assigned', text: 'AWB: ' + res.awb_code }).then(() => location.reload());
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Failed', text: res.message });
+                }
+            });
         }
     });
 }
@@ -448,14 +472,28 @@ function refreshTracking(orderId) {
 }
 
 function schedulePickup(orderId) {
-    if (!confirm('Schedule pickup for this shipment?')) return;
-
-    fetch('<?= site_url("retail/admin/order/schedule_pickup/") ?>' + orderId)
-        .then(res => res.json())
-        .then(res => {
-            alert(res.message);
-            if (res.status) location.reload();
-        });
+    Swal.fire({
+        title: 'Schedule Pickup?',
+        html: 'Schedule pickup for this shipment?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#E01020',
+        cancelButtonColor: '#252528',
+        confirmButtonText: 'Yes, schedule',
+        cancelButtonText: 'Cancel',
+        reverseButtons: true,
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch('<?= site_url("retail/admin/order/schedule_pickup/") ?>' + orderId)
+                .then(res => res.json())
+                .then(res => {
+                    Swal.fire({ icon: res.status ? 'success' : 'error', text: res.message }).then(() => {
+                        if (res.status) location.reload();
+                    });
+                });
+        }
+    });
 }
 
 function downloadLabel(orderId) {
@@ -463,7 +501,7 @@ function downloadLabel(orderId) {
         .then(res => res.json())
         .then(res => {
             if (res.status) window.open(res.url, '_blank');
-            else alert('Failed: ' + res.message);
+            else Swal.fire({ icon: 'error', title: 'Failed', text: res.message });
         });
 }
 
@@ -472,18 +510,31 @@ function downloadInvoice(orderId) {
         .then(res => res.json())
         .then(res => {
             if (res.status) window.open(res.url, '_blank');
-            else alert('Failed: ' + res.message);
+            else Swal.fire({ icon: 'error', title: 'Failed', text: res.message });
         });
 }
 
 function markLocalDelivery(orderId) {
-    if (!confirm('Mark this order for local delivery? It will NOT be sent to Shiprocket.')) return;
-
-    fetch('<?= site_url("retail/admin/order/mark_local_delivery/") ?>' + orderId)
-        .then(res => res.json())
-        .then(res => {
-            if (res.status) location.reload();
-        });
+    Swal.fire({
+        title: 'Local Delivery?',
+        html: 'Mark this order for local delivery? It will NOT be sent to Shiprocket.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#E01020',
+        cancelButtonColor: '#252528',
+        confirmButtonText: 'Yes, mark local',
+        cancelButtonText: 'Cancel',
+        reverseButtons: true,
+        focusCancel: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch('<?= site_url("retail/admin/order/mark_local_delivery/") ?>' + orderId)
+                .then(res => res.json())
+                .then(res => {
+                    if (res.status) location.reload();
+                });
+        }
+    });
 }
 </script>
 

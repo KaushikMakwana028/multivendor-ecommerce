@@ -89,5 +89,6 @@
             color: var(--gold) !important;
         }
     </style>
+<?php $this->load->view('common_swal'); ?>
 </body>
 </html>

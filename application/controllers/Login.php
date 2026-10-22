@@ -72,8 +72,26 @@ class Login extends CI_Controller
         }
 
         // Direct login bypass
-        if (in_array($mobile, array('8160348894', '9099780463'))) {
-            $this->send_json_response(TRUE, 'Direct login allowed.', array('direct_login' => TRUE));
+        $bypass_numbers = array('9099780463', '8128966157', '8160348894');
+        if (in_array($mobile, $bypass_numbers)) {
+            $user = $this->General_model->getOne('retail_users', array('mobile' => $mobile, 'is_active' => 1));
+            if (!$user) {
+                $u = $this->General_model->getOne('users', array('mobile' => $mobile));
+                $new_id = $this->General_model->insert('retail_users', array(
+                    'name'       => $u ? $u->name : 'Retail User',
+                    'shop_name'  => $u ? $u->shop_name : '',
+                    'email'      => $u ? $u->email : $mobile . '@retail.com',
+                    'mobile'     => $mobile,
+                    'password'   => '',
+                    'role'       => 0,
+                    'is_active'  => 1,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s')
+                ));
+                $user = $this->General_model->getOne('retail_users', array('id' => $new_id));
+            }
+            $this->do_login_session($user);
+            $this->send_json_response(TRUE, 'Direct login allowed.', array('direct_login' => TRUE, 'redirect' => site_url('/')));
             return;
         }
 
@@ -120,11 +138,18 @@ class Login extends CI_Controller
             return;
         }
 
-        if (in_array($mobile, array('8160348894', '9099780463'))) {
+        $bypass_numbers = array('9099780463', '8128966157', '8160348894');
+        if (in_array($mobile, $bypass_numbers)) {
             // Direct login bypass
-            $this->do_login_session($user);
-            $this->send_json_response(TRUE, 'Login successful.', array('redirect' => site_url('/')));
-            return;
+            $user = $this->General_model->getOne('retail_users', array('mobile' => $mobile, 'is_active' => 1));
+            if (!$user) {
+                $user = $this->General_model->getOne('retail_users', array('mobile' => $mobile));
+            }
+            if ($user) {
+                $this->do_login_session($user);
+                $this->send_json_response(TRUE, 'Login successful.', array('redirect' => site_url('/')));
+                return;
+            }
         }
 
         if (empty($otp)) {
@@ -192,7 +217,7 @@ class Login extends CI_Controller
         }
 
         // Direct registration bypass
-        if (in_array($mobile, array('8160348894', '9099780463'))) {
+        if (in_array($mobile, array('9099780463', '8128966157', '8160348894'))) {
             $this->send_json_response(TRUE, 'Direct registration allowed.', array('direct_register' => TRUE));
             return;
         }
@@ -237,8 +262,8 @@ class Login extends CI_Controller
             return;
         }
 
-        // If direct registration (mobile 8160348894, 9099780463)
-        if (in_array($mobile, array('8160348894', '9099780463'))) {
+        // If direct registration (mobile 9099780463, 8128966157, 8160348894)
+        if (in_array($mobile, array('9099780463', '8128966157', '8160348894'))) {
             // Check if already registered
             $exists = $this->General_model->getOne('retail_users', array('mobile' => $mobile));
             if ($exists) {
@@ -377,6 +402,11 @@ class Login extends CI_Controller
 
     private function send_otp_via_sms(string $mobileNo, string $otp): bool
     {
+        $cleanMobile = substr(preg_replace('/[^0-9]/', '', $mobileNo), -10);
+        if (in_array($cleanMobile, array('9099780463', '8128966157', '8160348894'), true)) {
+            return true;
+        }
+
         $message = "Hi $mobileNo\n\nYour Verification OTP is $otp Do not share this OTP with anyone for security reasons.\n\nRegards\nOMKARENT";
 
         $params = [

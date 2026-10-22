@@ -8,7 +8,75 @@
     <title><?= isset($page_title) ? $page_title . ' - ' : '' ?><?= $this->session->userdata('shop_name') ?: 'Admin Panel' ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
+        /* SWEETALERT2 DARK THEME STYLING */
+        .swal2-popup.custom-swal-popup {
+            background: #18181b !important;
+            border: 1px solid rgba(224, 16, 32, 0.4) !important;
+            border-radius: 14px !important;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(224, 16, 32, 0.15) !important;
+            padding: 24px 20px !important;
+            max-width: 440px !important;
+            width: 90% !important;
+        }
+        .swal2-title.custom-swal-title {
+            color: #ffffff !important;
+            font-size: 19px !important;
+            font-weight: 700 !important;
+            margin-bottom: 8px !important;
+        }
+        .swal2-html-container.custom-swal-html {
+            color: #d0d0d0 !important;
+            font-size: 13.5px !important;
+            line-height: 1.6 !important;
+            margin: 12px 0 20px !important;
+        }
+        .swal2-actions {
+            gap: 12px !important;
+            width: 100% !important;
+            justify-content: center !important;
+            margin-top: 10px !important;
+        }
+        .swal2-actions button {
+            border-radius: 8px !important;
+            font-weight: 600 !important;
+            font-size: 13.5px !important;
+            padding: 10px 22px !important;
+            transition: all 0.2s ease !important;
+            min-width: 110px !important;
+        }
+        .swal2-confirm.btn-swal-confirm {
+            background: var(--primary-red) !important;
+            color: #ffffff !important;
+            border: 1px solid var(--primary-red) !important;
+            box-shadow: 0 4px 12px rgba(224, 16, 32, 0.35) !important;
+        }
+        .swal2-confirm.btn-swal-confirm:hover {
+            background: #b00c18 !important;
+            transform: translateY(-1px) !important;
+        }
+        .swal2-cancel.btn-swal-cancel {
+            background: #252528 !important;
+            color: #e0e0e0 !important;
+            border: 1px solid #3f3f46 !important;
+        }
+        .swal2-cancel.btn-swal-cancel:hover {
+            background: #333338 !important;
+            color: #ffffff !important;
+        }
+        .swal2-icon.swal2-warning {
+            border-color: #f59e0b !important;
+            color: #f59e0b !important;
+        }
+        .swal2-icon.swal2-error {
+            border-color: var(--primary-red) !important;
+            color: var(--primary-red) !important;
+        }
+        .swal2-icon.swal2-success {
+            border-color: #10b981 !important;
+            color: #10b981 !important;
+        }
         * {
             margin: 0;
             padding: 0;

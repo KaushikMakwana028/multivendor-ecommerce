@@ -18,6 +18,9 @@
         <p class="text-muted-custom mb-0" style="font-size: 13.5px;">View complete customer profile, saved addresses, and order history</p>
     </div>
     <div class="d-flex gap-2">
+        <button type="button" id="btnDeleteCustomer" class="btn-clear py-2 px-3 border transition-all text-danger" style="border-color: rgba(224, 16, 32, 0.4) !important; cursor: pointer;" title="Delete Customer">
+            <i class="fas fa-trash-alt me-1"></i> Delete Customer
+        </button>
         <a href="<?= site_url('admin/customers') ?>" class="btn-clear py-2 px-3 border transition-all">
             <i class="fas fa-arrow-left me-1"></i> Back to List
         </a>
@@ -436,3 +439,36 @@
         transition: all 0.2s ease-in-out;
     }
 </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const btn = document.getElementById('btnDeleteCustomer');
+    if (btn) {
+        btn.addEventListener('click', function () {
+            Swal.fire({
+                title: 'Delete Customer?',
+                html: `Are you sure you want to delete customer <strong><?= htmlspecialchars($customer->name ?: 'Customer') ?></strong>?<br><span style="color:#a0a0a0; font-size:13px; display:inline-block; margin-top:6px;">This will remove their addresses, cart items, order history, and account.</span>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#E01020',
+                cancelButtonColor: '#252528',
+                confirmButtonText: '<i class="fas fa-trash-alt me-1.5"></i> Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    popup: 'custom-swal-popup',
+                    title: 'custom-swal-title',
+                    htmlContainer: 'custom-swal-html',
+                    confirmButton: 'btn-swal-confirm',
+                    cancelButton: 'btn-swal-cancel'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = '<?= site_url("admin/customers/delete/" . $customer->id) ?>';
+                }
+            });
+        });
+    }
+});
+</script>

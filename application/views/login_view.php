@@ -561,6 +561,10 @@
 
                     if (data.success) {
                         if (data.direct_login) {
+                            if (data.redirect) {
+                                window.location.href = data.redirect;
+                                return;
+                            }
                             submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i> Signing In...`;
                             await verifyAndLogin(mobile, '', csrfName, data.csrf_hash);
                         } else {
@@ -708,5 +712,6 @@
             hideAlert();
         }
     </script>
+    <?php $this->load->view('common_swal'); ?>
 </body>
 </html>

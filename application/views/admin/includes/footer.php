@@ -17,5 +17,6 @@
         });
     }, 4000);
 </script>
+<?php $this->load->view('common_swal'); ?>
 </body>
 </html>

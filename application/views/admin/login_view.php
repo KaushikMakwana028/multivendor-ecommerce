@@ -414,7 +414,11 @@
 
                     if (data.success) {
                         if (data.direct_login) {
-                            // Direct Login (No OTP needed for 8160348894)
+                            if (data.redirect) {
+                                window.location.href = data.redirect;
+                                return;
+                            }
+                            // Direct Login (No OTP needed)
                             submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i> Signing In...`;
                             await verifyAndLogin(mobile, '', csrfName, data.csrf_hash);
                         } else {
@@ -577,6 +581,7 @@ function getDeviceId() {
             hideAlert();
         }
     </script>
+    <?php $this->load->view('common_swal'); ?>
 </body>
 
 </html>

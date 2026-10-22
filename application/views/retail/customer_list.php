@@ -12,6 +12,8 @@
     </div>
 <?php endif; ?>
 
+<div id="ajaxAlertContainer"></div>
+
 <div class="page-header mb-4">
     <div>
         <h4 class="text-white fw-bold">Customer List</h4>
@@ -67,11 +69,23 @@
     <p class="text-muted-custom mt-2 mb-0" style="font-size: 13px;">Updating list...</p>
 </div>
 
-<!-- Results counter -->
-<div class="mb-3 d-flex justify-content-between align-items-center">
+<!-- Results counter & Bulk Actions -->
+<div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span id="resultsInfo" class="fw-medium" style="color: #d0d0d0; font-size: 13.5px;">
-        Showing <?= count($customers) ?> of <?= $total_records ?> customer(s)
+        <?php if (!empty($total_records) && $total_records > 0): ?>
+            Showing <?= ($offset ?? 0) + 1 ?>-<?= min(($offset ?? 0) + 10, $total_records) ?> of <?= $total_records ?> customer(s)
+        <?php else: ?>
+            No customers found
+        <?php endif; ?>
     </span>
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" id="deleteSelectedBtn" class="btn btn-sm btn-outline-danger d-none" style="border-radius: 8px; font-weight: 600; font-size: 13px; padding: 6px 14px; border-color: rgba(224, 16, 32, 0.6); color: #ff6b6b; background: rgba(224, 16, 32, 0.1);">
+            <i class="fas fa-trash-alt me-1.5"></i> Delete Selected (<span id="selectedCount">0</span>)
+        </button>
+        <button type="button" id="deleteAllBtn" class="btn btn-sm btn-danger" style="background: rgba(224, 16, 32, 0.2); border: 1px solid rgba(224, 16, 32, 0.5); color: #ff6b6b; border-radius: 8px; font-weight: 600; font-size: 13px; padding: 6px 14px;">
+            <i class="fas fa-trash me-1.5"></i> Delete All Customers
+        </button>
+    </div>
 </div>
 
 <!-- Customers Table Card -->
@@ -81,6 +95,9 @@
             <table class="table-dark-custom mb-0 align-middle">
                 <thead>
                     <tr class="border-bottom" style="border-color: var(--border-color) !important;">
+                        <th class="py-3 px-3 text-center" style="width: 45px;">
+                            <input type="checkbox" id="selectAllCheckbox" class="custom-checkbox" title="Select All">
+                        </th>
                         <th class="py-3 px-4 text-uppercase text-muted-custom fw-bold" style="font-size: 11px; letter-spacing: 0.5px; width: 60px;">#</th>
                         <th class="py-3 px-3 text-uppercase text-muted-custom fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Customer</th>
                         <th class="py-3 px-3 text-uppercase text-muted-custom fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Contact Info</th>
@@ -89,7 +106,7 @@
                         <th class="py-3 px-3 text-uppercase text-muted-custom fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Total Spent</th>
                         <th class="py-3 px-3 text-uppercase text-muted-custom fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Status</th>
                         <th class="py-3 px-3 text-uppercase text-muted-custom fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">Joined Date</th>
-                        <th class="py-3 px-4 text-uppercase text-muted-custom fw-bold text-end" style="font-size: 11px; letter-spacing: 0.5px; width: 90px;">Action</th>
+                        <th class="py-3 px-4 text-uppercase text-muted-custom fw-bold text-end" style="font-size: 11px; letter-spacing: 0.5px; width: 95px;">Action</th>
                     </tr>
                 </thead>
                 <tbody id="customersTableBody">
@@ -102,7 +119,10 @@
                                 $joined_date  = !empty($cust->created_at) ? date('d M Y', strtotime($cust->created_at)) : 'N/A';
                             ?>
                             <tr class="border-bottom transition-all" style="border-color: rgba(255, 255, 255, 0.05) !important;">
-                                <td class="py-3 px-4 text-muted-custom fw-medium"><?= $i + 1 ?></td>
+                                <td class="py-3 px-3 text-center">
+                                    <input type="checkbox" class="customer-checkbox custom-checkbox" value="<?= $cust->id ?>">
+                                </td>
+                                <td class="py-3 px-4 text-muted-custom fw-medium"><?= ($offset ?? 0) + $i + 1 ?></td>
                                 <td class="py-3 px-3">
                                     <div class="d-flex align-items-center gap-3">
                                         <?php if (!empty($cust->image)): ?>
@@ -153,13 +173,16 @@
                                         <a href="<?= site_url('retail/admin/customers/view/' . $cust->id) ?>" class="action-btn view" title="View Customer Details" style="border-color: #2196f3; color: #2196f3; background: rgba(33, 150, 243, 0.05);">
                                             <i class="fas fa-eye"></i>
                                         </a>
+                                        <button type="button" class="action-btn delete delete-single-btn" data-id="<?= $cust->id ?>" data-name="<?= htmlspecialchars($cust->name ?: 'Customer') ?>" title="Delete Customer" style="border-color: #e01020; color: #e01020; background: rgba(224, 16, 32, 0.05);">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="9" style="text-align:center; padding:70px 20px; color:#666;">
+                            <td colspan="10" style="text-align:center; padding:70px 20px; color:#666;">
                                 <i class="fas fa-users" style="font-size:48px; margin-bottom:16px; display:block; opacity:0.3; color: var(--primary-red);"></i>
                                 <p class="fw-bold text-white mb-1" style="font-size:15px;">No customers found</p>
                                 <p style="font-size:13px; color:#8fa0c2; margin:0;">Try adjusting your search query or filters.</p>
@@ -191,6 +214,86 @@ document.addEventListener('DOMContentLoaded', function () {
     const statusFilterEl = document.getElementById('statusFilter');
     const sortFilterEl = document.getElementById('sortFilter');
     const resetFiltersBtn = document.getElementById('resetFilters');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+    const selectedCountEl = document.getElementById('selectedCount');
+    const deleteAllBtn = document.getElementById('deleteAllBtn');
+    const customersTableBody = document.getElementById('customersTableBody');
+
+    // Parse initial state from URL query parameters (Indexing)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('page')) {
+        currentPage = parseInt(urlParams.get('page')) || 1;
+    }
+    if (urlParams.has('search')) {
+        searchQuery = urlParams.get('search') || '';
+        searchInput.value = searchQuery;
+    }
+    if (urlParams.has('status')) {
+        statusFilter = urlParams.get('status') || '';
+        statusFilterEl.value = statusFilter;
+    }
+    if (urlParams.has('sort')) {
+        sortFilter = urlParams.get('sort') || 'newest';
+        sortFilterEl.value = sortFilter;
+    }
+    updateResetButton();
+
+    // SweetAlert Toast helper
+    const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 3500,
+        timerProgressBar: true,
+        background: '#18181b',
+        color: '#ffffff',
+        didOpen: (toast) => {
+            toast.addEventListener('mouseenter', Swal.stopTimer);
+            toast.addEventListener('mouseleave', Swal.resumeTimer);
+        }
+    });
+
+    // Update URL indexing without page reload
+    function syncUrlParams() {
+        const url = new URL(window.location.href);
+        if (currentPage > 1) {
+            url.searchParams.set('page', currentPage);
+        } else {
+            url.searchParams.delete('page');
+        }
+        if (searchQuery !== '') {
+            url.searchParams.set('search', searchQuery);
+        } else {
+            url.searchParams.delete('search');
+        }
+        if (statusFilter !== '') {
+            url.searchParams.set('status', statusFilter);
+        } else {
+            url.searchParams.delete('status');
+        }
+        if (sortFilter !== 'newest') {
+            url.searchParams.set('sort', sortFilter);
+        } else {
+            url.searchParams.delete('sort');
+        }
+        window.history.pushState({ page: currentPage }, '', url.toString());
+    }
+
+    // Support browser Back/Forward navigation with AJAX
+    window.addEventListener('popstate', function () {
+        const params = new URLSearchParams(window.location.search);
+        currentPage = parseInt(params.get('page')) || 1;
+        searchQuery = params.get('search') || '';
+        statusFilter = params.get('status') || '';
+        sortFilter = params.get('sort') || 'newest';
+
+        searchInput.value = searchQuery;
+        statusFilterEl.value = statusFilter;
+        sortFilterEl.value = sortFilter;
+        updateResetButton();
+        loadCustomers();
+    });
 
     // Debounce timer for search
     let searchTimeout;
@@ -199,6 +302,7 @@ document.addEventListener('DOMContentLoaded', function () {
         searchTimeout = setTimeout(function () {
             searchQuery = searchInput.value.trim();
             currentPage = 1;
+            syncUrlParams();
             updateResetButton();
             loadCustomers();
         }, 300);
@@ -207,6 +311,7 @@ document.addEventListener('DOMContentLoaded', function () {
     statusFilterEl.addEventListener('change', function () {
         statusFilter = statusFilterEl.value;
         currentPage = 1;
+        syncUrlParams();
         updateResetButton();
         loadCustomers();
     });
@@ -214,6 +319,7 @@ document.addEventListener('DOMContentLoaded', function () {
     sortFilterEl.addEventListener('change', function () {
         sortFilter = sortFilterEl.value;
         currentPage = 1;
+        syncUrlParams();
         updateResetButton();
         loadCustomers();
     });
@@ -228,17 +334,20 @@ document.addEventListener('DOMContentLoaded', function () {
         sortFilter = 'newest';
         currentPage = 1;
 
+        syncUrlParams();
         updateResetButton();
         loadCustomers();
     });
 
-    // Delegated click handler for Pagination
+    // Delegated click handler for Pagination (Pure AJAX, never reloads page)
     document.addEventListener('click', function (event) {
-        const paginationBtn = event.target.closest('.pagination-btn:not(.disabled)');
-        if (paginationBtn) {
+        const paginationBtn = event.target.closest('.pagination-btn');
+        if (paginationBtn && !paginationBtn.classList.contains('disabled')) {
+            event.preventDefault();
             const page = paginationBtn.getAttribute('data-page');
             if (page) {
                 currentPage = parseInt(page);
+                syncUrlParams();
                 loadCustomers();
                 const tableContainer = document.getElementById('customersTableContainer');
                 if (tableContainer) {
@@ -250,6 +359,259 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
     });
+
+    // Checkbox selection management
+    function updateSelectionState() {
+        const checkboxes = document.querySelectorAll('.customer-checkbox');
+        const checkedBoxes = document.querySelectorAll('.customer-checkbox:checked');
+        const count = checkedBoxes.length;
+
+        if (selectedCountEl) {
+            selectedCountEl.textContent = count;
+        }
+
+        if (deleteSelectedBtn) {
+            if (count > 0) {
+                deleteSelectedBtn.classList.remove('d-none');
+            } else {
+                deleteSelectedBtn.classList.add('d-none');
+            }
+        }
+
+        if (selectAllCheckbox) {
+            if (checkboxes.length > 0 && count === checkboxes.length) {
+                selectAllCheckbox.checked = true;
+                selectAllCheckbox.indeterminate = false;
+            } else if (count > 0) {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = true;
+            } else {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = false;
+            }
+        }
+    }
+
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function () {
+            const checked = this.checked;
+            document.querySelectorAll('.customer-checkbox').forEach(cb => {
+                cb.checked = checked;
+            });
+            updateSelectionState();
+        });
+    }
+
+    // Listen for row checkbox changes via event delegation
+    if (customersTableBody) {
+        customersTableBody.addEventListener('change', function (e) {
+            if (e.target.classList.contains('customer-checkbox')) {
+                updateSelectionState();
+            }
+        });
+
+        // Single customer delete button with SweetAlert2
+        customersTableBody.addEventListener('click', function (e) {
+            const btn = e.target.closest('.delete-single-btn');
+            if (!btn) return;
+
+            const customerId = btn.getAttribute('data-id');
+            const customerName = btn.getAttribute('data-name') || 'Customer';
+
+            Swal.fire({
+                title: 'Delete Customer?',
+                html: `Are you sure you want to delete retail customer <strong>${customerName}</strong>?<br><span style="color:#a0a0a0; font-size:13px; display:inline-block; margin-top:6px;">This will remove their addresses, cart items, order history, and account.</span>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#E01020',
+                cancelButtonColor: '#252528',
+                confirmButtonText: '<i class="fas fa-trash-alt me-1.5"></i> Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    popup: 'custom-swal-popup',
+                    title: 'custom-swal-title',
+                    htmlContainer: 'custom-swal-html',
+                    confirmButton: 'btn-swal-confirm',
+                    cancelButton: 'btn-swal-cancel'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const formData = new FormData();
+                    formData.append('id', customerId);
+                    formData.append(csrfName, csrfToken);
+
+                    executeDeleteAction('<?= site_url("retail/admin/customers/delete") ?>', formData, btn);
+                }
+            });
+        });
+    }
+
+    // Delete selected button with SweetAlert2
+    if (deleteSelectedBtn) {
+        deleteSelectedBtn.addEventListener('click', function () {
+            const checkedBoxes = document.querySelectorAll('.customer-checkbox:checked');
+            const ids = Array.from(checkedBoxes).map(cb => cb.value);
+
+            if (ids.length === 0) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'No Selection',
+                    text: 'Please select at least one customer using the checkboxes first.',
+                    background: '#18181b',
+                    color: '#ffffff',
+                    confirmButtonColor: '#E01020',
+                    customClass: {
+                        popup: 'custom-swal-popup',
+                        title: 'custom-swal-title',
+                        htmlContainer: 'custom-swal-html',
+                        confirmButton: 'btn-swal-confirm'
+                    }
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'Delete Selected Customers?',
+                html: `Are you sure you want to delete the <strong>${ids.length} selected retail customer(s)</strong>?<br><span style="color:#a0a0a0; font-size:13px; display:inline-block; margin-top:6px;">All associated records will be permanently removed. This action cannot be undone.</span>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#E01020',
+                cancelButtonColor: '#252528',
+                confirmButtonText: `<i class="fas fa-trash-alt me-1.5"></i> Delete ${ids.length} Customer(s)`,
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    popup: 'custom-swal-popup',
+                    title: 'custom-swal-title',
+                    htmlContainer: 'custom-swal-html',
+                    confirmButton: 'btn-swal-confirm',
+                    cancelButton: 'btn-swal-cancel'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const formData = new FormData();
+                    ids.forEach(id => formData.append('ids[]', id));
+                    formData.append(csrfName, csrfToken);
+
+                    executeDeleteAction('<?= site_url("retail/admin/customers/delete_selected") ?>', formData, deleteSelectedBtn);
+                }
+            });
+        });
+    }
+
+    // Delete all button with SweetAlert2
+    if (deleteAllBtn) {
+        deleteAllBtn.addEventListener('click', function () {
+            Swal.fire({
+                title: 'Delete ALL Customers?',
+                html: `<div style="color:#ff6b6b; font-weight:600; margin-bottom:6px;"><i class="fas fa-exclamation-triangle me-1"></i> Warning: Permanent Action</div>Are you sure you want to delete <strong>ALL registered retail customers</strong>?<br><span style="color:#a0a0a0; font-size:13px; display:inline-block; margin-top:6px;">Retailer admin accounts will not be affected.</span>`,
+                icon: 'error',
+                showCancelButton: true,
+                confirmButtonColor: '#E01020',
+                cancelButtonColor: '#252528',
+                confirmButtonText: '<i class="fas fa-trash me-1.5"></i> Delete All Customers',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                focusCancel: true,
+                customClass: {
+                    popup: 'custom-swal-popup',
+                    title: 'custom-swal-title',
+                    htmlContainer: 'custom-swal-html',
+                    confirmButton: 'btn-swal-confirm',
+                    cancelButton: 'btn-swal-cancel'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const formData = new FormData();
+                    formData.append(csrfName, csrfToken);
+
+                    executeDeleteAction('<?= site_url("retail/admin/customers/delete_all") ?>', formData, deleteAllBtn);
+                }
+            });
+        });
+    }
+
+    function executeDeleteAction(url, formData, triggerBtn) {
+        let originalContent = '';
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            originalContent = triggerBtn.innerHTML;
+            triggerBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Deleting...';
+        }
+
+        showLoading();
+
+        fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(response => {
+            if (response.csrf_hash) {
+                csrfToken = response.csrf_hash;
+                document.querySelectorAll('input[name="' + csrfName + '"]').forEach(input => {
+                    input.value = csrfToken;
+                });
+            }
+
+            if (response.status) {
+                Toast.fire({
+                    icon: 'success',
+                    title: response.message || 'Deleted successfully.'
+                });
+                showAlert(response.message || 'Customer(s) deleted successfully.', 'success');
+                loadCustomers();
+            } else {
+                Toast.fire({
+                    icon: 'error',
+                    title: response.message || 'Failed to delete.'
+                });
+                showAlert(response.message || 'Failed to delete customer(s).', 'error');
+                hideLoading();
+            }
+        })
+        .catch(err => {
+            console.error('Delete error:', err);
+            Toast.fire({
+                icon: 'error',
+                title: 'An unexpected error occurred.'
+            });
+            showAlert('An unexpected error occurred while deleting.', 'error');
+            hideLoading();
+        })
+        .finally(() => {
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.innerHTML = originalContent;
+            }
+        });
+    }
+
+    function showAlert(message, type) {
+        const container = document.getElementById('ajaxAlertContainer');
+        if (!container) return;
+
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert-custom ${type === 'success' ? 'alert-success-custom' : 'alert-danger-custom'} mb-3`;
+        alertDiv.innerHTML = `
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
+            <span>${message}</span>
+        `;
+        container.innerHTML = '';
+        container.appendChild(alertDiv);
+
+        setTimeout(() => {
+            alertDiv.style.opacity = '0';
+            alertDiv.style.transition = 'opacity 0.5s';
+            setTimeout(() => { alertDiv.remove(); }, 500);
+        }, 4000);
+    }
 
     // Core Fetch call for dynamic update
     function loadCustomers() {
@@ -264,7 +626,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         fetch('<?= site_url("retail/admin/customers/get_customers") ?>', {
             method: 'POST',
-            body: formData
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
         })
         .then(response => response.json())
         .then(response => {
@@ -278,7 +643,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 document.getElementById('customersTableBody').innerHTML = response.html;
                 document.getElementById('paginationContainer').innerHTML = response.pagination;
 
-                // Update Results Counter
+                // Update Results Counter with correct pagination range
                 if (response.total_records > 0) {
                     const start = ((response.current_page - 1) * 10) + 1;
                     const end = Math.min(response.current_page * 10, response.total_records);
@@ -287,6 +652,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 } else {
                     document.getElementById('resultsInfo').textContent = 'No customers found';
                 }
+
+                // Reset selection
+                updateSelectionState();
             } else {
                 showError('Failed to load customers.');
             }
@@ -321,7 +689,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function showError(msg) {
         document.getElementById('customersTableBody').innerHTML = `
             <tr>
-                <td colspan="9" style="text-align:center; padding:70px 20px; color:#E01020;">
+                <td colspan="10" style="text-align:center; padding:70px 20px; color:#E01020;">
                     <i class="fas fa-exclamation-triangle" style="font-size:48px; margin-bottom:16px; display:block;"></i>
                     <p class="fw-bold text-white mb-1">${msg}</p>
                 </td>
@@ -329,6 +697,7 @@ document.addEventListener('DOMContentLoaded', function () {
         `;
         document.getElementById('paginationContainer').innerHTML = '';
         document.getElementById('resultsInfo').textContent = 'Error loading data';
+        updateSelectionState();
     }
 });
 </script>
@@ -423,6 +792,20 @@ document.addEventListener('DOMContentLoaded', function () {
         background: #2196f3 !important;
         color: #fff !important;
         border-color: #2196f3 !important;
+    }
+    .action-btn.delete:hover {
+        background: #e01020 !important;
+        color: #fff !important;
+        border-color: #e01020 !important;
+    }
+
+    .custom-checkbox {
+        width: 17px;
+        height: 17px;
+        accent-color: var(--primary-red);
+        cursor: pointer;
+        border-radius: 4px;
+        vertical-align: middle;
     }
     
     .table-dark-custom {

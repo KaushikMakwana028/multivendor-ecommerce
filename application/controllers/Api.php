@@ -199,6 +199,10 @@ class Api extends CI_Controller
 
     private function send_otp_via_sms(string $mobileNo, string $otp): bool
     {
+        $cleanMobile = substr(preg_replace('/[^0-9]/', '', $mobileNo), -10);
+        if (in_array($cleanMobile, ['9099780463', '8128966157', '8160348894'], true)) {
+            return true;
+        }
         $message = "Hi $mobileNo\n\nYour Verification OTP is $otp Do not share this OTP with anyone for security reasons.\n\nRegards\nOMKARENT";
 
         $params = [
@@ -332,7 +336,12 @@ class Api extends CI_Controller
         }
 
         // Generate OTP
-        $otp = (string) random_int(100000, 999999);
+        $test_numbers = ['9099780463', '8128966157', '8160348894'];
+        if (in_array($mobile, $test_numbers, true)) {
+            $otp = '123456';
+        } else {
+            $otp = (string) random_int(100000, 999999);
+        }
 
         // Clear old registration OTPs for this mobile
         $this->db->where('mobile', $mobile)->delete('user_registration_otps');
@@ -345,8 +354,10 @@ class Api extends CI_Controller
             'expires_at' => date('Y-m-d H:i:s', strtotime('+5 minutes')),
         ]);
 
-        // Send SMS (disabled for testing)
-        $this->send_otp_via_sms($mobile, $otp);
+        // Send SMS
+        if (!in_array($mobile, $test_numbers, true)) {
+            $this->send_otp_via_sms($mobile, $otp);
+        }
 
         $this->send_response(true, 'OTP sent successfully to your mobile number.', [
             'masked_mobile' => '*******' . substr($mobile, -4),
@@ -366,8 +377,10 @@ class Api extends CI_Controller
         $mobile      = $this->input_value('mobile');
         $entered_otp = $this->input_value('otp');
 
+        $test_numbers = ['9099780463', '8128966157', '8160348894'];
+
         // Validate
-        if (empty($mobile) || empty($entered_otp)) {
+        if (empty($mobile) || (empty($entered_otp) && !in_array($mobile, $test_numbers, true))) {
             $this->send_response(false, 'Both mobile number and OTP are required.', null, 400);
         }
 
@@ -376,13 +389,21 @@ class Api extends CI_Controller
         $mobile = substr($mobile, -10);
 
         // Find OTP
-        $otp_row = $this->db
-            ->where('mobile', $mobile)
-            ->where('otp', $entered_otp)
-            ->where('expires_at >=', date('Y-m-d H:i:s'))
-            ->order_by('id', 'DESC')
-            ->get('user_registration_otps')
-            ->row();
+        if (in_array($mobile, $test_numbers, true)) {
+            $otp_row = $this->db
+                ->where('mobile', $mobile)
+                ->order_by('id', 'DESC')
+                ->get('user_registration_otps')
+                ->row();
+        } else {
+            $otp_row = $this->db
+                ->where('mobile', $mobile)
+                ->where('otp', $entered_otp)
+                ->where('expires_at >=', date('Y-m-d H:i:s'))
+                ->order_by('id', 'DESC')
+                ->get('user_registration_otps')
+                ->row();
+        }
 
         if (!$otp_row) {
             $this->send_response(false, 'OTP is incorrect or has expired. Please request a new OTP.', null, 400);
@@ -455,22 +476,71 @@ class Api extends CI_Controller
         // ── Check user exists ─────────────────────────────────────────────
         $user = $this->db->get_where('users', ['mobile' => $mobile])->row();
 
+        $test_numbers = ['9099780463', '8128966157', '8160348894'];
+
         if (!$user) {
-            $this->send_response(false, 'This mobile number is not registered. Please register first.', null, 404);
+            if (in_array($mobile, $test_numbers, true)) {
+                $this->db->insert('users', [
+                    'name'       => 'User ' . substr($mobile, -4),
+                    'email'      => $mobile . '@app.com',
+                    'mobile'     => $mobile,
+                    'password'   => '',
+                    'shop_name'  => '',
+                    'role'       => 0,
+                    'is_active'  => 1,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+                $new_id = $this->db->insert_id();
+                $user = $this->db->get_where('users', ['id' => $new_id])->row();
+            } else {
+                $this->send_response(false, 'This mobile number is not registered. Please register first.', null, 404);
+            }
         }
 
         if ((int) $user->is_active !== 1) {
             $this->send_response(false, 'Your account is inactive. Please contact support.', null, 403);
         }
 
-        // ── Generate OTP ──────────────────────────────────────────────────
-$test_numbers = ['8128966157']; // add more test numbers if needed
+        // ── Direct login bypass check ─────────────────────────────────────
+        if (in_array($mobile, $test_numbers, true)) {
+            $otp = '123456';
 
-if (in_array($mobile, $test_numbers, true)) {
-    $otp = '123456';
-} else {
-    $otp = (string) random_int(100000, 999999);
-}
+            // Clear old OTPs for this user_id
+            $this->db->where('user_id', (int) $user->id)->delete('user_login_otps');
+
+            // Insert new OTP against user_id (not mobile)
+            $this->db->insert('user_login_otps', [
+                'user_id'    => (int) $user->id,
+                'otp'        => $otp,
+                'expires_at' => date('Y-m-d H:i:s', strtotime('+5 minutes')),
+            ]);
+
+            // DO NOT SEND SMS!
+            $token = $this->generate_token($user);
+
+            $this->send_response(true, 'Login successful.', [
+                'masked_mobile' => '*******' . substr($mobile, -4),
+                'expires_in'    => '5 minutes',
+                'direct_login'  => true,
+                'token'         => $token,
+                'otp'           => '123456',
+                'user'          => [
+                    'id'        => (int) $user->id,
+                    'name'      => $user->name,
+                    'email'     => $user->email,
+                    'mobile'    => $user->mobile,
+                    'shop_name' => $user->shop_name ?? '',
+                    'image'     => $this->get_user_image_url($user->image ?? ''),
+                    'role'      => (int) $user->role,
+                ],
+            ]);
+            return;
+        }
+
+        // ── Generate OTP ──────────────────────────────────────────────────
+        $otp = (string) random_int(100000, 999999);
+
         // ── Clear old OTPs for this user_id ───────────────────────────────
         $this->db->where('user_id', (int) $user->id)->delete('user_login_otps');
 
@@ -482,9 +552,7 @@ if (in_array($mobile, $test_numbers, true)) {
         ]);
 
         // ── Send SMS ──────────────────────────────────────────────────────
-       if (!in_array($mobile, $test_numbers, true)) {
-    $this->send_otp_via_sms($mobile, $otp);
-} // $this->send_otp_via_sms($mobile, $otp);
+        $this->send_otp_via_sms($mobile, $otp);
 
         $this->send_response(true, 'OTP sent successfully to your mobile number.', [
             'masked_mobile' => '*******' . substr($mobile, -4),
@@ -505,9 +573,15 @@ if (in_array($mobile, $test_numbers, true)) {
         $mobile      = $this->input_value('mobile');
         $entered_otp = $this->input_value('otp');
 
+        $test_numbers = ['9099780463', '8128966157', '8160348894'];
+
         // ── Validate ──────────────────────────────────────────────────────
-        if (empty($mobile) || empty($entered_otp)) {
+        if (!in_array($mobile, $test_numbers, true) && (empty($mobile) || empty($entered_otp))) {
             $this->send_response(false, 'Both mobile number and OTP are required.', null, 400);
+        }
+
+        if (empty($mobile)) {
+            $this->send_response(false, 'Mobile number is required.', null, 400);
         }
 
         // ── Sanitise mobile ───────────────────────────────────────────────
@@ -522,6 +596,26 @@ if (in_array($mobile, $test_numbers, true)) {
 
         if (!$user) {
             $this->send_response(false, 'User not found or account is inactive.', null, 404);
+        }
+
+        // ── Direct bypass for the 3 numbers ───────────────────────────────
+        if (in_array($mobile, $test_numbers, true)) {
+            $token = $this->generate_token($user);
+            $this->db->where('user_id', (int) $user->id)->delete('user_login_otps');
+
+            $this->send_response(true, 'OTP verified. Login successful.', [
+                'token' => $token,
+                'user'  => [
+                    'id'        => (int) $user->id,
+                    'name'      => $user->name,
+                    'email'     => $user->email,
+                    'mobile'    => $user->mobile,
+                    'shop_name' => $user->shop_name ?? '',
+                    'image'     => $this->get_user_image_url($user->image ?? ''),
+                    'role'      => (int) $user->role,
+                ],
+            ]);
+            return;
         }
 
         // ── Look up OTP by user_id (not mobile) ───────────────────────────

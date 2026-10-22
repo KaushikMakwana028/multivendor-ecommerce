@@ -81,7 +81,9 @@ class Customers extends CI_Controller
 
         $this->db->limit($limit, $offset);
         $data['customers']     = $this->db->get()->result();
-        $data['pagination']    = $this->generate_pagination($page, $total_pages, $search, $status, $sort);
+        $data['offset']        = $offset;
+        $data['current_page']  = $page;
+        $data['pagination']    = $this->generate_pagination_ajax($page, $total_pages);
         $data['total_records'] = $total_records;
         $data['page_title']    = 'Customer Management';
 
@@ -167,6 +169,176 @@ class Customers extends CI_Controller
             'total_pages'   => $total_pages,
             'csrf_hash'     => $this->security->get_csrf_hash()
         ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Delete Single Customer
+    |--------------------------------------------------------------------------
+    */
+    public function delete($id = 0)
+    {
+        $id = (int)($id ?: $this->input->post('id'));
+        if (!$id) {
+            if ($this->input->is_ajax_request()) {
+                echo json_encode([
+                    'status'    => false,
+                    'message'   => 'Invalid customer ID.',
+                    'csrf_hash' => $this->security->get_csrf_hash()
+                ]);
+                return;
+            }
+            $this->session->set_flashdata('error', 'Invalid customer ID.');
+            redirect('retail/admin/customers');
+            return;
+        }
+
+        $customer = $this->db->get_where('retail_users', ['id' => $id, 'role' => 0])->row();
+        if (!$customer) {
+            if ($this->input->is_ajax_request()) {
+                echo json_encode([
+                    'status'    => false,
+                    'message'   => 'Customer not found or cannot be deleted.',
+                    'csrf_hash' => $this->security->get_csrf_hash()
+                ]);
+                return;
+            }
+            $this->session->set_flashdata('error', 'Customer not found or cannot be deleted.');
+            redirect('retail/admin/customers');
+            return;
+        }
+
+        $this->cleanup_customer_data([$id]);
+
+        if ($this->input->is_ajax_request()) {
+            echo json_encode([
+                'status'    => true,
+                'message'   => 'Customer deleted successfully.',
+                'csrf_hash' => $this->security->get_csrf_hash()
+            ]);
+            return;
+        }
+
+        $this->session->set_flashdata('success', 'Customer deleted successfully.');
+        redirect('retail/admin/customers');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Delete Selected Customers (Bulk Delete Selected)
+    |--------------------------------------------------------------------------
+    */
+    public function delete_selected()
+    {
+        $ids = $this->input->post('ids');
+        if (empty($ids) || !is_array($ids)) {
+            echo json_encode([
+                'status'    => false,
+                'message'   => 'Please select at least one customer to delete.',
+                'csrf_hash' => $this->security->get_csrf_hash()
+            ]);
+            return;
+        }
+
+        $valid_ids = array_filter(array_map('intval', $ids));
+        if (empty($valid_ids)) {
+            echo json_encode([
+                'status'    => false,
+                'message'   => 'Invalid customer selection.',
+                'csrf_hash' => $this->security->get_csrf_hash()
+            ]);
+            return;
+        }
+
+        // Only delete retail users with role = 0
+        $customers = $this->db->where_in('id', $valid_ids)->where('role', 0)->get('retail_users')->result();
+        if (empty($customers)) {
+            echo json_encode([
+                'status'    => false,
+                'message'   => 'No matching customers found to delete.',
+                'csrf_hash' => $this->security->get_csrf_hash()
+            ]);
+            return;
+        }
+
+        $actual_ids = array_column($customers, 'id');
+        $this->cleanup_customer_data($actual_ids);
+
+        echo json_encode([
+            'status'    => true,
+            'message'   => count($actual_ids) . ' customer(s) deleted successfully.',
+            'csrf_hash' => $this->security->get_csrf_hash()
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Delete All Customers
+    |--------------------------------------------------------------------------
+    */
+    public function delete_all()
+    {
+        $customers = $this->db->where('role', 0)->get('retail_users')->result();
+        if (empty($customers)) {
+            echo json_encode([
+                'status'    => false,
+                'message'   => 'No customers available to delete.',
+                'csrf_hash' => $this->security->get_csrf_hash()
+            ]);
+            return;
+        }
+
+        $actual_ids = array_column($customers, 'id');
+        $this->cleanup_customer_data($actual_ids);
+
+        echo json_encode([
+            'status'    => true,
+            'message'   => 'All customers (' . count($actual_ids) . ') have been deleted successfully.',
+            'csrf_hash' => $this->security->get_csrf_hash()
+        ]);
+    }
+
+    private function cleanup_customer_data(array $customer_ids)
+    {
+        if (empty($customer_ids)) return;
+
+        // Clean up login OTPs
+        if ($this->db->table_exists('user_login_otps')) {
+            $this->db->where_in('user_id', $customer_ids)->delete('user_login_otps');
+        }
+
+        // Clean up trusted devices
+        if ($this->db->table_exists('user_trusted_devices_retail')) {
+            $this->db->where_in('user_id', $customer_ids)->delete('user_trusted_devices_retail');
+        }
+
+        // Clean up cart items
+        if ($this->db->table_exists('retail_cart_items')) {
+            $this->db->where_in('user_id', $customer_ids)->delete('retail_cart_items');
+        }
+
+        // Clean up orders and related items & status history
+        if ($this->db->table_exists('retail_orders')) {
+            $orders = $this->db->where_in('user_id', $customer_ids)->get('retail_orders')->result();
+            if (!empty($orders)) {
+                $order_ids = array_column($orders, 'id');
+                if ($this->db->table_exists('retail_order_status_history')) {
+                    $this->db->where_in('order_id', $order_ids)->delete('retail_order_status_history');
+                }
+                if ($this->db->table_exists('retail_order_items')) {
+                    $this->db->where_in('order_id', $order_ids)->delete('retail_order_items');
+                }
+                $this->db->where_in('id', $order_ids)->delete('retail_orders');
+            }
+        }
+
+        // Clean up addresses
+        if ($this->db->table_exists('retail_user_addresses')) {
+            $this->db->where_in('user_id', $customer_ids)->delete('retail_user_addresses');
+        }
+
+        // Delete retail customers (strictly role = 0)
+        $this->db->where_in('id', $customer_ids)->where('role', 0)->delete('retail_users');
     }
 
     /*
@@ -260,7 +432,7 @@ class Customers extends CI_Controller
         if (empty($customers)) {
             return '
                 <tr>
-                    <td colspan="9" style="text-align:center; padding:70px 20px; color:#666;">
+                    <td colspan="10" style="text-align:center; padding:70px 20px; color:#666;">
                         <i class="fas fa-users" style="font-size:48px; margin-bottom:16px; display:block; opacity:0.3; color: var(--primary-red);"></i>
                         <p class="fw-bold text-white mb-1" style="font-size:15px;">No customers found</p>
                         <p style="font-size:13px; color:#8fa0c2; margin:0;">Try adjusting your search query or filters.</p>
@@ -304,6 +476,9 @@ class Customers extends CI_Controller
 
             $html .= '
                 <tr class="border-bottom transition-all" style="border-color: rgba(255, 255, 255, 0.05) !important;">
+                    <td class="py-3 px-3 text-center">
+                        <input type="checkbox" class="customer-checkbox custom-checkbox" value="' . $cust->id . '">
+                    </td>
                     <td class="py-3 px-4 text-muted-custom fw-medium">' . $serial . '</td>
                     <td class="py-3 px-3">
                         <div class="d-flex align-items-center gap-3">
@@ -338,6 +513,9 @@ class Customers extends CI_Controller
                             <a href="' . $view_url . '" class="action-btn view" title="View Customer Details" style="border-color: #2196f3; color: #2196f3; background: rgba(33, 150, 243, 0.05);">
                                 <i class="fas fa-eye"></i>
                             </a>
+                            <button type="button" class="action-btn delete delete-single-btn" data-id="' . $cust->id . '" data-name="' . $name_esc . '" title="Delete Customer" style="border-color: #e01020; color: #e01020; background: rgba(224, 16, 32, 0.05);">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
                         </div>
                     </td>
                 </tr>
