@@ -63,7 +63,6 @@ class Checkout extends CI_Controller
 
         // Shiprocket-based delivery charge calculation
         $delivery_charge = 0.00;
-        $expected_delivery_date = null;
 
         if ($address_id === null && $user_id > 0) {
             // Retrieve default address of user
@@ -92,7 +91,6 @@ class Checkout extends CI_Controller
                                 $rate = round((float)$courier['rate']);
                                 if ($cheapest_rate === null || $rate < $cheapest_rate) {
                                     $cheapest_rate = $rate;
-                                    $expected_delivery_date = isset($courier['etd']) ? $courier['etd'] : null;
                                 }
                             }
                         }
@@ -111,15 +109,14 @@ class Checkout extends CI_Controller
         return array(
             'items' => $items,
             'totals' => (object) array(
-                'total_items_count'      => $total_items_count,
-                'total_weight'           => $total_weight,
-                'total_mrp'              => $total_mrp,
-                'subtotal'               => $subtotal,
-                'total_gst'              => $total_gst,
-                'discount'               => $discount,
-                'delivery_charge'        => $delivery_charge,
-                'expected_delivery_date' => $expected_delivery_date,
-                'grand_total'            => $grand_total
+                'total_items_count' => $total_items_count,
+                'total_weight'      => $total_weight,
+                'total_mrp'         => $total_mrp,
+                'subtotal'          => $subtotal,
+                'total_gst'         => $total_gst,
+                'discount'          => $discount,
+                'delivery_charge'   => $delivery_charge,
+                'grand_total'       => $grand_total
             )
         );
     }
@@ -156,11 +153,10 @@ class Checkout extends CI_Controller
         $grand_total_html = '₹' . number_format($totals->grand_total, 2);
 
         $this->send_json_response(TRUE, 'Totals calculated', [
-            'delivery_charge'        => $totals->delivery_charge,
-            'delivery_charge_html'   => $delivery_charge_html,
-            'grand_total'            => $totals->grand_total,
-            'grand_total_html'       => $grand_total_html,
-            'expected_delivery_date' => $totals->expected_delivery_date ?? null
+            'delivery_charge'      => $totals->delivery_charge,
+            'delivery_charge_html' => $delivery_charge_html,
+            'grand_total'          => $totals->grand_total,
+            'grand_total_html'     => $grand_total_html
         ]);
     }
 
@@ -275,23 +271,22 @@ class Checkout extends CI_Controller
 
         // Create main order record
         $order_data = array(
-            'retailer_id'            => $retailer_id,
-            'user_id'                => $user_id,
-            'address_id'             => $address_id,
-            'order_number'           => $order_number,
-            'subtotal'               => $totals->subtotal,
-            'gst_amount'             => $totals->total_gst,
-            'delivery_charge'        => $totals->delivery_charge,
-            'discount'               => $totals->discount,
-            'total_amount'           => $totals->grand_total,
-            'total_items'            => $totals->total_items_count,
-            'payment_method'         => $payment_method,
-            'payment_status'         => 'pending',
-            'status'                 => 'pending',
-            'expected_delivery_date' => $totals->expected_delivery_date ?? null,
-            'notes'                  => $notes ?: null,
-            'created_at'             => date('Y-m-d H:i:s'),
-            'updated_at'             => date('Y-m-d H:i:s')
+            'retailer_id'     => $retailer_id,
+            'user_id'         => $user_id,
+            'address_id'      => $address_id,
+            'order_number'    => $order_number,
+            'subtotal'        => $totals->subtotal,
+            'gst_amount'      => $totals->total_gst,
+            'delivery_charge' => $totals->delivery_charge,
+            'discount'        => $totals->discount,
+            'total_amount'    => $totals->grand_total,
+            'total_items'     => $totals->total_items_count,
+            'payment_method'  => $payment_method,
+            'payment_status'  => 'pending',
+            'status'          => 'pending',
+            'notes'           => $notes ?: null,
+            'created_at'      => date('Y-m-d H:i:s'),
+            'updated_at'      => date('Y-m-d H:i:s')
         );
 
         $order_id = $this->General_model->insert('retail_orders', $order_data);
@@ -414,7 +409,6 @@ class Checkout extends CI_Controller
                 $user = $this->General_model->getOne('retail_users', array('id' => $user_id));
 
                 $this->send_json_response(TRUE, 'Razorpay order created.', array(
-                    'order_id'          => $order_id,
                     'payment_method'    => 'online',
                     'razorpay_order_id' => $response_data['id'],
                     'key_id'            => $key_id,
@@ -753,60 +747,5 @@ class Checkout extends CI_Controller
 
         // Re-enable foreign key checks
         $this->db->query('SET FOREIGN_KEY_CHECKS = 1');
-    }
-
-    public function cancel_pending_order()
-    {
-        $user_id = $this->get_logged_in_user_id();
-        if ($user_id <= 0) {
-            $this->send_json_response(FALSE, 'Session expired. Please log in.');
-            return;
-        }
-
-        $order_id = (int) $this->input->post('order_id');
-        if ($order_id <= 0) {
-            $this->send_json_response(FALSE, 'Invalid order ID.');
-            return;
-        }
-
-        // Verify ownership and status (must be pending, payment pending, and payment method online)
-        $order = $this->General_model->getOne('retail_orders', array(
-            'id'             => $order_id,
-            'user_id'        => $user_id,
-            'status'         => 'pending',
-            'payment_status' => 'pending',
-            'payment_method' => 'online'
-        ));
-
-        if (!$order) {
-            $this->send_json_response(FALSE, 'Order cannot be cancelled or already processed.');
-            return;
-        }
-
-        // Start transaction
-        $this->db->trans_start();
-
-        // 1. Restore product stocks
-        $items = $this->db->get_where('retail_order_items', array('order_id' => $order_id))->result();
-        foreach ($items as $item) {
-            $product = $this->db->get_where('retail_products', array('id' => $item->product_id))->row();
-            if ($product) {
-                $new_stock = $product->stock + $item->quantity;
-                $this->db->where('id', $item->product_id)->update('retail_products', array('stock' => $new_stock));
-            }
-        }
-
-        // 2. Delete order and related records
-        $this->db->delete('retail_order_status_history', array('order_id' => $order_id));
-        $this->db->delete('retail_order_items', array('order_id' => $order_id));
-        $this->db->delete('retail_orders', array('id' => $order_id));
-
-        $this->db->trans_complete();
-
-        if ($this->db->trans_status() === FALSE) {
-            $this->send_json_response(FALSE, 'Failed to cancel the pending order.');
-        } else {
-            $this->send_json_response(TRUE, 'Pending order cancelled and stock restored.');
-        }
     }
 }

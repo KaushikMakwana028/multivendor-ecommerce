@@ -128,16 +128,6 @@ class Order extends CI_Controller
                 ';
             }
 
-            // Expected Delivery Date
-            $etd_html = '';
-            if (!empty($order['expected_delivery_date'])) {
-                $etd_html = '
-                    <div style="font-size:10px; color:#a1a1aa; margin-top:2px;">
-                        <i class="fas fa-calendar-alt text-muted"></i> ETD: <strong>' . htmlspecialchars($order['expected_delivery_date'], ENT_QUOTES, 'UTF-8') . '</strong>
-                    </div>
-                ';
-            }
-
             // Payment badge
             $payment_badges = [
                 'pending' => ['class' => 'badge-inactive', 'text' => 'Pending'],
@@ -199,7 +189,6 @@ class Order extends CI_Controller
                             ' . htmlspecialchars($order['order_number'], ENT_QUOTES, 'UTF-8') . '
                         </div>
                         ' . $razorpay_html . '
-                        ' . $etd_html . '
                         ' . $awb_html . '
                     </td>
 

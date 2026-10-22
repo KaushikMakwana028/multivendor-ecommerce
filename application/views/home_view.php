@@ -7,7 +7,7 @@
     }
 
     .carousel-item-custom {
-        height: 500px;
+        height: 600px;
         display: flex;
         align-items: center;
         position: relative;
@@ -20,7 +20,7 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, rgba(9,9,11,0.75) 20%, rgba(9,9,11,0.3) 65%, rgba(9,9,11,0.05) 100%);
+        background: linear-gradient(90deg, rgba(9,9,11,0.95) 30%, rgba(9,9,11,0.4) 100%);
         z-index: 2;
     }
 
@@ -200,9 +200,6 @@
         flex-direction: column;
         height: 100%;
         position: relative;
-        max-width: 280px;
-        width: 100%;
-        margin: 0 auto;
     }
 
     .product-card-home:hover {
@@ -374,7 +371,7 @@
     /* Responsive Adjustments */
     @media (max-width: 991.98px) {
         .carousel-item-custom {
-            height: 450px;
+            height: 500px;
         }
         .hero-title {
             font-size: 2.5rem;
@@ -383,7 +380,7 @@
 
     @media (max-width: 767.98px) {
         .carousel-item-custom {
-            height: 400px;
+            height: 460px;
         }
         .hero-title {
             font-size: 1.85rem;
@@ -423,56 +420,33 @@
         }
     }
 
-    /* Premium Category Cards */
-    .category-card-premium {
-        position: relative;
-        background: var(--card-glass) !important;
-        border: 1px solid var(--border-dark);
-        border-radius: 16px;
-        padding: 20px 16px;
+    /* Category circle cards */
+    .category-circle-card {
+        transition: all 0.25s ease;
         text-align: center;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        cursor: pointer;
-        display: block;
-        overflow: hidden;
-        margin-bottom: 24px;
-        text-decoration: none;
+        margin-bottom: 20px;
     }
-    .category-card-premium::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(135deg, rgba(220, 38, 38, 0.05) 0%, transparent 100%);
-        opacity: 0;
-        transition: opacity 0.3s ease;
+    .category-circle-card:hover {
+        transform: translateY(-5px);
     }
-    .category-card-premium:hover {
-        transform: translateY(-6px);
-        border-color: rgba(220, 38, 38, 0.4);
-        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(220, 38, 38, 0.1);
-    }
-    .category-card-premium:hover::before {
-        opacity: 1;
-    }
-    .category-img-wrap-premium {
-        width: 80px;
-        height: 80px;
-        margin: 0 auto 16px;
+    .category-circle-img-wrap {
+        width: 90px;
+        height: 90px;
         border-radius: 50%;
         overflow: hidden;
-        background: rgba(255, 255, 255, 0.02);
+        margin: 0 auto;
         border: 2px solid var(--border-dark);
-        transition: all 0.3s ease;
+        background-color: rgba(255,255,255,0.02);
         display: flex;
         align-items: center;
         justify-content: center;
+        transition: all 0.25s ease;
     }
-    .category-card-premium:hover .category-img-wrap-premium {
-        transform: scale(1.08);
-        border-color: var(--primary-red);
-        box-shadow: 0 4px 15px rgba(220, 38, 38, 0.2);
+    .category-circle-card:hover .category-circle-img-wrap {
+        border-color: var(--gold);
+        box-shadow: 0 0 15px rgba(201, 162, 75, 0.35);
     }
-    .category-img-premium {
+    .category-circle-img {
         width: 100%;
         height: 100%;
         object-fit: cover;
@@ -480,19 +454,18 @@
     .category-circle-placeholder {
         font-size: 26px;
         font-weight: 700;
-        color: var(--primary-red);
+        color: var(--gold);
         font-family: 'Outfit', sans-serif;
     }
-    .category-title-premium {
+    .category-circle-title {
         font-family: 'Outfit', sans-serif;
-        font-size: 14.5px;
-        font-weight: 700;
+        font-size: 13.5px;
+        font-weight: 600;
         color: var(--text-secondary);
-        margin: 0;
-        transition: color 0.3s ease;
+        transition: color 0.25s ease;
     }
-    .category-card-premium:hover .category-title-premium {
-        color: white;
+    .category-circle-card:hover .category-circle-title {
+        color: var(--text-primary);
     }
 
     /* Offers home cards */
@@ -662,19 +635,19 @@
         <div class="row g-4 justify-content-center">
             <?php if (!empty($categories)): ?>
                 <?php foreach ($categories as $cat): ?>
-                    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                    <div class="col-4 col-sm-4 col-md-3 col-lg-2">
                         <a href="<?php echo site_url('categories/' . $cat->id); ?>" class="text-decoration-none">
-                            <div class="category-card-premium">
-                                <div class="category-img-wrap-premium">
+                            <div class="category-circle-card">
+                                <div class="category-circle-img-wrap">
                                     <?php if (!empty($cat->image)): ?>
-                                        <img src="<?php echo base_url('uploads/categories/' . $cat->image); ?>" alt="<?php echo htmlspecialchars($cat->name); ?>" class="category-img-premium" onerror="this.src='<?php echo base_url('uploads/product_placeholder.png'); ?>'">
+                                        <img src="<?php echo base_url('uploads/categories/' . $cat->image); ?>" alt="<?php echo htmlspecialchars($cat->name); ?>" class="category-circle-img" onerror="this.src='<?php echo base_url('uploads/product_placeholder.png'); ?>'">
                                     <?php else: ?>
                                         <div class="category-circle-placeholder">
                                             <?php echo strtoupper(substr($cat->name, 0, 1)); ?>
                                         </div>
                                     <?php endif; ?>
                                 </div>
-                                <h5 class="category-title-premium"><?php echo htmlspecialchars($cat->name); ?></h5>
+                                <h5 class="category-circle-title mt-3"><?php echo htmlspecialchars($cat->name); ?></h5>
                             </div>
                         </a>
                     </div>

@@ -320,24 +320,39 @@ class Order extends CI_Controller
         return $html;
     }
 
-    public function mark_local_delivery($order_id)
-    {
+   public function mark_local_delivery($order_id)
+{
+    $this->db->where('id', $order_id)->update('orders', [
+        'delivery_type' => 'local',
+        'status'        => 'confirmed',
+        'updated_at'    => date('Y-m-d H:i:s'),
+    ]);
+
+    $this->db->insert('order_status_history', [
+        'order_id'   => $order_id,
+        'status'     => 'confirmed',
+        'remarks'    => 'Marked for local delivery (manual)',
+        'changed_by' => 'admin',
+        'created_at' => date('Y-m-d H:i:s'),
+    ]);
+
+    // 🔥 NEW: generate invoice PDF immediately
+    $this->load->library('invoice_pdf');
+    $pdf_result = $this->invoice_pdf->generate($order_id);
+
+    $print_url = '';
+    if ($pdf_result['success']) {
         $this->db->where('id', $order_id)->update('orders', [
-            'delivery_type' => 'local',
-            'status'        => 'confirmed',
-            'updated_at'    => date('Y-m-d H:i:s'),
+            'invoice_url' => $pdf_result['public_url']
         ]);
-
-        $this->db->insert('order_status_history', [
-            'order_id'   => $order_id,
-            'status'     => 'confirmed',
-            'remarks'    => 'Marked for local delivery (manual)',
-            'changed_by' => 'admin',
-            'created_at' => date('Y-m-d H:i:s'),
-        ]);
-
-        echo json_encode(['status' => true]);
+        $print_url = $pdf_result['public_url'];
     }
+
+    echo json_encode([
+        'status'    => true,
+        'print_url' => $print_url
+    ]);
+}
 
     // Generate pagination HTML
     private function generate_pagination($current_page, $total_pages)
@@ -463,37 +478,108 @@ class Order extends CI_Controller
     }
 
     public function update_status($order_id, $new_status)
-    {
-        $valid_statuses = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
+{
+    $valid_statuses = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
-        if (!in_array($new_status, $valid_statuses)) {
-            $this->session->set_flashdata('error', 'Invalid status.');
-            redirect('admin/orders');
-        }
-        if ($new_status === 'confirmed') {
-            $this->load->library('shiprocket');
-            $this->shiprocket->create_order($order_id);
-        }
-        $this->db->where('id', $order_id);
-        $this->db->update('orders', [
-            'status' => $new_status,
-            'updated_at' => date('Y-m-d H:i:s')
-        ]);
-
-        // Insert status history
-        $this->db->insert('order_status_history', [
-            'order_id' => $order_id,
-            'status' => $new_status,
-            'remarks' => 'Status updated by admin',
-            'changed_by' => 'admin',
-            'created_at' => date('Y-m-d H:i:s')
-        ]);
-
-
-        $this->session->set_flashdata('success', 'Order status updated successfully.');
-        redirect('admin/order/view/' . $order_id);
+    if (!in_array($new_status, $valid_statuses)) {
+        $this->session->set_flashdata('error', 'Invalid status.');
+        redirect('admin/orders');
     }
 
+    // Fetch order first — needed to check delivery_type before side effects
+    $order = $this->db->get_where('orders', ['id' => $order_id])->row();
+
+    if ($new_status === 'confirmed' && $order->delivery_type === 'shiprocket') {
+        $this->load->library('shiprocket');
+        $this->shiprocket->create_order($order_id);
+    }
+
+    $this->db->where('id', $order_id);
+    $this->db->update('orders', [
+        'status'     => $new_status,
+        'updated_at' => date('Y-m-d H:i:s')
+    ]);
+
+    $this->db->insert('order_status_history', [
+        'order_id'   => $order_id,
+        'status'     => $new_status,
+        'remarks'    => 'Status updated by admin',
+        'changed_by' => 'admin',
+        'created_at' => date('Y-m-d H:i:s')
+    ]);
+
+    // 🔥 NEW: send WhatsApp invoice ONLY for local delivery orders marked delivered
+    if ($new_status === 'delivered' 
+        && $order->delivery_type === 'local' 
+        && empty($order->invoice_sent_at)) {
+
+        $this->_send_invoice_whatsapp($order_id);
+    }
+
+    $this->session->set_flashdata('success', 'Order status updated successfully.');
+    redirect('admin/order/view/' . $order_id);
+}
+
+private function _send_invoice_whatsapp($order_id)
+{
+    $this->db->select('orders.*, users.name as customer_name, users.mobile as customer_phone');
+    $this->db->from('orders');
+    $this->db->join('users', 'users.id = orders.user_id', 'left');
+    $this->db->where('orders.id', $order_id);
+    $order = $this->db->get()->row();
+
+    if (!$order || empty($order->invoice_url)) {
+        log_message('error', 'WA invoice skipped - no invoice_url for order_id: ' . $order_id);
+        return;
+    }
+
+    $phone = $this->_format_wa_number($order->customer_phone);
+    if (!$phone) {
+        log_message('error', 'WA invoice skipped - invalid phone for order_id: ' . $order_id);
+        return;
+    }
+
+    $this->load->library('whatsapp_lib');
+
+    $invoice_number = 'INV-' . $order->order_number;
+    $invoice_date   = date('d/m/Y', strtotime($order->created_at));
+    $total_amount   = number_format(floatval($order->total_amount), 2);
+
+    $result = $this->whatsapp_lib->send_invoice_template(
+        $phone,
+        $order->customer_name,
+        $invoice_number,
+        $order->order_number,
+        $invoice_date,
+        $total_amount,
+        $order->invoice_url
+    );
+
+    log_message('debug', 'WA Invoice Response for order ' . $order_id . ': ' . json_encode($result));
+
+    if ($result['status_code'] == 200) {
+        $this->db->where('id', $order_id)->update('orders', [
+            'invoice_sent_at' => date('Y-m-d H:i:s')
+        ]);
+    } else {
+        log_message('error', 'WA invoice send failed for order ' . $order_id . ': ' . json_encode($result['response']));
+    }
+}
+private function _format_wa_number($mobile)
+{
+    $digits = preg_replace('/\D/', '', $mobile);
+    $digits = ltrim($digits, '0');
+
+    if (strlen($digits) === 12 && substr($digits, 0, 2) === '91') {
+        return $digits;
+    }
+
+    if (strlen($digits) === 10) {
+        return '91' . $digits;
+    }
+
+    return false;
+}
     public function delete_order($order_id)
     {
         $order = $this->db->get_where('orders', ['id' => $order_id])->row();

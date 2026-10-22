@@ -1081,9 +1081,6 @@
                                         <div class="text-secondary" style="font-size: 13.5px;">
                                             Payment: <span class="pay-badge pay-method-<?php echo strtolower($order->payment_method); ?>"><?php echo strtoupper($order->payment_method); ?></span> | 
                                             Status: <span class="pay-badge pay-status-<?php echo strtolower($order->payment_status); ?>"><?php echo strtoupper($order->payment_status); ?></span>
-                                            <?php if (!empty($order->expected_delivery_date)): ?>
-                                                | <span class="text-secondary"><i class="fa-solid fa-truck-ramp-box text-danger me-1"></i>Expected Delivery: <strong class="text-white"><?php echo htmlspecialchars($order->expected_delivery_date); ?></strong></span>
-                                            <?php endif; ?>
                                         </div>
                                     </div>
                                     <div class="order-actions-row">
@@ -1835,23 +1832,17 @@
             let etdText = '';
             let timelineHtml = '';
 
-            let displayEtd = null;
-            if (tracking && tracking.tracking_data && tracking.tracking_data.shipment_track && tracking.tracking_data.shipment_track[0] && tracking.tracking_data.shipment_track[0].etd) {
-                displayEtd = tracking.tracking_data.shipment_track[0].etd;
-            } else if (order.expected_delivery_date) {
-                displayEtd = order.expected_delivery_date;
-            }
-
-            if (displayEtd) {
-                etdText = `
-                    <div class="alert alert-info py-2 px-3 mb-3 text-start small border-0 d-flex align-items-center gap-2" style="background-color: rgba(52, 152, 219, 0.12); color: #3498db; border-radius: 8px;">
-                        <i class="fa-solid fa-calendar-check fs-6"></i>
-                        <div>Expected Delivery: <strong>${displayEtd}</strong></div>
-                    </div>`;
-            }
-
             if (tracking && tracking.tracking_data && tracking.tracking_data.shipment_track && tracking.tracking_data.shipment_track[0]) {
                 const track = tracking.tracking_data.shipment_track[0];
+                
+                // Show Expected Delivery Date if present in Shiprocket response
+                if (track.etd) {
+                    etdText = `
+                        <div class="alert alert-info py-2 px-3 mb-3 text-start small border-0 d-flex align-items-center gap-2" style="background-color: rgba(52, 152, 219, 0.12); color: #3498db; border-radius: 8px;">
+                            <i class="fa-solid fa-calendar-check fs-6"></i>
+                            <div>Expected Delivery: <strong>${track.etd}</strong></div>
+                        </div>`;
+                }
 
                 const scans = track.scans || [];
                 if (scans.length > 0) {

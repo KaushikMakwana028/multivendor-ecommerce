@@ -50,152 +50,237 @@
                             <input type="text" name="sku" class="form-control" placeholder="Enter SKU (e.g. GM-001)" value="<?= htmlspecialchars($product->sku ?? '') ?>">
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="card-dark">
-                <div class="card-header-dark">
-                    <h6><i class="fas fa-tag me-2" style="color:var(--primary-red);"></i>Pricing & Stock</h6>
-                </div>
-                <div class="card-body-dark">
-                    <div class="row g-3">
+                    <div class="row g-3 mt-1">
                         <div class="col-md-4">
-                            <label class="form-label">MRP (₹) <span style="color:var(--primary-red)">*</span></label>
-                            <input type="number" step="0.01" name="mrp" class="form-control" value="<?= $product->mrp ?>" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Selling Price (₹) <span style="color:var(--primary-red)">*</span></label>
-                            <input type="number" step="0.01" name="price" class="form-control" value="<?= $product->price ?>" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">GST (%) <span style="color:var(--primary-red)">*</span></label>
-                            <select name="gst_percent" class="form-select" required>
-                                <option value="">-- Select GST --</option>
-                                <?php for ($i = 1; $i <= 24; $i++): ?>
-                                    <option value="<?= $i ?>" <?= ($product->gst_percent == $i) ? 'selected' : '' ?>>
-                                        <?= $i ?>%
-                                    </option>
-                                <?php endfor; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Stock <span style="color:var(--primary-red)">*</span></label>
-                            <input type="number" name="stock" class="form-control" value="<?= $product->stock ?>" required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Weight (in grams) <span style="color:var(--primary-red)">*</span></label>
-                            <input type="number"
-                                name="weight"
-                                class="form-control"
-                                placeholder="e.g. 500"
-                                value="<?= htmlspecialchars(isset($_POST['weight']) ? $_POST['weight'] : (isset($product->weight) ? ($product->weight * 1000) : '500')) ?>"
-                                required>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Status</label>
-                            <select name="is_active" class="form-select">
-                                <option value="1" <?= $product->is_active == 1 ? 'selected' : '' ?>>Active</option>
-                                <option value="0" <?= $product->is_active == 0 ? 'selected' : '' ?>>Inactive</option>
-                            </select>
+                            <label class="form-label">Color</label>
+                            <div class="color-input-wrap">
+                                <input type="text" name="color" id="colorInput" class="form-control"
+                                    list="colorSuggestions" autocomplete="off"
+                                    placeholder="e.g. White, Golden, Red"
+                                    value="<?= htmlspecialchars($product->color ?? '') ?>"
+                                    oninput="updateColorDot(this.value, 'colorDot')">
+                                <span class="color-dot" id="colorDot" style="background: <?= htmlspecialchars($product->color ?? 'transparent') ?>;"></span>
+                            </div>
+                            <small style="color:#666;font-size:11px;">Type a color name only — a dot preview appears if it's recognized.</small>
+                            <datalist id="colorSuggestions">
+                                <option value="White">
+                                <option value="Ivory">
+                                <option value="Cream">
+                                <option value="Beige">
+                                <option value="Wheat">
+                                <option value="Tan">
+                                <option value="Bisque">
+                                <option value="Peru">
+                                <option value="Chocolate">
+                                <option value="SaddleBrown">
+                                <option value="Brown">
+                                <option value="Maroon">
+                                <option value="Black">
+                                <option value="DimGray">
+                                <option value="Gray">
+                                <option value="DarkGray">
+                                <option value="Silver">
+                                <option value="Gold">
+                                <option value="Goldenrod">
+                                <option value="DarkGoldenrod">
+                                <option value="Orange">
+                                <option value="DarkOrange">
+                                <option value="Red">
+                                <option value="Crimson">
+                                <option value="IndianRed">
+                                <option value="Pink">
+                                <option value="HotPink">
+                                <option value="Purple">
+                                <option value="Indigo">
+                                <option value="Violet">
+                                <option value="Orchid">
+                                <option value="Blue">
+                                <option value="Navy">
+                                <option value="RoyalBlue">
+                                <option value="SteelBlue">
+                                <option value="Teal">
+                                <option value="Turquoise">
+                                <option value="Green">
+                                <option value="DarkGreen">
+                                <option value="Olive">
+                                <option value="OliveDrab">
+                                <option value="SeaGreen">
+                                <option value="Yellow">
+                                <option value="Khaki">
+                                <option value="Coral">
+                                <option value="Salmon">
+                            </datalist>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
+    </div>
 
-        <!-- RIGHT: IMAGES -->
-        <div class="col-lg-4">
-            <div class="card-dark mb-4">
-                <div class="card-header-dark">
-                    <h6><i class="fas fa-images me-2" style="color:var(--primary-red);"></i>Product Images</h6>
+    <div class="card-dark">
+        <div class="card-header-dark">
+            <h6><i class="fas fa-tag me-2" style="color:var(--primary-red);"></i>Pricing & Stock</h6>
+        </div>
+        <div class="card-body-dark">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">MRP (₹) <span style="color:var(--primary-red)">*</span></label>
+                    <input type="number" step="0.01" name="mrp" class="form-control" value="<?= $product->mrp ?>" required>
                 </div>
-                <div class="card-body-dark">
-                    <div class="pei-wrap">
+                <div class="col-md-4">
+                    <label class="form-label">Selling Price (₹) <span style="color:var(--primary-red)">*</span></label>
+                    <input type="number" step="0.01" name="price" class="form-control" value="<?= $product->price ?>" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">GST (%) <span style="color:var(--primary-red)">*</span></label>
+                    <select name="gst_percent" class="form-select" required>
+                        <option value="">-- Select GST --</option>
+                        <?php for ($i = 1; $i <= 24; $i++): ?>
+                            <option value="<?= $i ?>" <?= ($product->gst_percent == $i) ? 'selected' : '' ?>>
+                                <?= $i ?>%
+                            </option>
+                        <?php endfor; ?>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Stock <span style="color:var(--primary-red)">*</span></label>
+                    <input type="number" name="stock" class="form-control" value="<?= $product->stock ?>" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Weight (in grams) <span style="color:var(--primary-red)">*</span></label>
+                    <input type="number"
+                        name="weight"
+                        class="form-control"
+                        placeholder="e.g. 500"
+                        value="<?= htmlspecialchars(isset($_POST['weight']) ? $_POST['weight'] : (isset($product->weight) ? ($product->weight * 1000) : '500')) ?>"
+                        required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Height (in cm) <span style="color:var(--primary-red)">*</span></label>
+                    <input type="number"
+                        step="0.01"
+                        name="height"
+                        class="form-control"
+                        placeholder="e.g. 12"
+                        value="<?= htmlspecialchars(isset($_POST['height']) ? $_POST['height'] : ($product->height ?? '')) ?>"
+                        required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Width (in cm) <span style="color:var(--primary-red)">*</span></label>
+                    <input type="number"
+                        step="0.01"
+                        name="width"
+                        class="form-control"
+                        placeholder="e.g. 8"
+                        value="<?= htmlspecialchars(isset($_POST['width']) ? $_POST['width'] : ($product->width ?? '')) ?>"
+                        required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Status</label>
+                    <select name="is_active" class="form-select">
+                        <option value="1" <?= $product->is_active == 1 ? 'selected' : '' ?>>Active</option>
+                        <option value="0" <?= $product->is_active == 0 ? 'selected' : '' ?>>Inactive</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
 
-                        <!-- PRIMARY IMAGE -->
-                        <label class="pei-section-label">Primary Image</label>
-                        <?php if (!empty($product->image)): ?>
-                            <div class="pei-primary" id="primaryImageWrapper">
-                                <div class="pei-primary-frame">
-                                    <img src="<?= base_url('uploads/products/' . $product->image) ?>" alt="Primary image">
-                                    <span class="pei-badge"><i class="fas fa-check-circle"></i> Active Primary</span>
-                                </div>
-                                <label class="pei-remove-toggle" for="removePrimary">
-                                    <input class="form-check-input" type="checkbox" name="remove_primary" value="1" id="removePrimary" onchange="togglePrimaryImageRemoval(this)">
-                                    <span id="removePrimaryLabel"><i class="fas fa-trash-alt"></i> Remove Primary Image</span>
-                                </label>
-                            </div>
-                        <?php else: ?>
-                            <div class="pei-empty">
-                                <i class="fas fa-image"></i>
-                                <p>No primary image set.</p>
-                            </div>
-                        <?php endif; ?>
+    <!-- RIGHT: IMAGES -->
+    <div class="col-lg-4">
+        <div class="card-dark mb-4">
+            <div class="card-header-dark">
+                <h6><i class="fas fa-images me-2" style="color:var(--primary-red);"></i>Product Images</h6>
+            </div>
+            <div class="card-body-dark">
+                <div class="pei-wrap">
 
-                        <!-- EXISTING GALLERY IMAGES -->
-                        <label class="pei-section-label">Gallery Images</label>
-                        <?php if (!empty($product_images)): ?>
-                            <div class="pei-gallery">
-                                <?php foreach ($product_images as $img): ?>
-                                    <div class="pei-gallery-card" id="galleryCard<?= $img->id ?>">
-                                        <div class="pei-gallery-thumb">
-                                            <img src="<?= base_url('uploads/products/' . $img->image) ?>" alt="Gallery image">
-                                        </div>
-                                        <div class="pei-gallery-actions">
-                                            <label class="pei-icon-btn pei-icon-btn--primary select-primary-btn"
-                                                id="btnPrimaryLabel<?= $img->id ?>" title="Make primary">
-                                                <input type="radio" name="set_primary_image_id" value="<?= $img->id ?>"
-                                                    onchange="handleSelectPrimary(this, <?= $img->id ?>)">
-                                                <i class="far fa-star star-icon"></i>
-                                                <span class="btn-text">Primary</span>
-                                            </label>
-                                            <label class="pei-icon-btn pei-icon-btn--danger delete-image-btn"
-                                                id="btnDeleteLabel<?= $img->id ?>" title="Delete image">
-                                                <input type="checkbox" name="delete_images[]" value="<?= $img->id ?>"
-                                                    onchange="handleDeleteGalleryImage(this, <?= $img->id ?>)">
-                                                <i class="fas fa-trash-alt trash-icon"></i>
-                                                <span class="btn-text">Delete</span>
-                                            </label>
-                                        </div>
+                    <!-- PRIMARY IMAGE -->
+                    <label class="pei-section-label">Primary Image</label>
+                    <?php if (!empty($product->image)): ?>
+                        <div class="pei-primary" id="primaryImageWrapper">
+                            <div class="pei-primary-frame">
+                                <img src="<?= base_url('uploads/products/' . $product->image) ?>" alt="Primary image">
+                                <span class="pei-badge"><i class="fas fa-check-circle"></i> Active Primary</span>
+                            </div>
+                            <label class="pei-remove-toggle" for="removePrimary">
+                                <input class="form-check-input" type="checkbox" name="remove_primary" value="1" id="removePrimary" onchange="togglePrimaryImageRemoval(this)">
+                                <span id="removePrimaryLabel"><i class="fas fa-trash-alt"></i> Remove Primary Image</span>
+                            </label>
+                        </div>
+                    <?php else: ?>
+                        <div class="pei-empty">
+                            <i class="fas fa-image"></i>
+                            <p>No primary image set.</p>
+                        </div>
+                    <?php endif; ?>
+
+                    <!-- EXISTING GALLERY IMAGES -->
+                    <label class="pei-section-label">Gallery Images</label>
+                    <?php if (!empty($product_images)): ?>
+                        <div class="pei-gallery">
+                            <?php foreach ($product_images as $img): ?>
+                                <div class="pei-gallery-card" id="galleryCard<?= $img->id ?>">
+                                    <div class="pei-gallery-thumb">
+                                        <img src="<?= base_url('uploads/products/' . $img->image) ?>" alt="Gallery image">
                                     </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <div class="pei-empty pei-empty--sm">
-                                <p>No gallery images uploaded.</p>
-                            </div>
-                        <?php endif; ?>
-
-                        <!-- ADD NEW IMAGES -->
-                        <label class="pei-section-label">Add More Images</label>
-                        <div class="pei-dropzone" id="peiDropzone">
-                            <input type="file"
-                                name="image[]"
-                                id="editProductImages"
-                                accept="image/*"
-                                multiple
-                                onchange="handleFileSelect(this, 'editProductImages', 'newImagePreviewContainer')">
-                            <div class="pei-dropzone-content">
-                                <i class="fas fa-cloud-upload-alt"></i>
-                                <span>Click to choose images</span>
-                            </div>
+                                    <div class="pei-gallery-actions">
+                                        <label class="pei-icon-btn pei-icon-btn--primary select-primary-btn"
+                                            id="btnPrimaryLabel<?= $img->id ?>" title="Make primary">
+                                            <input type="radio" name="set_primary_image_id" value="<?= $img->id ?>"
+                                                onchange="handleSelectPrimary(this, <?= $img->id ?>)">
+                                            <i class="far fa-star star-icon"></i>
+                                            <span class="btn-text">Primary</span>
+                                        </label>
+                                        <label class="pei-icon-btn pei-icon-btn--danger delete-image-btn"
+                                            id="btnDeleteLabel<?= $img->id ?>" title="Delete image">
+                                            <input type="checkbox" name="delete_images[]" value="<?= $img->id ?>"
+                                                onchange="handleDeleteGalleryImage(this, <?= $img->id ?>)">
+                                            <i class="fas fa-trash-alt trash-icon"></i>
+                                            <span class="btn-text">Delete</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
                         </div>
-                        <small class="pei-hint">If no primary image exists, first new upload becomes primary.</small>
+                    <?php else: ?>
+                        <div class="pei-empty pei-empty--sm">
+                            <p>No gallery images uploaded.</p>
+                        </div>
+                    <?php endif; ?>
 
-                        <div id="newImagePreviewContainer" class="pei-preview-grid"></div>
+                    <!-- ADD NEW IMAGES -->
+                    <label class="pei-section-label">Add More Images</label>
+                    <div class="pei-dropzone" id="peiDropzone">
+                        <input type="file"
+                            name="image[]"
+                            id="editProductImages"
+                            accept="image/*"
+                            multiple
+                            onchange="handleFileSelect(this, 'editProductImages', 'newImagePreviewContainer')">
+                        <div class="pei-dropzone-content">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span>Click to choose images</span>
+                        </div>
                     </div>
-                </div>
-            </div>
+                    <small class="pei-hint">If no primary image exists, first new upload becomes primary.</small>
 
-            <div class="card-dark">
-                <div class="card-body-dark">
-                    <button type="submit" class="btn-red w-100 justify-content-center">
-                        <i class="fas fa-save"></i> Update Product
-                    </button>
-                    <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2 d-flex align-items-center">Cancel</a>
+                    <div id="newImagePreviewContainer" class="pei-preview-grid"></div>
                 </div>
             </div>
         </div>
+
+        <div class="card-dark">
+            <div class="card-body-dark">
+                <button type="submit" class="btn-red w-100 justify-content-center">
+                    <i class="fas fa-save"></i> Update Product
+                </button>
+                <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2 d-flex align-items-center">Cancel</a>
+            </div>
+        </div>
+    </div>
     </div>
 </form>
 

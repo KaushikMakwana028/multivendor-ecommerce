@@ -81,7 +81,8 @@ class Product extends CI_Controller
                 'is_active' => 1
             )
         );
-
+// echo "h";
+// die;
         $data['page_title'] = 'Add Product';
 
         $this->load->view('admin/includes/header', $data);
@@ -108,7 +109,10 @@ class Product extends CI_Controller
         );
         $this->form_validation->set_rules('hsn_code', 'HSN Code', 'trim|max_length[50]');
         $this->form_validation->set_rules('sku', 'SKU', 'trim|max_length[100]');
+        $this->form_validation->set_rules('color', 'Color', 'trim|max_length[50]');
         $this->form_validation->set_rules('weight', 'Weight', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('height', 'Height', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('width', 'Width', 'required|numeric|greater_than[0]');
 
         if ($this->form_validation->run() == FALSE) {
             $user_id = $this->session->userdata('admin_id');
@@ -126,47 +130,72 @@ class Product extends CI_Controller
             return;
         }
 
-        $user_id = $this->session->userdata('admin_id');
+      $user_id = $this->session->userdata('admin_id');
 
-        $uploaded_images = $this->_upload_multiple_images('image');
+if ($this->form_validation->run() == FALSE) {
+    $data['categories'] = $this->General_model->getAll(
+        'categories',
+        array('user_id' => $user_id, 'is_active' => 1)
+    );
+    $data['error'] = validation_errors();
 
-        $primary_image = !empty($uploaded_images) ? $uploaded_images[0] : '';
+    $this->load->view('admin/includes/header', $data);
+    $this->load->view('admin/product_add', $data);
+    $this->load->view('admin/includes/footer', $data);
+    return;
+}
 
-        $insert = array(
-            'user_id'     => $user_id,
-            'category_id' => $this->input->post('category_id'),
-            'name'        => $this->input->post('name', TRUE),
-            'image'       => $primary_image,
-            'description' => $this->input->post('description', TRUE),
-            'mrp'         => $this->input->post('mrp'),
-            'price'       => $this->input->post('price'),
-            'gst_percent' => $this->input->post('gst_percent'),
-            'hsn_code'    => $this->input->post('hsn_code', TRUE),
-            'sku'         => $this->input->post('sku', TRUE),
-            'stock'       => $this->input->post('stock'),
-            'weight'      => (float) $this->input->post('weight') / 1000,
-            'is_active'   => $this->input->post('is_active') ? 1 : 0,
-            'created_at'  => date('Y-m-d H:i:s'),
-            'updated_at'  => date('Y-m-d H:i:s')
-        );
+$uploaded_images = $this->_upload_multiple_images('image');
 
-        $this->General_model->insert('products', $insert);
+if (empty($uploaded_images)) {
+    $this->session->set_flashdata('error', 'Please upload at least one product image.');
+    redirect('admin/product/add');
+    return;
+}
 
-        $product_id = $this->db->insert_id();
+$primary_image = $uploaded_images[0];
 
-        // Remaining uploaded images (index 1 onwards) go to gallery
-        if (count($uploaded_images) > 1) {
-            for ($i = 1; $i < count($uploaded_images); $i++) {
-                $this->General_model->insert('product_images', array(
-                    'product_id' => $product_id,
-                    'image'      => $uploaded_images[$i],
-                    'created_at' => date('Y-m-d H:i:s')
-                ));
-            }
-        }
+$insert = array(
+    'user_id'     => $user_id,
+    'category_id' => $this->input->post('category_id'),
+    'name'        => $this->input->post('name', TRUE),
+    'image'       => $primary_image,
+    'description' => $this->input->post('description', TRUE),
+    'mrp'         => $this->input->post('mrp'),
+    'price'       => $this->input->post('price'),
+    'gst_percent' => $this->input->post('gst_percent'),
+    'hsn_code'    => $this->input->post('hsn_code', TRUE),
+    'sku'         => $this->input->post('sku', TRUE),
+    'color'       => $this->input->post('color', TRUE),
+    'stock'       => $this->input->post('stock'),
+    'weight'      => (float) $this->input->post('weight') / 1000,
+    'height'      => $this->input->post('height'),
+    'width'       => $this->input->post('width'),
+    'is_active'   => $this->input->post('is_active') ? 1 : 0,
+    'created_at'  => date('Y-m-d H:i:s'),
+    'updated_at'  => date('Y-m-d H:i:s')
+);
 
-        $this->session->set_flashdata('success', 'Product Added Successfully.');
-        redirect('admin/product');
+$this->General_model->insert('products', $insert);
+$product_id = $this->db->insert_id();
+
+if (count($uploaded_images) > 1) {
+    for ($i = 1; $i < count($uploaded_images); $i++) {
+        $this->General_model->insert('product_images', array(
+            'product_id' => $product_id,
+            'image'      => $uploaded_images[$i],
+            'created_at' => date('Y-m-d H:i:s')
+        ));
+    }
+}
+
+// 🔥 NEW: notify customers on WhatsApp
+if ($this->input->post('is_active')) {
+    $this->_notify_customers_whatsapp($insert['name'], $insert['price'], base_url('uploads/products/' . $primary_image));
+}
+
+$this->session->set_flashdata('success', 'Product Added Successfully.');
+redirect('admin/product');
     }
 
     public function edit($id = 0)
@@ -199,7 +228,107 @@ class Product extends CI_Controller
         $this->load->view('admin/product_edit', $data);
         $this->load->view('admin/includes/footer', $data);
     }
+    private function _notify_customers_whatsapp($product_name, $price, $image_url)
+{
+    $this->load->library('whatsapp_lib');
 
+    /* ============================================================
+     *  🧪 TESTING MODE — sends only to one hardcoded number
+     *  Remove / comment this block out once testing is confirmed
+     * ============================================================ */
+    $test_customers = array(
+        (object) array(
+            'id'     => 0,
+            'name'   => 'Test User',
+            'mobile' => '8160348894'
+        )
+    );
+    $customers = $test_customers;
+    /* ============================================================
+     *  END TESTING MODE
+     * ============================================================ */
+
+
+    /* ============================================================
+     *  🚀 PRODUCTION CODE — uncomment this when testing is done
+     *  and comment out / delete the TESTING MODE block above
+     * ============================================================
+
+    $this->db->select('id, name, mobile');
+    $this->db->from('users');
+    $this->db->where('role', 0);
+    $this->db->where('is_active', 1);
+    $this->db->where('mobile IS NOT NULL');
+    $this->db->where('mobile !=', '');
+    $customers = $this->db->get()->result();
+
+     * ============================================================ */
+
+
+    foreach ($customers as $customer) {
+        $phone = $this->_format_wa_number($customer->mobile);
+
+        if (!$phone) {
+            log_message('error', 'WA skipped - invalid number for user_id: ' . $customer->id);
+            continue;
+        }
+
+        $result = $this->whatsapp_lib->send_new_product_template(
+            $phone,
+            $customer->name,
+            $product_name,
+            $price,
+            $image_url
+        );
+
+        // 🧪 TEMP: log every response while testing (remove/reduce in production)
+        log_message('debug', 'WA Response for ' . $phone . ': ' . json_encode($result));
+
+        if ($result['status_code'] != 200) {
+            log_message('error', 'WA send failed for ' . $phone . ' (user_id: ' . $customer->id . '): ' . json_encode($result['response']));
+        }
+
+        usleep(200000);
+    }
+}
+
+/**
+ * Normalize a stored mobile number into WhatsApp's expected format
+ */
+private function _format_wa_number($mobile)
+{
+    $digits = preg_replace('/\D/', '', $mobile);
+    $digits = ltrim($digits, '0');
+
+    if (strlen($digits) === 12 && substr($digits, 0, 2) === '91') {
+        return $digits;
+    }
+
+    if (strlen($digits) === 10) {
+        return '91' . $digits;
+    }
+
+    return false;
+}
+
+/**
+ * Normalize a stored mobile number into WhatsApp's expected format
+ */
+// private function _format_wa_number($mobile)
+// {
+//     $digits = preg_replace('/\D/', '', $mobile);
+//     $digits = ltrim($digits, '0');
+
+//     if (strlen($digits) === 12 && substr($digits, 0, 2) === '91') {
+//         return $digits;
+//     }
+
+//     if (strlen($digits) === 10) {
+//         return '91' . $digits;
+//     }
+
+//     return false;
+// }
     public function update($id = 0)
     {
         $user_id = $this->session->userdata('admin_id');
@@ -238,6 +367,8 @@ class Product extends CI_Controller
         $this->form_validation->set_rules('sku', 'SKU', 'trim|max_length[100]');
         $this->form_validation->set_rules('stock', 'Stock', 'required|integer');
         $this->form_validation->set_rules('weight', 'Weight', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('height', 'Height', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('width', 'Width', 'required|numeric|greater_than[0]');
 
         if ($this->form_validation->run() == FALSE) {
 
@@ -353,8 +484,11 @@ class Product extends CI_Controller
             'gst_percent' => $this->input->post('gst_percent'),
             'hsn_code'    => $this->input->post('hsn_code', TRUE),
             'sku'         => $this->input->post('sku', TRUE),
+            'color'       => $this->input->post('color', TRUE),
             'stock'       => $this->input->post('stock'),
             'weight'      => (float) $this->input->post('weight') / 1000,
+            'height'      => $this->input->post('height'),
+            'width'       => $this->input->post('width'),
             'is_active'   => $this->input->post('is_active') ? 1 : 0,
             'updated_at'  => date('Y-m-d H:i:s')
         );

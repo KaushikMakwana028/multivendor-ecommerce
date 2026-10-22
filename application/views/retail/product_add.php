@@ -113,6 +113,28 @@
                         </div>
 
                         <div class="col-md-4">
+                            <label class="form-label">Height (in cm) <span style="color:var(--primary-red)">*</span></label>
+                            <input type="number"
+                                step="0.01"
+                                name="height"
+                                class="form-control"
+                                placeholder="e.g. 12"
+                                value="<?= isset($_POST['height']) ? $_POST['height'] : '' ?>"
+                                required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Width (in cm) <span style="color:var(--primary-red)">*</span></label>
+                            <input type="number"
+                                step="0.01"
+                                name="width"
+                                class="form-control"
+                                placeholder="e.g. 8"
+                                value="<?= isset($_POST['width']) ? $_POST['width'] : '' ?>"
+                                required>
+                        </div>
+
+                        <div class="col-md-4">
                             <label class="form-label">Status</label>
                             <select name="is_active" class="form-select">
                                 <option value="1">Active</option>

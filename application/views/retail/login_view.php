@@ -531,9 +531,9 @@
                 <span>Secured login with OTP verification</span>
             </div>
 
-            <div class="login-footer">
+            <!-- <div class="login-footer">
                 <p>Don't have an account? <a href="<?= site_url('retail/admin/register') ?>">Register here</a></p>
-            </div>
+            </div> -->
         </div>
     </div>
 
@@ -568,7 +568,16 @@
         function updateCsrf(csrfHash) {
             document.getElementById('csrfToken').value = csrfHash;
         }
+function getDeviceId() {
+    let deviceId = localStorage.getItem('device_id');
 
+    if (!deviceId) {
+        deviceId = crypto.randomUUID();
+        localStorage.setItem('device_id', deviceId);
+    }
+
+    return deviceId;
+}
         async function handleLogin(e) {
             e.preventDefault();
             hideAlert();
@@ -589,10 +598,14 @@
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i> Sending...`;
 
-                try {
-                    const formData = new FormData();
-                    formData.append('mobile', mobile);
-                    formData.append(csrfName, csrfHash);
+                 try {
+            const formData = new FormData();
+
+            const deviceId = getDeviceId();
+
+            formData.append('mobile', mobile);
+            formData.append('device_id', deviceId);
+            formData.append(csrfName, csrfHash);
 
                     const response = await fetch('<?= site_url("retail/admin/login/send_login_otp") ?>', {
                         method: 'POST',
@@ -650,10 +663,14 @@
             const originalBtnHtml = submitBtn.innerHTML;
 
             try {
-                const formData = new FormData();
-                formData.append('mobile', mobile);
-                formData.append('otp', otp);
-                formData.append(csrfName, csrfHash);
+               const formData = new FormData();
+
+const deviceId = getDeviceId();
+
+formData.append('mobile', mobile);
+formData.append('otp', otp);
+formData.append('device_id', deviceId);
+formData.append(csrfName, csrfHash);
 
                 const response = await fetch('<?= site_url("retail/admin/login/verify_login_otp") ?>', {
                     method: 'POST',
@@ -709,10 +726,13 @@
             const csrfHash = document.getElementById('csrfToken').value;
 
             try {
-                const formData = new FormData();
-                formData.append('mobile', mobile);
-                formData.append(csrfName, csrfHash);
+               const formData = new FormData();
 
+const deviceId = getDeviceId();
+
+formData.append('mobile', mobile);
+formData.append('device_id', deviceId);
+formData.append(csrfName, csrfHash);
                 const response = await fetch('<?= site_url("retail/admin/login/send_login_otp") ?>', {
                     method: 'POST',
                     body: formData

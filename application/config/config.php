@@ -23,7 +23,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
 | a PHP script and you can easily do that on your own.
 |
 */
-$config['base_url'] = 'http://localhost/kaushik_php/ci_project/ghanshyam-murtibhandar/';
+$config['base_url'] = 'http://localhost/kaushik/ghanshyammurtibhandar/';
+$config['whatsapp-token'] = 'EAAbg7ZCSxkNwBSoK4yyCx5vgovTZBFpnS9et68wtWu3qtiFc1DedZCmUzKfIDIRcFCVqCuUxbTov70lRIai1CBX4ShMR6YuFZCSY0o4vQ8MBkXoY2d39NGencHMkZBdk8OMoK1YgDeQg0YfuhkzeTpHTrCD5qYXSHetiYyu4eYWmPziSrWuN7ujCGouObmwZDZD';
 
 /*
 |--------------------------------------------------------------------------
@@ -138,7 +139,7 @@ $config['subclass_prefix'] = 'MY_';
 | Note: This will NOT disable or override the CodeIgniter-specific
 |	autoloading (application/config/autoload.php)
 */
-$config['composer_autoload'] = FALSE;
+$config['composer_autoload'] = FCPATH . 'vendor/autoload.php';
 
 /*
 |--------------------------------------------------------------------------

@@ -256,103 +256,239 @@ class Login extends CI_Controller
             ->set_output(json_encode($response));
     }
 
-    public function send_login_otp()
-    {
-        $mobile = trim($this->input->post('mobile', TRUE) ?? '');
-        
-        if (empty($mobile)) {
-            $this->send_json_response(FALSE, 'Mobile number is required.');
-            return;
-        }
-        
-        if (!is_numeric($mobile) || strlen($mobile) !== 10) {
-            $this->send_json_response(FALSE, 'Please enter a valid 10-digit mobile number.');
-            return;
-        }
+  public function send_login_otp()
+{
+    $mobile = trim($this->input->post('mobile', TRUE) ?? '');
+    $device_id = trim($this->input->post('device_id', TRUE) ?? '');
 
-        // Direct login bypass
-        if ($mobile === '8160348894') {
-            $this->send_json_response(TRUE, 'Direct login allowed.', array('direct_login' => TRUE));
-            return;
-        }
+    if (empty($mobile)) {
+        $this->send_json_response(FALSE, 'Mobile number is required.');
+        return;
+    }
 
-        // Check if user exists and has active status in retail_users
-        $user = $this->General_model->getOne('retail_users', array('mobile' => $mobile, 'is_active' => 1, 'role' => 1));
-        if (!$user) {
-            $this->send_json_response(FALSE, 'This mobile number is not registered. Please register first.');
-            return;
-        }
+    if (!is_numeric($mobile) || strlen($mobile) !== 10) {
+        $this->send_json_response(FALSE, 'Please enter a valid 10-digit mobile number.');
+        return;
+    }
 
-        // Generate OTP
-        $otp = (string) random_int(100000, 999999);
+    if (empty($device_id)) {
+        $this->send_json_response(FALSE, 'Device ID is required.');
+        return;
+    }
 
-        // Clear old OTPs
-        $this->db->where('user_id', (int) $user->id)->delete('user_login_otps');
+    // Check user
+    $user = $this->General_model->getOne(
+        'retail_users',
+        array(
+            'mobile'    => $mobile,
+            'is_active' => 1,
+            'role'      => 1
+        )
+    );
 
-        // Insert new OTP
-        $this->db->insert('user_login_otps', array(
+    if (!$user) {
+        $this->send_json_response(
+            FALSE,
+            'This mobile number is not registered. Please register first.'
+        );
+        return;
+    }
+
+    /*
+     * Check whether this device is trusted
+     */
+    $trusted_device = $this->General_model->getOne(
+        'user_trusted_devices_retail',
+        array(
+            'user_id'   => (int) $user->id,
+            'device_id' => $device_id,
+            'is_active' => 1
+        )
+    );
+
+    /*
+     * Trusted device
+     * Don't send OTP
+     */
+    if ($trusted_device) {
+
+        $this->db
+            ->where('id', (int) $trusted_device->id)
+            ->update(
+                'user_trusted_devices_retail',
+                array(
+                    'last_used_at' => date('Y-m-d H:i:s')
+                )
+            );
+
+        $this->send_json_response(
+            TRUE,
+            'Trusted device detected.',
+            array(
+                'direct_login' => TRUE,
+                'otp_required' => FALSE
+            )
+        );
+
+        return;
+    }
+
+    /*
+     * New device
+     * Generate OTP
+     */
+    $otp = (string) random_int(100000, 999999);
+
+    // Delete old OTP
+    $this->db
+        ->where('user_id', (int) $user->id)
+        ->delete('user_login_otps');
+
+    // Insert new OTP
+    $this->db->insert(
+        'user_login_otps',
+        array(
             'user_id'    => (int) $user->id,
             'otp'        => $otp,
-            'expires_at' => date('Y-m-d H:i:s', strtotime('+5 minutes')),
-        ));
+            'expires_at' => date(
+                'Y-m-d H:i:s',
+                strtotime('+5 minutes')
+            ),
+        )
+    );
 
-        // Send SMS
-        $this->send_otp_via_sms($mobile, $otp);
+    // Send OTP
+    $this->send_otp_via_sms($mobile, $otp);
 
-        $this->send_json_response(TRUE, 'OTP sent successfully to your mobile number.');
+    $this->send_json_response(
+        TRUE,
+        'OTP sent successfully to your mobile number.',
+        array(
+            'direct_login' => FALSE,
+            'otp_required' => TRUE
+        )
+    );
+}
+    public function verify_login_otp()
+{
+    $mobile = trim($this->input->post('mobile', TRUE) ?? '');
+    $otp = trim($this->input->post('otp', TRUE) ?? '');
+    $device_id = trim($this->input->post('device_id', TRUE) ?? '');
+
+    if (empty($mobile)) {
+        $this->send_json_response(FALSE, 'Mobile number is required.');
+        return;
     }
 
-    public function verify_login_otp()
-    {
-        $mobile = trim($this->input->post('mobile', TRUE) ?? '');
-        $otp    = trim($this->input->post('otp', TRUE) ?? '');
+    if (empty($device_id)) {
+        $this->send_json_response(FALSE, 'Device ID is required.');
+        return;
+    }
 
-        if (empty($mobile)) {
-            $this->send_json_response(FALSE, 'Mobile number is required.');
-            return;
-        }
+    // Check user
+    $user = $this->General_model->getOne(
+        'retail_users',
+        array(
+            'mobile'    => $mobile,
+            'is_active' => 1,
+            'role'      => 1
+        )
+    );
 
-        // Check if user exists and has retail role
-        $user = $this->General_model->getOne('retail_users', array('mobile' => $mobile, 'is_active' => 1, 'role' => 1));
-        if (!$user) {
-            $this->send_json_response(FALSE, 'User not found or inactive.');
-            return;
-        }
+    if (!$user) {
+        $this->send_json_response(
+            FALSE,
+            'User not found or inactive.'
+        );
+        return;
+    }
 
-        if ($mobile === '8160348894') {
-            // Direct login bypass
-            $this->do_login_session($user);
-            $this->send_json_response(TRUE, 'Login successful.', array('redirect' => site_url('retail/admin/dashboard')));
-            return;
-        }
+    /*
+     * Check trusted device
+     */
+    $trusted_device = $this->General_model->getOne(
+        'user_trusted_devices_retail',
+        array(
+            'user_id'   => (int) $user->id,
+            'device_id' => $device_id,
+            'is_active' => 1
+        )
+    );
 
-        if (empty($otp)) {
-            $this->send_json_response(FALSE, 'OTP is required.');
-            return;
-        }
+    /*
+     * Trusted device
+     * Login without OTP
+     */
+    if ($trusted_device) {
 
-        // Verify OTP
-        $otp_row = $this->db
-            ->where('user_id', (int) $user->id)
-            ->where('otp', $otp)
-            ->where('expires_at >=', date('Y-m-d H:i:s'))
-            ->order_by('id', 'DESC')
-            ->get('user_login_otps')
-            ->row();
+        $this->db
+            ->where('id', (int) $trusted_device->id)
+            ->update(
+                'user_trusted_devices_retail',
+                array(
+                    'last_used_at' => date('Y-m-d H:i:s')
+                )
+            );
 
-        if (!$otp_row) {
-            $this->send_json_response(FALSE, 'OTP is incorrect or has expired.');
-            return;
-        }
-
-        // Clean up OTP
-        $this->db->where('id', $otp_row->id)->delete('user_login_otps');
-
-        // Log in session
+        // Normal login
         $this->do_login_session($user);
 
-        $this->send_json_response(TRUE, 'Login successful.', array('redirect' => site_url('retail/admin/dashboard')));
+        $this->send_json_response(
+            TRUE,
+            'Login successful.',
+            array(
+                'redirect' => site_url('retail/admin/dashboard')
+            )
+        );
+
+        return;
     }
+
+    /*
+     * New device
+     * OTP is required
+     */
+    if (empty($otp)) {
+        $this->send_json_response(
+            FALSE,
+            'OTP is required.'
+        );
+        return;
+    }
+
+    // Verify OTP
+    $otp_row = $this->db
+        ->where('user_id', (int) $user->id)
+        ->where('otp', $otp)
+        ->where('expires_at >=', date('Y-m-d H:i:s'))
+        ->order_by('id', 'DESC')
+        ->get('user_login_otps')
+        ->row();
+
+    if (!$otp_row) {
+        $this->send_json_response(
+            FALSE,
+            'OTP is incorrect or has expired.'
+        );
+        return;
+    }
+
+    // Delete used OTP
+    $this->db
+        ->where('id', $otp_row->id)
+        ->delete('user_login_otps');
+
+    // Login
+    $this->do_login_session($user);
+
+    $this->send_json_response(
+        TRUE,
+        'Login successful.',
+        array(
+            'redirect' => site_url('retail/admin/dashboard')
+        )
+    );
+}
 
     public function send_register_otp()
     {

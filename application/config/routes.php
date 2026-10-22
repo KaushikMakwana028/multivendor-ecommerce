@@ -415,7 +415,6 @@ $route['admin/damage_refund/view/(:num)']       = 'admin/Damage_refund/view/$1';
 $route['admin/damage_refund/update_status/(:num)'] = 'admin/Damage_refund/update_status/$1';
 $route['admin/damage_refund/delete/(:num)']     = 'admin/Damage_refund/delete/$1';
 
-
 /* ==========================================================================
 |   API ROUTES
 ========================================================================== */

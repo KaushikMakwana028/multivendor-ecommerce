@@ -277,7 +277,7 @@
     <div class="login-wrapper">
         <div class="login-card">
             <div class="login-logo">
-                <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar" class="login-logo-img">
+                <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar" onclick="getDeviceId()" class="login-logo-img">
                 <p>Sign in to your admin panel</p>
             </div>
             <style>
@@ -397,7 +397,11 @@
 
                 try {
                     const formData = new FormData();
+                    const deviceId = getDeviceId();
+
                     formData.append('mobile', mobile);
+                    formData.append('device_id', deviceId);
+
                     formData.append(csrfName, csrfHash);
 
                     const response = await fetch('<?= site_url("admin/login/send_login_otp") ?>', {
@@ -453,15 +457,28 @@
                 await verifyAndLogin(mobile, otp, csrfName, csrfHash);
             }
         }
+function getDeviceId() {
+    let deviceId = localStorage.getItem('device_id');
 
+    if (!deviceId) {
+        deviceId = crypto.randomUUID();
+        localStorage.setItem('device_id', deviceId);
+    }
+
+    return deviceId;
+}
         async function verifyAndLogin(mobile, otp, csrfName, csrfHash) {
             const submitBtn = document.getElementById('submitBtn');
             const originalBtnHtml = submitBtn.innerHTML;
+            const deviceId = getDeviceId();
+
 
             try {
                 const formData = new FormData();
                 formData.append('mobile', mobile);
                 formData.append('otp', otp);
+                formData.append('device_id', deviceId);
+
                 formData.append(csrfName, csrfHash);
 
                 const response = await fetch('<?= site_url("admin/login/verify_login_otp") ?>', {

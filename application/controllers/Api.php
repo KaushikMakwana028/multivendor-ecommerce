@@ -464,8 +464,13 @@ class Api extends CI_Controller
         }
 
         // ── Generate OTP ──────────────────────────────────────────────────
-        $otp = (string) random_int(100000, 999999);
+$test_numbers = ['8128966157']; // add more test numbers if needed
 
+if (in_array($mobile, $test_numbers, true)) {
+    $otp = '123456';
+} else {
+    $otp = (string) random_int(100000, 999999);
+}
         // ── Clear old OTPs for this user_id ───────────────────────────────
         $this->db->where('user_id', (int) $user->id)->delete('user_login_otps');
 
@@ -477,7 +482,9 @@ class Api extends CI_Controller
         ]);
 
         // ── Send SMS ──────────────────────────────────────────────────────
-        $this->send_otp_via_sms($mobile, $otp); // $this->send_otp_via_sms($mobile, $otp);
+       if (!in_array($mobile, $test_numbers, true)) {
+    $this->send_otp_via_sms($mobile, $otp);
+} // $this->send_otp_via_sms($mobile, $otp);
 
         $this->send_response(true, 'OTP sent successfully to your mobile number.', [
             'masked_mobile' => '*******' . substr($mobile, -4),
@@ -936,7 +943,7 @@ class Api extends CI_Controller
         ])->count_all_results('products');
 
         $product_rows = $this->db
-            ->select('id, name, price, mrp, image, stock, hsn_code, sku')
+            ->select('id, name, price, mrp, image, stock, hsn_code, sku, color')
             ->where(['category_id' => $category_id, 'is_active' => 1])
             ->order_by('name', 'ASC')
             ->limit($items_per_page, $offset)
@@ -991,6 +998,7 @@ class Api extends CI_Controller
                 'in_stock' => ((int) $p->stock > 0),
                 'hsn_code' => $p->hsn_code ?? '',
                 'sku'      => $p->sku ?? '',
+                'color'    => $p->color ?? '',
             ];
         }, $product_rows);
 
@@ -1021,7 +1029,7 @@ class Api extends CI_Controller
         $sort_by        = trim($this->input->get('sort') ?? 'name'); // name, price_low_high, price_high_low
 
         $this->db
-            ->select('p.id, p.name, p.price, p.mrp, p.image, p.stock, p.hsn_code, p.sku,
+            ->select('p.id, p.name, p.price, p.mrp, p.image, p.stock, p.hsn_code, p.sku, p.color,
           c.id AS category_id, c.name AS category_name')
             ->from('products p')
             ->join('categories c', 'c.id = p.category_id', 'left')
@@ -1106,6 +1114,7 @@ class Api extends CI_Controller
                 'category_name' => $p->category_name ?? '',
                 'hsn_code'      => $p->hsn_code ?? '',
                 'sku'           => $p->sku ?? '',
+                'color'         => $p->color ?? '',
             ];
         }, $product_rows);
 
@@ -1191,6 +1200,7 @@ class Api extends CI_Controller
             'is_active'           => (int) $product->is_active,
             'hsn_code'            => $product->hsn_code ?? '',
             'sku'                 => $product->sku ?? '',
+            'color'               => $product->color ?? '',
             'created_at'          => $product->created_at,
             'updated_at'          => $product->updated_at,
         ]);
@@ -2829,7 +2839,7 @@ subtotal
         $sort_by        = trim($this->input->get('sort') ?? 'name');
 
         $this->db
-            ->select('p.id, p.name, p.price, p.mrp, p.image, p.stock, p.hsn_code, p.sku,
+            ->select('p.id, p.name, p.price, p.mrp, p.image, p.stock, p.hsn_code, p.sku, p.color,
           c.id AS category_id, c.name AS category_name')
             ->from('products p')
             ->join('categories c', 'c.id = p.category_id', 'left')
@@ -2914,6 +2924,7 @@ subtotal
                 'category_name' => $p->category_name ?? '',
                 'hsn_code'      => $p->hsn_code ?? '',
                 'sku'           => $p->sku ?? '',
+                'color'         => $p->color ?? '',
             ];
         }, $product_rows);
 
@@ -3109,7 +3120,7 @@ subtotal
         ])->count_all_results('products');
 
         $product_rows = $this->db
-            ->select('id, name, price, mrp, image, stock, hsn_code, sku')
+            ->select('id, name, price, mrp, image, stock, hsn_code, sku, color')
             ->where(['category_id' => $category_id, 'is_active' => 1])
             ->order_by('name', 'ASC')
             ->limit($items_per_page, $offset)
@@ -3164,6 +3175,7 @@ subtotal
                 'in_stock' => ((int) $p->stock > 0),
                 'hsn_code' => $p->hsn_code ?? '',
                 'sku'      => $p->sku ?? '',
+                'color'    => $p->color ?? '',
             ];
         }, $product_rows);
 
@@ -3248,6 +3260,7 @@ subtotal
             'is_active'           => (int) $product->is_active,
             'hsn_code'            => $product->hsn_code ?? '',
             'sku'                 => $product->sku ?? '',
+            'color'               => $product->color ?? '',
             'created_at'          => $product->created_at,
             'updated_at'          => $product->updated_at,
         ]);
