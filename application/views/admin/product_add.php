@@ -12,7 +12,7 @@
     </a>
 </div>
 
-<form method="POST" action="<?= site_url('admin/product/store') ?>" enctype="multipart/form-data">
+<form id="productAddForm" method="POST" action="<?= site_url('admin/product/store') ?>" enctype="multipart/form-data">
     <input type="hidden"
         name="<?= $this->security->get_csrf_token_name(); ?>"
         value="<?= $this->security->get_csrf_hash(); ?>">
@@ -178,11 +178,11 @@
                 ?>
 
                 <div class="col-md-4">
-                    <label class="form-label">GST (%)</label>
-                    <select name="gst_percent" class="form-select">
+                    <label class="form-label">GST (%) <span style="color:var(--primary-red)">*</span></label>
+                    <select name="gst_percent" class="form-select" required>
                         <option value="">Select GST</option>
                         <?php foreach ($gst_rates as $gst): ?>
-                            <option value="<?= $gst ?>" <?= (isset($_POST['gst_percent']) && $_POST['gst_percent'] == $gst) ? 'selected' : ''; ?>>
+                            <option value="<?= $gst ?>" <?= (isset($_POST['gst_percent']) && $_POST['gst_percent'] !== '' && $_POST['gst_percent'] == $gst) ? 'selected' : (($gst == 18 && !isset($_POST['gst_percent'])) ? 'selected' : ''); ?>>
                                 <?= $gst ?>%
                             </option>
                         <?php endforeach; ?>
@@ -257,14 +257,13 @@
                     <small style="color:#666;font-size:11px;">Select multiple images (one at a time or together). First image = primary.</small>
                 </div>
                 <div id="imagePreviewContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
-                <div id="imagePreviewContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
             </div>
         </div>
 
         <div class="card-dark mt-4">
             <div class="card-body-dark">
-                <button type="submit" class="btn-red w-100 justify-content-center">
-                    <i class="fas fa-save"></i> Save Product
+                <button type="submit" id="btnSubmitProduct" class="btn-red w-100 justify-content-center">
+                    <i class="fas fa-save me-1"></i> Save Product
                 </button>
                 <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2">
                     Cancel
@@ -396,4 +395,101 @@
             reader.readAsDataURL(file);
         });
     }
+</script>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('#productAddForm').on('submit', function(e) {
+            e.preventDefault();
+
+            const form = this;
+            const btn = $('#btnSubmitProduct');
+            const originalHtml = btn.html();
+
+            // Client-side image check
+            const fileInput = document.getElementById('productImages');
+            const hasFiles = (fileStore['productImages'] && fileStore['productImages'].length > 0) || (fileInput && fileInput.files && fileInput.files.length > 0);
+
+            if (!hasFiles) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Image Required',
+                    text: 'Please upload at least one product image.',
+                    background: '#18181b',
+                    color: '#ffffff',
+                    confirmButtonColor: '#E01020'
+                });
+                return;
+            }
+
+            // Sync files
+            if (fileInput && fileStore['productImages']) {
+                syncInputFiles(fileInput, 'productImages');
+            }
+
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Saving Product...');
+
+            const formData = new FormData(form);
+            formData.append('is_ajax', '1');
+
+            $.ajax({
+                url: $(form).attr('action'),
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                success: function(res) {
+                    if (res.csrf_hash) {
+                        $('input[name="<?= $this->security->get_csrf_token_name(); ?>"]').val(res.csrf_hash);
+                    }
+
+                    if (res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success!',
+                            text: res.message || 'Product Added Successfully.',
+                            background: '#18181b',
+                            color: '#ffffff',
+                            confirmButtonColor: '#E01020',
+                            timer: 1500,
+                            showConfirmButton: false
+                        }).then(function() {
+                            window.location.href = res.redirect || '<?= site_url("admin/product") ?>';
+                        });
+                    } else {
+                        btn.prop('disabled', false).html(originalHtml);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Validation Error',
+                            html: res.message,
+                            background: '#18181b',
+                            color: '#ffffff',
+                            confirmButtonColor: '#E01020'
+                        });
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).html(originalHtml);
+                    let errMsg = 'Something went wrong. Please check your inputs and try again.';
+                    try {
+                        const res = JSON.parse(xhr.responseText);
+                        if (res && res.message) errMsg = res.message;
+                    } catch(e) {}
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        html: errMsg,
+                        background: '#18181b',
+                        color: '#ffffff',
+                        confirmButtonColor: '#E01020'
+                    });
+                }
+            });
+        });
+    });
 </script>

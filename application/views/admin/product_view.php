@@ -23,7 +23,7 @@
                 <input type="text"
                     id="searchProduct"
                     class="form-control-dark"
-                    placeholder="Search by product name..."
+                    placeholder="Search by product name or SKU..."
                     autocomplete="off">
             </div>
 
@@ -187,13 +187,23 @@
         }
 
         .table-dark-custom {
-            min-width: 850px;
+            min-width: 900px;
         }
     }
 </style>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script>
+    function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
     let currentPage = 1;
     let searchTerm = '';
     let categoryFilter = '';
@@ -248,6 +258,7 @@
                     <th>#</th>
                     <th>Image</th>
                     <th>Name</th>
+                    <th>SKU</th>
                     <th>Category</th>
                     <th>MRP / Price</th>
                     <th>Stock</th>
@@ -267,11 +278,16 @@
                 '<span class="badge-active">Active</span>' :
                 '<span class="badge-inactive">Inactive</span>';
 
+            const skuHtml = p.sku ?
+                `<span style="font-family:monospace;font-size:12px;color:#ddd;background:rgba(255,255,255,0.06);padding:3px 8px;border-radius:4px;border:1px solid #333;">${escapeHtml(p.sku)}</span>` :
+                `<span style="color:#666;">-</span>`;
+
             html += `<tr>
             <td style="color:#666;">${(currentPage - 1) * 10 + i + 1}</td>
             <td>${img}</td>
-            <td><div style="font-weight:600;color:#fff;">${p.name}</div></td>
-            <td><span style="background:rgba(224,16,32,0.1);color:var(--primary-red);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${p.category_name || '-'}</span></td>
+            <td><div style="font-weight:600;color:#fff;">${escapeHtml(p.name)}</div></td>
+            <td>${skuHtml}</td>
+            <td><span style="background:rgba(224,16,32,0.1);color:var(--primary-red);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">${p.category_name ? escapeHtml(p.category_name) : '-'}</span></td>
             <td>
                 <div style="font-size:11px;color:#999;">MRP: ₹${parseFloat(p.mrp).toFixed(2)}</div>
                 <div style="color:#4caf50;font-weight:600;">Price: ₹${parseFloat(p.price).toFixed(2)}</div>

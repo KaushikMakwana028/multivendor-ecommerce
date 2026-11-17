@@ -12,7 +12,7 @@
     </a>
 </div>
 
-<form method="POST" action="<?= site_url('admin/product/update/' . $product->id) ?>" enctype="multipart/form-data">
+<form id="productEditForm" method="POST" action="<?= site_url('admin/product/update/' . $product->id) ?>" enctype="multipart/form-data">
     <input type="hidden"
         name="<?= $this->security->get_csrf_token_name(); ?>"
         value="<?= $this->security->get_csrf_hash(); ?>">
@@ -136,11 +136,19 @@
                     <label class="form-label">GST (%) <span style="color:var(--primary-red)">*</span></label>
                     <select name="gst_percent" class="form-select" required>
                         <option value="">-- Select GST --</option>
-                        <?php for ($i = 1; $i <= 24; $i++): ?>
-                            <option value="<?= $i ?>" <?= ($product->gst_percent == $i) ? 'selected' : '' ?>>
-                                <?= $i ?>%
+                        <?php
+                        $gst_rates = [0, 3, 5, 12, 18, 28];
+                        $current_gst = isset($_POST['gst_percent']) ? (int)$_POST['gst_percent'] : (int)($product->gst_percent ?? 18);
+                        if (!in_array($current_gst, $gst_rates)) {
+                            $gst_rates[] = $current_gst;
+                            sort($gst_rates);
+                        }
+                        foreach ($gst_rates as $rate):
+                        ?>
+                            <option value="<?= $rate ?>" <?= ($current_gst === $rate) ? 'selected' : '' ?>>
+                                <?= $rate ?>%
                             </option>
-                        <?php endfor; ?>
+                        <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-4">
@@ -274,8 +282,8 @@
 
         <div class="card-dark">
             <div class="card-body-dark">
-                <button type="submit" class="btn-red w-100 justify-content-center">
-                    <i class="fas fa-save"></i> Update Product
+                <button type="submit" id="btnUpdateProduct" class="btn-red w-100 justify-content-center">
+                    <i class="fas fa-save me-1"></i> Update Product
                 </button>
                 <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2 d-flex align-items-center">Cancel</a>
             </div>
@@ -745,4 +753,86 @@
             reader.readAsDataURL(file);
         });
     }
+</script>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('#productEditForm').on('submit', function(e) {
+            e.preventDefault();
+
+            const form = this;
+            const btn = $('#btnUpdateProduct');
+            const originalHtml = btn.html();
+
+            // Sync files
+            const fileInput = document.getElementById('editProductImages');
+            if (fileInput && fileStore['editProductImages']) {
+                syncInputFiles(fileInput, 'editProductImages');
+            }
+
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Updating Product...');
+
+            const formData = new FormData(form);
+            formData.append('is_ajax', '1');
+
+            $.ajax({
+                url: $(form).attr('action'),
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                success: function(res) {
+                    if (res.csrf_hash) {
+                        $('input[name="<?= $this->security->get_csrf_token_name(); ?>"]').val(res.csrf_hash);
+                    }
+
+                    if (res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success!',
+                            text: res.message || 'Product Updated Successfully.',
+                            background: '#18181b',
+                            color: '#ffffff',
+                            confirmButtonColor: '#E01020',
+                            timer: 1500,
+                            showConfirmButton: false
+                        }).then(function() {
+                            window.location.href = res.redirect || '<?= site_url("admin/product") ?>';
+                        });
+                    } else {
+                        btn.prop('disabled', false).html(originalHtml);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Validation Error',
+                            html: res.message,
+                            background: '#18181b',
+                            color: '#ffffff',
+                            confirmButtonColor: '#E01020'
+                        });
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).html(originalHtml);
+                    let errMsg = 'Something went wrong. Please check your inputs and try again.';
+                    try {
+                        const res = JSON.parse(xhr.responseText);
+                        if (res && res.message) errMsg = res.message;
+                    } catch(e) {}
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        html: errMsg,
+                        background: '#18181b',
+                        color: '#ffffff',
+                        confirmButtonColor: '#E01020'
+                    });
+                }
+            });
+        });
+    });
 </script>
