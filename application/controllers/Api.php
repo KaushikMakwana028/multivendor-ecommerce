@@ -2126,68 +2126,172 @@ subtotal
 
         $this->send_response(true, 'Order placed successfully.', $this->format_order_full($order_id, $user_id), 201);
     }
+    // public function check_delivery_charge()
+    // {
+    //     $this->require_method('POST');
+    //     $pincode = $this->input_value('pincode');
+    //     $cod = (int) $this->input_value('cod', 0);
+
+    //     if (empty($pincode)) {
+    //         $this->send_response(false, 'Pincode is required.', null, 400);
+    //     }
+
+    //     $total_weight = 0.5;
+
+    //     // Optionally decode token if present in headers to calculate cart weight
+    //     $header = $this->input->get_request_header('Authorization', true);
+    //     if ($header && preg_match('/Bearer\s(\S+)/', $header, $matches)) {
+    //         $token = $matches[1];
+    //         try {
+    //             $decoded = JWT::decode($token, new Key($this->jwt_secret, 'HS256'));
+    //             if (!empty($decoded->data->id)) {
+    //                 $user_id = (int) $decoded->data->id;
+    //                 $cart_summary = $this->get_cart_summary($user_id);
+    //                 $total_weight = (float) ($cart_summary['total_weight'] ?? 0.5);
+    //             }
+    //         } catch (Exception $e) {
+    //             // Gracefully ignore validation error for live app compatibility
+    //         }
+    //     }
+
+    //     $this->load->library('shiprocket');
+    //     $pickup_pincode = $this->config->item('shiprocket_pickup_pincode') ?: '360001';
+    //     $result = $this->shiprocket->check_serviceability($pickup_pincode, $pincode, $total_weight, $cod);
+
+    //     // Round delivery rates to nearest integer (whole number)
+    //     if (isset($result['data']['available_courier_companies']) && is_array($result['data']['available_courier_companies'])) {
+    //         foreach ($result['data']['available_courier_companies'] as &$courier) {
+    //             if (isset($courier['rate'])) {
+    //                 $courier['rate'] = round((float)$courier['rate']);
+    //             }
+    //             if (isset($courier['freight_charge'])) {
+    //                 $courier['freight_charge'] = round((float)$courier['freight_charge']);
+    //             }
+    //             if (isset($courier['rto_charges'])) {
+    //                 $courier['rto_charges'] = round((float)$courier['rto_charges']);
+    //             }
+    //         }
+    //     }
+
+    //     // Ultimate compatibility payload to support all mobile app parsing structures:
+    //     $response_data = [];
+    //     if (is_array($result)) {
+    //         $response_data = $result;
+    //         if (isset($result['data']) && is_array($result['data'])) {
+    //             $response_data = array_merge($response_data, $result['data']);
+    //         }
+    //         $response_data['raw'] = $result;
+    //     } else {
+    //         $response_data = ['raw' => $result];
+    //     }
+    //     $response_data['token_ok'] = !empty($header);
+
+    //     $this->send_response(true, 'Delivery charge fetched', $response_data);
+    // }
     public function check_delivery_charge()
-    {
-        $this->require_method('POST');
-        $pincode = $this->input_value('pincode');
-        $cod = (int) $this->input_value('cod', 0);
+{
+    $this->require_method('POST');
 
-        if (empty($pincode)) {
-            $this->send_response(false, 'Pincode is required.', null, 400);
-        }
+    $pincode = $this->input_value('pincode');
+    $cod = (int) $this->input_value('cod', 0);
 
-        $total_weight = 0.5;
-
-        // Optionally decode token if present in headers to calculate cart weight
-        $header = $this->input->get_request_header('Authorization', true);
-        if ($header && preg_match('/Bearer\s(\S+)/', $header, $matches)) {
-            $token = $matches[1];
-            try {
-                $decoded = JWT::decode($token, new Key($this->jwt_secret, 'HS256'));
-                if (!empty($decoded->data->id)) {
-                    $user_id = (int) $decoded->data->id;
-                    $cart_summary = $this->get_cart_summary($user_id);
-                    $total_weight = (float) ($cart_summary['total_weight'] ?? 0.5);
-                }
-            } catch (Exception $e) {
-                // Gracefully ignore validation error for live app compatibility
-            }
-        }
-
-        $this->load->library('shiprocket');
-        $pickup_pincode = $this->config->item('shiprocket_pickup_pincode') ?: '360001';
-        $result = $this->shiprocket->check_serviceability($pickup_pincode, $pincode, $total_weight, $cod);
-
-        // Round delivery rates to nearest integer (whole number)
-        if (isset($result['data']['available_courier_companies']) && is_array($result['data']['available_courier_companies'])) {
-            foreach ($result['data']['available_courier_companies'] as &$courier) {
-                if (isset($courier['rate'])) {
-                    $courier['rate'] = round((float)$courier['rate']);
-                }
-                if (isset($courier['freight_charge'])) {
-                    $courier['freight_charge'] = round((float)$courier['freight_charge']);
-                }
-                if (isset($courier['rto_charges'])) {
-                    $courier['rto_charges'] = round((float)$courier['rto_charges']);
-                }
-            }
-        }
-
-        // Ultimate compatibility payload to support all mobile app parsing structures:
-        $response_data = [];
-        if (is_array($result)) {
-            $response_data = $result;
-            if (isset($result['data']) && is_array($result['data'])) {
-                $response_data = array_merge($response_data, $result['data']);
-            }
-            $response_data['raw'] = $result;
-        } else {
-            $response_data = ['raw' => $result];
-        }
-        $response_data['token_ok'] = !empty($header);
-
-        $this->send_response(true, 'Delivery charge fetched', $response_data);
+    if (empty($pincode)) {
+        $this->send_response(false, 'Pincode is required.', null, 400);
+        return;
     }
+
+    $total_weight = 0.5;
+
+    // Optionally decode token if present in headers to calculate cart weight
+    $header = $this->input->get_request_header('Authorization', true);
+
+    if ($header && preg_match('/Bearer\s+(\S+)/', $header, $matches)) {
+        $token = $matches[1];
+
+        try {
+            $decoded = JWT::decode($token, new Key($this->jwt_secret, 'HS256'));
+
+            if (!empty($decoded->data->id)) {
+                $user_id = (int) $decoded->data->id;
+                $cart_summary = $this->get_cart_summary($user_id);
+                $total_weight = (float) ($cart_summary['total_weight'] ?? 0.5);
+            }
+        } catch (Exception $e) {
+            // Gracefully ignore token validation errors for live app compatibility
+        }
+    }
+
+    // Check Shiprocket serviceability
+    $this->load->library('shiprocket');
+
+    $pickup_pincode = $this->config->item('shiprocket_pickup_pincode') ?: '360001';
+
+    $result = $this->shiprocket->check_serviceability(
+        $pickup_pincode,
+        $pincode,
+        $total_weight,
+        $cod
+    );
+
+    // TEMPORARY: Set delivery charges to ₹0
+    if (
+        isset($result['data']['available_courier_companies']) &&
+        is_array($result['data']['available_courier_companies'])
+    ) {
+        foreach ($result['data']['available_courier_companies'] as &$courier) {
+            $courier['rate'] = 0;
+            $courier['freight_charge'] = 0;
+            $courier['rto_charges'] = 0;
+        }
+
+        unset($courier);
+    }
+
+    // Override top-level delivery charge fields if present
+    if (is_array($result)) {
+        if (isset($result['rate'])) {
+            $result['rate'] = 0;
+        }
+
+        if (isset($result['freight_charge'])) {
+            $result['freight_charge'] = 0;
+        }
+
+        if (isset($result['delivery_charge'])) {
+            $result['delivery_charge'] = 0;
+        }
+
+        if (isset($result['shipping_charge'])) {
+            $result['shipping_charge'] = 0;
+        }
+    }
+
+    // Build compatibility payload for mobile app parsing
+    $response_data = [];
+
+    if (is_array($result)) {
+        $response_data = $result;
+
+        if (isset($result['data']) && is_array($result['data'])) {
+            $response_data = array_merge($response_data, $result['data']);
+        }
+
+        $response_data['raw'] = $result;
+    } else {
+        $response_data = ['raw' => $result];
+    }
+
+    // Explicitly expose zero delivery charges for app compatibility
+    $response_data['delivery_charge'] = 0;
+    $response_data['shipping_charge'] = 0;
+    $response_data['token_ok'] = !empty($header);
+
+    $this->send_response(
+        true,
+        'Delivery charge fetched',
+        $response_data
+    );
+}
     public function verify_order_payment(): void
     {
         $this->require_method('POST');

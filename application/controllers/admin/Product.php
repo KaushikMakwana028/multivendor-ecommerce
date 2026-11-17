@@ -236,14 +236,14 @@ redirect('admin/product');
      *  🧪 TESTING MODE — sends only to one hardcoded number
      *  Remove / comment this block out once testing is confirmed
      * ============================================================ */
-    $test_customers = array(
-        (object) array(
-            'id'     => 0,
-            'name'   => 'Test User',
-            'mobile' => '8160348894'
-        )
-    );
-    $customers = $test_customers;
+    // $test_customers = array(
+    //     (object) array(
+    //         'id'     => 0,
+    //         'name'   => 'Test User',
+    //         'mobile' => '8160348894'
+    //     )
+    // );
+    // $customers = $test_customers;
     /* ============================================================
      *  END TESTING MODE
      * ============================================================ */
@@ -254,17 +254,17 @@ redirect('admin/product');
      *  and comment out / delete the TESTING MODE block above
      * ============================================================
 
-    $this->db->select('id, name, mobile');
+    
+
+     * ============================================================ */
+
+$this->db->select('id, name, mobile');
     $this->db->from('users');
     $this->db->where('role', 0);
     $this->db->where('is_active', 1);
     $this->db->where('mobile IS NOT NULL');
     $this->db->where('mobile !=', '');
     $customers = $this->db->get()->result();
-
-     * ============================================================ */
-
-
     foreach ($customers as $customer) {
         $phone = $this->_format_wa_number($customer->mobile);
 
