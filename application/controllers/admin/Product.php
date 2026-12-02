@@ -15,7 +15,7 @@ class Product extends CI_Controller
     public function index()
     {
         $user_id = $this->session->userdata('admin_id');
-        $data['categories'] = $this->db->where('user_id', $user_id)->get('categories')->result_array();
+        $data['categories'] = $this->db->get('categories')->result_array();
         $data['page_title'] = 'Products';
 
         $this->load->view('admin/includes/header', $data);
@@ -36,7 +36,6 @@ class Product extends CI_Controller
         $this->db->select('p.*, c.name as category_name');
         $this->db->from('products p');
         $this->db->join('categories c', 'c.id = p.category_id', 'left');
-        $this->db->where('p.user_id', $user_id);
 
         if ($search) {
             $this->db->group_start();
@@ -80,12 +79,11 @@ class Product extends CI_Controller
         $data['categories'] = $this->General_model->getAll(
             'categories',
             array(
-                'user_id' => $user_id,
                 'is_active' => 1
             )
         );
-// echo "h";
-// die;
+        // echo "h";
+        // die;
         $data['page_title'] = 'Add Product';
 
         $this->load->view('admin/includes/header', $data);
@@ -136,7 +134,7 @@ class Product extends CI_Controller
 
             $data['categories'] = $this->General_model->getAll(
                 'categories',
-                array('user_id' => $user_id, 'is_active' => 1)
+                array('is_active' => 1)
             );
 
             $data['error'] = validation_errors();
@@ -228,7 +226,7 @@ class Product extends CI_Controller
 
         $product = $this->General_model->getOne(
             'products',
-            array('id' => $id, 'user_id' => $user_id)
+            array('id' => $id)
         );
 
         if (!$product) {
@@ -237,10 +235,17 @@ class Product extends CI_Controller
 
         $data['product'] = $product;
 
-        $data['categories'] = $this->General_model->getAll(
-            'categories',
-            array('user_id' => $user_id, 'is_active' => 1)
-        );
+        $data['page_title'] = 'Edit Product';
+
+        // active categories + the product's current category (even if inactive)
+        $data['categories'] = $this->db
+            ->group_start()
+            ->where('is_active', 1)
+            ->or_where('id', $product->category_id)
+            ->group_end()
+            ->order_by('id', 'DESC')
+            ->get('categories')
+            ->result();
 
         // gallery images (excluding primary, which lives on products.image)
         $data['product_images'] = $this->General_model->getAll(
@@ -317,7 +322,7 @@ class Product extends CI_Controller
         $user_id = $this->session->userdata('admin_id');
         $product = $this->General_model->getOne(
             'products',
-            array('id' => $id, 'user_id' => $user_id)
+            array('id' => $id)
         );
 
         if (!$product) {
@@ -363,10 +368,15 @@ class Product extends CI_Controller
             }
 
             $data['product'] = $product;
-            $data['categories'] = $this->General_model->getAll(
-                'categories',
-                array('user_id' => $user_id, 'is_active' => 1)
-            );
+            $data['page_title'] = 'Edit Product';
+            $data['categories'] = $this->db
+                ->group_start()
+                ->where('is_active', 1)
+                ->or_where('id', $product->category_id)
+                ->group_end()
+                ->order_by('id', 'DESC')
+                ->get('categories')
+                ->result();
             $data['product_images'] = $this->General_model->getAll(
                 'product_images',
                 array('product_id' => $id)
@@ -517,7 +527,7 @@ class Product extends CI_Controller
 
         $this->General_model->update(
             'products',
-            array('id' => $id, 'user_id' => $user_id),
+            array('id' => $id),
             $update
         );
 
@@ -605,7 +615,6 @@ class Product extends CI_Controller
     //     $data['categories'] = $this->General_model->getAll(
     //         'categories',
     //         array(
-    //             'user_id' => $user_id,
     //             'is_active' => 1
     //         )
     //     );
@@ -712,8 +721,7 @@ class Product extends CI_Controller
         $product = $this->General_model->getOne(
             'products',
             array(
-                'id' => $id,
-                'user_id' => $user_id
+                'id' => $id
             )
         );
 
@@ -731,8 +739,7 @@ class Product extends CI_Controller
         $this->General_model->delete(
             'products',
             array(
-                'id' => $id,
-                'user_id' => $user_id
+                'id' => $id
             )
         );
 

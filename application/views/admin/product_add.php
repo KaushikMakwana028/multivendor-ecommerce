@@ -113,164 +113,159 @@
                             </datalist>
                         </div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="mt-3">
     <label class="form-label d-block">Is Sent WhatsApp?</label>
 
-    <div class="form-check form-check-inline">
-        <input
-            type="radio"
-            name="is_sent_whatsapp"
-            id="is_sent_whatsapp_yes"
-            class="form-check-input"
-            value="yes"
-            <?= (isset($_POST['is_sent_whatsapp']) && $_POST['is_sent_whatsapp'] === 'yes') ? 'checked' : '' ?>
-        >
-        <label class="form-check-label" for="is_sent_whatsapp_yes">Yes</label>
-    </div>
+                        <div class="form-check form-check-inline">
+                            <input
+                                type="radio"
+                                name="is_sent_whatsapp"
+                                id="is_sent_whatsapp_yes"
+                                class="form-check-input"
+                                value="yes"
+                                <?= (isset($_POST['is_sent_whatsapp']) && $_POST['is_sent_whatsapp'] === 'yes') ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="is_sent_whatsapp_yes">Yes</label>
+                        </div>
 
-    <div class="form-check form-check-inline">
-        <input
-            type="radio"
-            name="is_sent_whatsapp"
-            id="is_sent_whatsapp_no"
-            class="form-check-input"
-            value="no"
-            <?= (!isset($_POST['is_sent_whatsapp']) || $_POST['is_sent_whatsapp'] === 'no') ? 'checked' : '' ?>
-        >
-        <label class="form-check-label" for="is_sent_whatsapp_no">No</label>
-    </div>
-</div>
+                        <div class="form-check form-check-inline">
+                            <input
+                                type="radio"
+                                name="is_sent_whatsapp"
+                                id="is_sent_whatsapp_no"
+                                class="form-check-input"
+                                value="no"
+                                <?= (!isset($_POST['is_sent_whatsapp']) || $_POST['is_sent_whatsapp'] === 'no') ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="is_sent_whatsapp_no">No</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-dark">
+                <div class="card-header-dark">
+                    <h6><i class="fas fa-tag me-2" style="color:var(--primary-red);"></i>Pricing & Stock</h6>
+                </div>
+                <div class="card-body-dark">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">MRP (₹) <span style="color:var(--primary-red)">*</span></label>
+                            <input type="number"
+                                step="0.01"
+                                name="mrp"
+                                class="form-control"
+                                placeholder="0.00"
+                                value="<?= isset($_POST['mrp']) ? $_POST['mrp'] : '' ?>"
+                                required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Selling Price (₹) <span style="color:var(--primary-red)">*</span></label>
+                            <input type="number"
+                                step="0.01"
+                                name="price"
+                                class="form-control"
+                                placeholder="0.00"
+                                value="<?= isset($_POST['price']) ? $_POST['price'] : '' ?>"
+                                required>
+                        </div>
+                        <?php
+                        $gst_rates = [0, 3, 5, 12, 18, 28];
+                        ?>
+
+                        <div class="col-md-4">
+                            <label class="form-label">GST (%) <span style="color:var(--primary-red)">*</span></label>
+                            <select name="gst_percent" class="form-select" required>
+                                <option value="">Select GST</option>
+                                <?php foreach ($gst_rates as $gst): ?>
+                                    <option value="<?= $gst ?>" <?= (isset($_POST['gst_percent']) && $_POST['gst_percent'] !== '' && $_POST['gst_percent'] == $gst) ? 'selected' : (($gst == 18 && !isset($_POST['gst_percent'])) ? 'selected' : ''); ?>>
+                                        <?= $gst ?>%
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Stock <span style="color:var(--primary-red)">*</span></label>
+                            <input type="number" name="stock" class="form-control" placeholder="0"
+                                value="<?= isset($_POST['stock']) ? $_POST['stock'] : '' ?>" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Weight (in grams) <span style="color:var(--primary-red)">*</span></label>
+                            <input type="number"
+                                name="weight"
+                                class="form-control"
+                                placeholder="e.g. 500"
+                                value="<?= isset($_POST['weight']) ? $_POST['weight'] : '500' ?>"
+                                required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Height (in cm) <span style="color:var(--primary-red)">*</span></label>
+                            <input type="number"
+                                step="0.01"
+                                name="height"
+                                class="form-control"
+                                placeholder="e.g. 12"
+                                value="<?= isset($_POST['height']) ? $_POST['height'] : '' ?>"
+                                required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Width (in cm) <span style="color:var(--primary-red)">*</span></label>
+                            <input type="number"
+                                step="0.01"
+                                name="width"
+                                class="form-control"
+                                placeholder="e.g. 8"
+                                value="<?= isset($_POST['width']) ? $_POST['width'] : '' ?>"
+                                required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Status</label>
+                            <select name="is_active" class="form-select">
+                                <option value="1">Active</option>
+                                <option value="0">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-    </div>
 
-    <div class="card-dark">
-        <div class="card-header-dark">
-            <h6><i class="fas fa-tag me-2" style="color:var(--primary-red);"></i>Pricing & Stock</h6>
-        </div>
-        <div class="card-body-dark">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label">MRP (₹) <span style="color:var(--primary-red)">*</span></label>
-                    <input type="number"
-                        step="0.01"
-                        name="mrp"
-                        class="form-control"
-                        placeholder="0.00"
-                        value="<?= isset($_POST['mrp']) ? $_POST['mrp'] : '' ?>"
-                        required>
+        <!-- RIGHT -->
+        <div class="col-lg-4">
+            <div class="card-dark">
+                <div class="card-header-dark">
+                    <h6><i class="fas fa-images me-2" style="color:var(--primary-red);"></i>Product Images</h6>
                 </div>
+                <div class="card-body-dark">
+                    <div class="mb-3">
+                        <label class="form-label">Upload Images</label>
+                        <input type="file"
+                            name="image[]"
+                            id="productImages"
+                            class="form-control"
+                            accept="image/*"
+                            multiple
+                            onchange="handleFileSelect(this, 'productImages', 'imagePreviewContainer')">
+                        <small style="color:#666;font-size:11px;">Select multiple images (one at a time or together). First image = primary.</small>
+                    </div>
+                    <div id="imagePreviewContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
+                </div>
+            </div>
 
-                <div class="col-md-4">
-                    <label class="form-label">Selling Price (₹) <span style="color:var(--primary-red)">*</span></label>
-                    <input type="number"
-                        step="0.01"
-                        name="price"
-                        class="form-control"
-                        placeholder="0.00"
-                        value="<?= isset($_POST['price']) ? $_POST['price'] : '' ?>"
-                        required>
-                </div>
-                <?php
-                $gst_rates = [0, 3, 5, 12, 18, 28];
-                ?>
-
-                <div class="col-md-4">
-                    <label class="form-label">GST (%) <span style="color:var(--primary-red)">*</span></label>
-                    <select name="gst_percent" class="form-select" required>
-                        <option value="">Select GST</option>
-                        <?php foreach ($gst_rates as $gst): ?>
-                            <option value="<?= $gst ?>" <?= (isset($_POST['gst_percent']) && $_POST['gst_percent'] !== '' && $_POST['gst_percent'] == $gst) ? 'selected' : (($gst == 18 && !isset($_POST['gst_percent'])) ? 'selected' : ''); ?>>
-                                <?= $gst ?>%
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Stock <span style="color:var(--primary-red)">*</span></label>
-                    <input type="number" name="stock" class="form-control" placeholder="0"
-                        value="<?= isset($_POST['stock']) ? $_POST['stock'] : '' ?>" required>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Weight (in grams) <span style="color:var(--primary-red)">*</span></label>
-                    <input type="number"
-                        name="weight"
-                        class="form-control"
-                        placeholder="e.g. 500"
-                        value="<?= isset($_POST['weight']) ? $_POST['weight'] : '500' ?>"
-                        required>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Height (in cm) <span style="color:var(--primary-red)">*</span></label>
-                    <input type="number"
-                        step="0.01"
-                        name="height"
-                        class="form-control"
-                        placeholder="e.g. 12"
-                        value="<?= isset($_POST['height']) ? $_POST['height'] : '' ?>"
-                        required>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Width (in cm) <span style="color:var(--primary-red)">*</span></label>
-                    <input type="number"
-                        step="0.01"
-                        name="width"
-                        class="form-control"
-                        placeholder="e.g. 8"
-                        value="<?= isset($_POST['width']) ? $_POST['width'] : '' ?>"
-                        required>
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Status</label>
-                    <select name="is_active" class="form-select">
-                        <option value="1">Active</option>
-                        <option value="0">Inactive</option>
-                    </select>
+            <div class="card-dark mt-4">
+                <div class="card-body-dark">
+                    <button type="submit" id="btnSubmitProduct" class="btn-red w-100 justify-content-center">
+                        <i class="fas fa-save me-1"></i> Save Product
+                    </button>
+                    <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2">
+                        Cancel
+                    </a>
                 </div>
             </div>
         </div>
-    </div>
-    </div>
-
-    <!-- RIGHT -->
-    <div class="col-lg-4">
-        <div class="card-dark">
-            <div class="card-header-dark">
-                <h6><i class="fas fa-images me-2" style="color:var(--primary-red);"></i>Product Images</h6>
-            </div>
-            <div class="card-body-dark">
-                <div class="mb-3">
-                    <label class="form-label">Upload Images</label>
-                    <input type="file"
-                        name="image[]"
-                        id="productImages"
-                        class="form-control"
-                        accept="image/*"
-                        multiple
-                        onchange="handleFileSelect(this, 'productImages', 'imagePreviewContainer')">
-                    <small style="color:#666;font-size:11px;">Select multiple images (one at a time or together). First image = primary.</small>
-                </div>
-                <div id="imagePreviewContainer" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"></div>
-            </div>
-        </div>
-
-        <div class="card-dark mt-4">
-            <div class="card-body-dark">
-                <button type="submit" id="btnSubmitProduct" class="btn-red w-100 justify-content-center">
-                    <i class="fas fa-save me-1"></i> Save Product
-                </button>
-                <a href="<?= site_url('admin/product') ?>" class="btn-outline-light-custom w-100 justify-content-center mt-2">
-                    Cancel
-                </a>
-            </div>
-        </div>
-    </div>
     </div>
 </form>
 
@@ -479,7 +474,7 @@
                     try {
                         const res = JSON.parse(xhr.responseText);
                         if (res && res.message) errMsg = res.message;
-                    } catch(e) {}
+                    } catch (e) {}
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',

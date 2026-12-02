@@ -29,8 +29,6 @@ class Category extends CI_Controller
     */
     public function index()
     {
-        $user_id = $this->session->userdata('retail_id');
-
         $search = trim($this->input->get('search', true) ?? '');
         $status = $this->input->get('status', true);
         $sort   = trim($this->input->get('sort', true) ?? 'newest');
@@ -39,7 +37,6 @@ class Category extends CI_Controller
         $offset = ($page - 1) * $limit;
 
         $this->db->from('retail_categories');
-        $this->db->where('user_id', $user_id);
 
         if ($search !== '') {
             $this->db->like('name', $search);
@@ -82,9 +79,7 @@ class Category extends CI_Controller
     */
     public function get_categories()
     {
-        $user_id = $this->session->userdata('retail_id');
-
-        $search = trim($this->input->get_post('search', true) ?? '');
+               $search = trim($this->input->get_post('search', true) ?? '');
         $status = $this->input->get_post('status', true);
         $sort   = trim($this->input->get_post('sort', true) ?? 'newest');
         $page   = (int)($this->input->get_post('page', true) ?: 1);
@@ -92,7 +87,6 @@ class Category extends CI_Controller
         $offset = ($page - 1) * $limit;
 
         $this->db->from('retail_categories');
-        $this->db->where('user_id', $user_id);
 
         if ($search !== '') {
             $this->db->like('name', $search);
@@ -317,8 +311,7 @@ class Category extends CI_Controller
         $category = $this->General_model->getOne(
             'retail_categories',
             array(
-                'id' => $id,
-                'user_id' => $user_id
+                'id' => $id
             )
         );
 
@@ -346,8 +339,7 @@ class Category extends CI_Controller
         $category = $this->General_model->getOne(
             'retail_categories',
             array(
-                'id' => $id,
-                'user_id' => $user_id
+                'id' => $id
             )
         );
 
@@ -404,8 +396,7 @@ class Category extends CI_Controller
         $this->General_model->update(
             'retail_categories',
             array(
-                'id' => $id,
-                'user_id' => $user_id
+                'id' => $id
             ),
             $update
         );
@@ -430,8 +421,7 @@ class Category extends CI_Controller
         $category = $this->General_model->getOne(
             'retail_categories',
             array(
-                'id' => $id,
-                'user_id' => $user_id
+                'id' => $id
             )
         );
 
@@ -446,8 +436,7 @@ class Category extends CI_Controller
         $this->General_model->delete(
             'retail_categories',
             array(
-                'id' => $id,
-                'user_id' => $user_id
+                'id' => $id
             )
         );
 

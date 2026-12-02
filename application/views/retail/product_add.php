@@ -26,11 +26,11 @@
                 <div class="card-body-dark">
                     <div class="mb-3">
                         <label class="form-label">Product Name <span style="color:var(--primary-red)">*</span></label>
-                        <input type="text" name="name" class="form-control" placeholder="Enter product name" value="<?= isset($_POST['name']) ? $_POST['name'] : '' ?>" required>
+                        <input type="text" name="name" class="form-control" placeholder="Enter product name" value="<?= isset($_POST['name']) ? htmlspecialchars($_POST['name']) : '' ?>" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>
-                        <textarea name="description" class="form-control" rows="4" placeholder="Product description..."><?= isset($_POST['description']) ? $_POST['description'] : '' ?></textarea>
+                        <textarea name="description" class="form-control" rows="4" placeholder="Product description..."><?= isset($_POST['description']) ? htmlspecialchars($_POST['description']) : '' ?></textarea>
                     </div>
                     <div class="row g-3">
                         <div class="col-md-4">
@@ -49,6 +49,68 @@
                         <div class="col-md-4">
                             <label class="form-label">SKU</label>
                             <input type="text" name="sku" class="form-control" placeholder="Enter SKU (e.g. GM-001)" value="<?= isset($_POST['sku']) ? htmlspecialchars($_POST['sku']) : '' ?>">
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-4">
+                            <label class="form-label">Color</label>
+                            <div style="position:relative;">
+                                <input type="text" name="color" id="colorInput" class="form-control" style="padding-right:38px;"
+                                    list="colorSuggestions" autocomplete="off"
+                                    placeholder="e.g. White, Golden, Red"
+                                    value="<?= htmlspecialchars($_POST['color'] ?? ($product->color ?? '')) ?>"
+                                    oninput="updateColorDot(this.value, 'colorDot')">
+                                <span id="colorDot" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;border:1px solid #555;background:transparent;pointer-events:none;"></span>
+                            </div>
+                            <small style="color:#666;font-size:11px;">Type a color name only — a dot preview appears if it's recognized.</small>
+                            <datalist id="colorSuggestions">
+                                <option value="White">
+                                <option value="Ivory">
+                                <option value="Cream">
+                                <option value="Beige">
+                                <option value="Wheat">
+                                <option value="Tan">
+                                <option value="Bisque">
+                                <option value="Peru">
+                                <option value="Chocolate">
+                                <option value="SaddleBrown">
+                                <option value="Brown">
+                                <option value="Maroon">
+                                <option value="Black">
+                                <option value="DimGray">
+                                <option value="Gray">
+                                <option value="DarkGray">
+                                <option value="Silver">
+                                <option value="Gold">
+                                <option value="Goldenrod">
+                                <option value="DarkGoldenrod">
+                                <option value="Orange">
+                                <option value="DarkOrange">
+                                <option value="Red">
+                                <option value="Crimson">
+                                <option value="IndianRed">
+                                <option value="Pink">
+                                <option value="HotPink">
+                                <option value="Purple">
+                                <option value="Indigo">
+                                <option value="Violet">
+                                <option value="Orchid">
+                                <option value="Blue">
+                                <option value="Navy">
+                                <option value="RoyalBlue">
+                                <option value="SteelBlue">
+                                <option value="Teal">
+                                <option value="Turquoise">
+                                <option value="Green">
+                                <option value="DarkGreen">
+                                <option value="Olive">
+                                <option value="OliveDrab">
+                                <option value="SeaGreen">
+                                <option value="Yellow">
+                                <option value="Khaki">
+                                <option value="Coral">
+                                <option value="Salmon">
+                            </datalist>
                         </div>
                     </div>
                 </div>
@@ -86,11 +148,11 @@
                         ?>
 
                         <div class="col-md-4">
-                            <label class="form-label">GST (%)</label>
-                            <select name="gst_percent" class="form-select">
+                            <label class="form-label">GST (%) <span style="color:var(--primary-red)">*</span></label>
+                            <select name="gst_percent" class="form-select" required>
                                 <option value="">Select GST</option>
                                 <?php foreach ($gst_rates as $gst): ?>
-                                    <option value="<?= $gst ?>" <?= (isset($_POST['gst_percent']) && $_POST['gst_percent'] == $gst) ? 'selected' : ''; ?>>
+                                    <option value="<?= $gst ?>" <?= (isset($_POST['gst_percent']) && $_POST['gst_percent'] !== '' && $_POST['gst_percent'] == $gst) ? 'selected' : (($gst == 18 && !isset($_POST['gst_percent'])) ? 'selected' : ''); ?>>
                                         <?= $gst ?>%
                                     </option>
                                 <?php endforeach; ?>
@@ -105,6 +167,7 @@
                         <div class="col-md-4">
                             <label class="form-label">Weight (in grams) <span style="color:var(--primary-red)">*</span></label>
                             <input type="number"
+                                step="any"
                                 name="weight"
                                 class="form-control"
                                 placeholder="e.g. 500"
@@ -185,6 +248,32 @@
 <script>
     // Store selected files per input id, so multiple pickers on the page don't clash
     const fileStore = {};
+
+    function updateColorDot(value, dotId) {
+        const dot = document.getElementById(dotId);
+        if (!dot) return;
+        const trimmed = value.trim();
+        if (!trimmed) {
+            dot.style.background = 'transparent';
+            dot.style.borderColor = '#555';
+            return;
+        }
+        const testEl = document.createElement('div');
+        testEl.style.color = '';
+        testEl.style.color = trimmed;
+        if (testEl.style.color !== '') {
+            dot.style.background = trimmed;
+            dot.style.borderColor = 'rgba(255,255,255,0.4)';
+        } else {
+            dot.style.background = 'transparent';
+            dot.style.borderColor = '#dc3545';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const c = document.getElementById('colorInput');
+        if (c) updateColorDot(c.value, 'colorDot');
+    });
 
     function handleFileSelect(input, storeKey, containerId) {
         if (!fileStore[storeKey]) {

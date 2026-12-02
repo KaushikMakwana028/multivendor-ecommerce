@@ -1,3 +1,7 @@
+<?php if ($this->session->flashdata('error')): ?>
+    <div class="alert-custom alert-danger-custom"><i class="fas fa-exclamation-circle"></i> <?= $this->session->flashdata('error') ?></div>
+<?php endif; ?>
+
 <?php if (!empty($error)): ?>
     <div class="alert-custom alert-danger-custom"><i class="fas fa-exclamation-circle"></i><?= $error ?></div>
 <?php endif; ?>
@@ -50,6 +54,68 @@
                             <input type="text" name="sku" class="form-control" placeholder="Enter SKU (e.g. GM-001)" value="<?= htmlspecialchars($product->sku ?? '') ?>">
                         </div>
                     </div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-4">
+                            <label class="form-label">Color</label>
+                            <div style="position:relative;">
+                                <input type="text" name="color" id="colorInput" class="form-control" style="padding-right:38px;"
+                                    list="colorSuggestions" autocomplete="off"
+                                    placeholder="e.g. White, Golden, Red"
+                                    value="<?= htmlspecialchars($_POST['color'] ?? ($product->color ?? '')) ?>"
+                                    oninput="updateColorDot(this.value, 'colorDot')">
+                                <span id="colorDot" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;border:1px solid #555;background:transparent;pointer-events:none;"></span>
+                            </div>
+                            <small style="color:#666;font-size:11px;">Type a color name only — a dot preview appears if it's recognized.</small>
+                            <datalist id="colorSuggestions">
+                                <option value="White">
+                                <option value="Ivory">
+                                <option value="Cream">
+                                <option value="Beige">
+                                <option value="Wheat">
+                                <option value="Tan">
+                                <option value="Bisque">
+                                <option value="Peru">
+                                <option value="Chocolate">
+                                <option value="SaddleBrown">
+                                <option value="Brown">
+                                <option value="Maroon">
+                                <option value="Black">
+                                <option value="DimGray">
+                                <option value="Gray">
+                                <option value="DarkGray">
+                                <option value="Silver">
+                                <option value="Gold">
+                                <option value="Goldenrod">
+                                <option value="DarkGoldenrod">
+                                <option value="Orange">
+                                <option value="DarkOrange">
+                                <option value="Red">
+                                <option value="Crimson">
+                                <option value="IndianRed">
+                                <option value="Pink">
+                                <option value="HotPink">
+                                <option value="Purple">
+                                <option value="Indigo">
+                                <option value="Violet">
+                                <option value="Orchid">
+                                <option value="Blue">
+                                <option value="Navy">
+                                <option value="RoyalBlue">
+                                <option value="SteelBlue">
+                                <option value="Teal">
+                                <option value="Turquoise">
+                                <option value="Green">
+                                <option value="DarkGreen">
+                                <option value="Olive">
+                                <option value="OliveDrab">
+                                <option value="SeaGreen">
+                                <option value="Yellow">
+                                <option value="Khaki">
+                                <option value="Coral">
+                                <option value="Salmon">
+                            </datalist>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -71,11 +137,19 @@
                             <label class="form-label">GST (%) <span style="color:var(--primary-red)">*</span></label>
                             <select name="gst_percent" class="form-select" required>
                                 <option value="">-- Select GST --</option>
-                                <?php for ($i = 1; $i <= 24; $i++): ?>
-                                    <option value="<?= $i ?>" <?= ($product->gst_percent == $i) ? 'selected' : '' ?>>
-                                        <?= $i ?>%
+                                <?php
+                                $gst_rates = [0, 3, 5, 12, 18, 28];
+                                $current_gst = isset($_POST['gst_percent']) ? (int)$_POST['gst_percent'] : (int)($product->gst_percent ?? 18);
+                                if (!in_array($current_gst, $gst_rates)) {
+                                    $gst_rates[] = $current_gst;
+                                    sort($gst_rates);
+                                }
+                                foreach ($gst_rates as $rate):
+                                ?>
+                                    <option value="<?= $rate ?>" <?= ($current_gst === $rate) ? 'selected' : '' ?>>
+                                        <?= $rate ?>%
                                     </option>
-                                <?php endfor; ?>
+                                <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -85,10 +159,11 @@
                         <div class="col-md-4">
                             <label class="form-label">Weight (in grams) <span style="color:var(--primary-red)">*</span></label>
                             <input type="number"
+                                step="any"
                                 name="weight"
                                 class="form-control"
                                 placeholder="e.g. 500"
-                                value="<?= htmlspecialchars(isset($_POST['weight']) ? $_POST['weight'] : (isset($product->weight) ? ($product->weight * 1000) : '500')) ?>"
+                                value="<?= htmlspecialchars(isset($_POST['weight']) ? $_POST['weight'] : (isset($product->weight) ? round($product->weight * 1000, 2) : '500')) ?>"
                                 required>
                         </div>
                         <div class="col-md-4">
@@ -526,6 +601,32 @@
 
 <script>
     const fileStore = {};
+
+    function updateColorDot(value, dotId) {
+        const dot = document.getElementById(dotId);
+        if (!dot) return;
+        const trimmed = value.trim();
+        if (!trimmed) {
+            dot.style.background = 'transparent';
+            dot.style.borderColor = '#555';
+            return;
+        }
+        const testEl = document.createElement('div');
+        testEl.style.color = '';
+        testEl.style.color = trimmed;
+        if (testEl.style.color !== '') {
+            dot.style.background = trimmed;
+            dot.style.borderColor = 'rgba(255,255,255,0.4)';
+        } else {
+            dot.style.background = 'transparent';
+            dot.style.borderColor = '#dc3545';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const c = document.getElementById('colorInput');
+        if (c) updateColorDot(c.value, 'colorDot');
+    });
 
     function togglePrimaryImageRemoval(checkbox) {
         const wrapper = document.getElementById('primaryImageWrapper');

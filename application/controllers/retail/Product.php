@@ -14,8 +14,7 @@ class Product extends CI_Controller
 
     public function index()
     {
-        $user_id = $this->session->userdata('retail_id');
-        $data['categories'] = $this->db->where('user_id', $user_id)->get('retail_categories')->result_array();
+        $data['categories'] = $this->db->get('retail_categories')->result_array();
         $data['page_title'] = 'Products';
 
         $this->load->view('retail/header', $data);
@@ -25,9 +24,7 @@ class Product extends CI_Controller
 
     public function ajax_list()
     {
-        $user_id = $this->session->userdata('retail_id');
-
-        $page = (int)($this->input->get('page') ?? 1);
+        $page = max(1, (int)($this->input->get('page') ?? 1));
         $search = $this->input->get('search') ?? '';
         $category_id = $this->input->get('category_id') ?? '';
         $limit = 10;
@@ -36,10 +33,12 @@ class Product extends CI_Controller
         $this->db->select('p.*, c.name as category_name');
         $this->db->from('retail_products p');
         $this->db->join('retail_categories c', 'c.id = p.category_id', 'left');
-        $this->db->where('p.user_id', $user_id);
 
         if ($search) {
+            $this->db->group_start();
             $this->db->like('p.name', $search);
+            $this->db->or_like('p.sku', $search);
+            $this->db->group_end();
         }
 
         if ($category_id) {
@@ -72,21 +71,7 @@ class Product extends CI_Controller
     */
     public function add()
     {
-        $user_id = $this->session->userdata('retail_id');
-
-        $data['categories'] = $this->General_model->getAll(
-            'retail_categories',
-            array(
-                'user_id' => $user_id,
-                'is_active' => 1
-            )
-        );
-
-        $data['page_title'] = 'Add Product';
-
-        $this->load->view('retail/header', $data);
-        $this->load->view('retail/product_add', $data);
-        $this->load->view('retail/footer', $data);
+        $this->_render_add();
     }
 
     /*
@@ -96,35 +81,10 @@ class Product extends CI_Controller
     */
     public function store()
     {
-        $this->form_validation->set_rules('category_id', 'Category', 'required');
-        $this->form_validation->set_rules('name', 'Product Name', 'required|min_length[2]|max_length[200]');
-        $this->form_validation->set_rules('mrp', 'MRP', 'required|numeric');
-        $this->form_validation->set_rules('price', 'Price', 'required|numeric');
-        $this->form_validation->set_rules('stock', 'Stock', 'required|integer');
-        $this->form_validation->set_rules(
-            'gst_percent',
-            'GST',
-            'required|integer|greater_than_equal_to[1]|less_than_equal_to[24]'
-        );
-        $this->form_validation->set_rules('hsn_code', 'HSN Code', 'trim|max_length[50]');
-        $this->form_validation->set_rules('sku', 'SKU', 'trim|max_length[100]');
-        $this->form_validation->set_rules('weight', 'Weight', 'required|numeric|greater_than[0]');
-        $this->form_validation->set_rules('height', 'Height', 'required|numeric|greater_than[0]');
-        $this->form_validation->set_rules('width', 'Width', 'required|numeric|greater_than[0]');
+        $this->_set_product_rules();
 
         if ($this->form_validation->run() == FALSE) {
-            $user_id = $this->session->userdata('retail_id');
-
-            $data['categories'] = $this->General_model->getAll(
-                'retail_categories',
-                array('user_id' => $user_id, 'is_active' => 1)
-            );
-
-            $data['error'] = validation_errors();
-
-            $this->load->view('retail/header', $data);
-            $this->load->view('retail/product_add', $data);
-            $this->load->view('retail/footer', $data);
+            $this->_render_add(validation_errors());
             return;
         }
 
@@ -132,7 +92,12 @@ class Product extends CI_Controller
 
         $uploaded_images = $this->_upload_multiple_images('image');
 
-        $primary_image = !empty($uploaded_images) ? $uploaded_images[0] : '';
+        if (empty($uploaded_images)) {
+            $this->_render_add('Please upload at least one valid product image (JPG, PNG, GIF, WEBP up to 2MB).');
+            return;
+        }
+
+        $primary_image = $uploaded_images[0];
 
         $insert = array(
             'user_id'     => $user_id,
@@ -145,6 +110,7 @@ class Product extends CI_Controller
             'gst_percent' => $this->input->post('gst_percent'),
             'hsn_code'    => $this->input->post('hsn_code', TRUE),
             'sku'         => $this->input->post('sku', TRUE),
+            'color'       => $this->input->post('color', TRUE),
             'stock'       => $this->input->post('stock'),
             'weight'      => (float) $this->input->post('weight') / 1000,
             'height'      => $this->input->post('height'),
@@ -175,31 +141,22 @@ class Product extends CI_Controller
 
     public function edit($id = 0)
     {
-        $user_id = $this->session->userdata('retail_id');
-
         $product = $this->General_model->getOne(
             'retail_products',
-            array('id' => $id, 'user_id' => $user_id)
+            array('id' => $id)
         );
 
         if (!$product) {
             show_404();
         }
 
-        $data['product'] = $product;
-
-        $data['categories'] = $this->General_model->getAll(
-            'retail_categories',
-            array('user_id' => $user_id, 'is_active' => 1)
-        );
-
-        // gallery images (excluding primary, which lives on products.image)
+        $data['product']        = $product;
+        $data['categories']     = $this->_get_categories($product->category_id);
         $data['product_images'] = $this->General_model->getAll(
             'retail_product_images',
             array('product_id' => $id)
         );
-
-        $data['page_title'] = 'Edit Product';
+        $data['page_title']     = 'Edit Product';
 
         $this->load->view('retail/header', $data);
         $this->load->view('retail/product_edit', $data);
@@ -208,14 +165,31 @@ class Product extends CI_Controller
 
     public function update($id = 0)
     {
-        $user_id = $this->session->userdata('retail_id');
         $product = $this->General_model->getOne(
             'retail_products',
-            array('id' => $id, 'user_id' => $user_id)
+            array('id' => $id)
         );
 
         if (!$product) {
             show_404();
+        }
+
+        $this->_set_product_rules();
+
+        if ($this->form_validation->run() == FALSE) {
+            $data['product']        = $product;
+            $data['categories']     = $this->_get_categories($product->category_id);
+            $data['product_images'] = $this->General_model->getAll(
+                'retail_product_images',
+                array('product_id' => $id)
+            );
+            $data['page_title']     = 'Edit Product';
+            $data['error']          = validation_errors();
+
+            $this->load->view('retail/header', $data);
+            $this->load->view('retail/product_edit', $data);
+            $this->load->view('retail/footer', $data);
+            return;
         }
 
         $image = $product->image;
@@ -234,41 +208,6 @@ class Product extends CI_Controller
                 ));
             }
             $image = '';
-        }
-        $this->form_validation->set_rules('category_id', 'Category', 'required');
-        $this->form_validation->set_rules('name', 'Product Name', 'required|min_length[2]|max_length[200]');
-        $this->form_validation->set_rules('mrp', 'MRP', 'required|numeric');
-        $this->form_validation->set_rules('price', 'Price', 'required|numeric');
-        $this->form_validation->set_rules('gst_percent', 'GST', 'required|integer|greater_than_equal_to[1]|less_than_equal_to[24]');
-        $this->form_validation->set_rules('hsn_code', 'HSN Code', 'trim|max_length[50]');
-        $this->form_validation->set_rules('sku', 'SKU', 'trim|max_length[100]');
-        $this->form_validation->set_rules('stock', 'Stock', 'required|integer');
-        $this->form_validation->set_rules('weight', 'Weight', 'required|numeric|greater_than[0]');
-        $this->form_validation->set_rules('height', 'Height', 'required|numeric|greater_than[0]');
-        $this->form_validation->set_rules('width', 'Width', 'required|numeric|greater_than[0]');
-
-        if ($this->form_validation->run() == FALSE) {
-            $data['product'] = $product;
-
-            $data['categories'] = $this->General_model->getAll(
-                'retail_categories',
-                array(
-                    'user_id' => $user_id,
-                    'is_active' => 1
-                )
-            );
-
-            $data['product_images'] = $this->General_model->getAll(
-                'retail_product_images',
-                array('product_id' => $id)
-            );
-
-            $data['error'] = validation_errors();
-
-            $this->load->view('retail/header', $data);
-            $this->load->view('retail/product_edit', $data);
-            $this->load->view('retail/footer');
-            return;
         }
 
         // 2. Delete selected gallery images
@@ -336,10 +275,9 @@ class Product extends CI_Controller
             // If there is currently no primary image, first new upload becomes primary
             if (empty($image)) {
                 $image = $uploaded_images[0];
-                array_shift($uploaded_images); // remove it from the array so it isn't also added to gallery
+                array_shift($uploaded_images);
             }
 
-            // Remaining new uploads go to gallery
             foreach ($uploaded_images as $new_img) {
                 $this->General_model->insert('retail_product_images', array(
                     'product_id' => $id,
@@ -347,6 +285,25 @@ class Product extends CI_Controller
                     'created_at' => date('Y-m-d H:i:s')
                 ));
             }
+        }
+
+        // 4. Fallback if primary image was cleared but gallery images exist
+        if (empty($image)) {
+            $fallback_gallery = $this->General_model->getOne(
+                'retail_product_images',
+                array('product_id' => $id)
+            );
+            if ($fallback_gallery) {
+                $image = $fallback_gallery->image;
+                $this->General_model->delete('retail_product_images', array('id' => $fallback_gallery->id));
+            }
+        }
+
+        // Product must end up with at least one image
+        if (empty($image)) {
+            $this->session->set_flashdata('error', 'A product must have at least one image. Please upload a new image.');
+            redirect('retail/admin/product/edit/' . $id);
+            return;
         }
 
         $update = array(
@@ -359,6 +316,7 @@ class Product extends CI_Controller
             'gst_percent' => $this->input->post('gst_percent'),
             'hsn_code'    => $this->input->post('hsn_code', TRUE),
             'sku'         => $this->input->post('sku', TRUE),
+            'color'       => $this->input->post('color', TRUE),
             'stock'       => $this->input->post('stock'),
             'weight'      => (float) $this->input->post('weight') / 1000,
             'height'      => $this->input->post('height'),
@@ -369,7 +327,7 @@ class Product extends CI_Controller
 
         $this->General_model->update(
             'retail_products',
-            array('id' => $id, 'user_id' => $user_id),
+            array('id' => $id),
             $update
         );
 
@@ -379,14 +337,9 @@ class Product extends CI_Controller
 
     public function delete($id = 0)
     {
-        $user_id = $this->session->userdata('retail_id');
-
         $product = $this->General_model->getOne(
             'retail_products',
-            array(
-                'id' => $id,
-                'user_id' => $user_id
-            )
+            array('id' => $id)
         );
 
         if (!$product) {
@@ -399,28 +352,77 @@ class Product extends CI_Controller
             }
         }
 
-        // Delete all gallery images from disk
+        // Delete all gallery images from disk + their rows
         $gallery_images = $this->General_model->getAll('retail_product_images', array('product_id' => $id));
         foreach ($gallery_images as $img) {
             if (file_exists('./uploads/products/' . $img->image)) {
                 @unlink('./uploads/products/' . $img->image);
             }
         }
+        $this->General_model->delete('retail_product_images', array('product_id' => $id));
 
         $this->General_model->delete(
             'retail_products',
-            array(
-                'id' => $id,
-                'user_id' => $user_id
-            )
+            array('id' => $id)
         );
 
-        $this->session->set_flashdata(
-            'success',
-            'Product Deleted Successfully.'
-        );
+        $this->session->set_flashdata('success', 'Product Deleted Successfully.');
 
         redirect('retail/admin/product');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Helpers
+    |--------------------------------------------------------------------------
+    */
+    private function _set_product_rules()
+    {
+        $this->form_validation->set_rules('category_id', 'Category', 'required');
+        $this->form_validation->set_rules('name', 'Product Name', 'required|min_length[2]|max_length[200]');
+        $this->form_validation->set_rules('mrp', 'MRP', 'required|numeric|greater_than_equal_to[0]');
+        $this->form_validation->set_rules('price', 'Price', 'required|numeric|greater_than_equal_to[0]');
+        $this->form_validation->set_rules('stock', 'Stock', 'required|integer|greater_than_equal_to[0]');
+        $this->form_validation->set_rules(
+            'gst_percent',
+            'GST',
+            'required|integer|greater_than_equal_to[0]|less_than_equal_to[40]'
+        );
+        $this->form_validation->set_rules('hsn_code', 'HSN Code', 'trim|max_length[50]');
+        $this->form_validation->set_rules('sku', 'SKU', 'trim|max_length[100]');
+        $this->form_validation->set_rules('color', 'Color', 'trim|max_length[50]');
+        $this->form_validation->set_rules('weight', 'Weight', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('height', 'Height', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('width', 'Width', 'required|numeric|greater_than[0]');
+    }
+
+    // Active categories, plus the product's current category even if it is inactive
+    private function _get_categories($include_id = null)
+    {
+        $this->db->from('retail_categories');
+        $this->db->group_start();
+        $this->db->where('is_active', 1);
+        if (!empty($include_id)) {
+            $this->db->or_where('id', (int)$include_id);
+        }
+        $this->db->group_end();
+        $this->db->order_by('id', 'DESC');
+
+        return $this->db->get()->result();
+    }
+
+    private function _render_add($error = '')
+    {
+        $data['categories'] = $this->_get_categories();
+        $data['page_title'] = 'Add Product';
+
+        if ($error !== '') {
+            $data['error'] = $error;
+        }
+
+        $this->load->view('retail/header', $data);
+        $this->load->view('retail/product_add', $data);
+        $this->load->view('retail/footer', $data);
     }
 
     private function _upload_multiple_images($field_name)
