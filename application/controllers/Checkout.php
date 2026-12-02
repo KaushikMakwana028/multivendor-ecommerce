@@ -63,6 +63,8 @@ class Checkout extends CI_Controller
 
         // Shiprocket-based delivery charge calculation
         $delivery_charge = 0.00;
+        $has_address = false;
+        $delivery_charge_calculated = false;
 
         if ($address_id === null && $user_id > 0) {
             // Retrieve default address of user
@@ -78,6 +80,7 @@ class Checkout extends CI_Controller
         if ($address_id) {
             $addr = $this->db->get_where('retail_user_addresses', array('id' => $address_id))->row();
             if ($addr && !empty($addr->pincode)) {
+                $has_address = true;
                 try {
                     $this->load->library('shiprocket');
                     $pickup_pincode = $this->config->item('shiprocket_pickup_pincode') ?: '360001';
@@ -96,6 +99,7 @@ class Checkout extends CI_Controller
                         }
                         if ($cheapest_rate !== null) {
                             $delivery_charge = (float) $cheapest_rate;
+                            $delivery_charge_calculated = true;
                         }
                     }
                 } catch (Exception $e) {
@@ -109,14 +113,16 @@ class Checkout extends CI_Controller
         return array(
             'items' => $items,
             'totals' => (object) array(
-                'total_items_count' => $total_items_count,
-                'total_weight'      => $total_weight,
-                'total_mrp'         => $total_mrp,
-                'subtotal'          => $subtotal,
-                'total_gst'         => $total_gst,
-                'discount'          => $discount,
-                'delivery_charge'   => $delivery_charge,
-                'grand_total'       => $grand_total
+                'total_items_count'          => $total_items_count,
+                'total_weight'               => $total_weight,
+                'total_mrp'                  => $total_mrp,
+                'subtotal'                   => $subtotal,
+                'total_gst'                  => $total_gst,
+                'discount'                   => $discount,
+                'delivery_charge'            => $delivery_charge,
+                'has_address'                => $has_address,
+                'delivery_charge_calculated' => $delivery_charge_calculated,
+                'grand_total'                => $grand_total
             )
         );
     }
@@ -149,7 +155,13 @@ class Checkout extends CI_Controller
         $cart_data = $this->get_checkout_totals($address_id, $payment_method);
         $totals = $cart_data['totals'];
 
-        $delivery_charge_html = ($totals->delivery_charge == 0) ? '<span class="text-success fw-semibold">FREE</span>' : '₹' . number_format($totals->delivery_charge, 2);
+        if (empty($totals->has_address) || empty($totals->delivery_charge_calculated)) {
+            $delivery_charge_html = '<span class="text-warning fw-semibold">As per address</span>';
+        } elseif ($totals->delivery_charge == 0) {
+            $delivery_charge_html = '<span class="text-success fw-semibold">FREE</span>';
+        } else {
+            $delivery_charge_html = '₹' . number_format($totals->delivery_charge, 2);
+        }
         $grand_total_html = '₹' . number_format($totals->grand_total, 2);
 
         $this->send_json_response(TRUE, 'Totals calculated', [
@@ -168,6 +180,9 @@ class Checkout extends CI_Controller
         if ($user_id <= 0) {
             redirect('cart');
         }
+
+        // Clear any abandoned online payment intent when loading checkout fresh
+        $this->session->unset_userdata('pending_online_checkout');
 
         // Strict validation: non-empty cart
         $cart_count = $this->General_model->getCount('retail_cart_items', array('user_id' => $user_id));
@@ -253,80 +268,65 @@ class Checkout extends CI_Controller
             }
         }
 
-        // Generate unique order ID
-        $order_number = 'GMB-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 4));
-
-        // Get the retailer (seller) ID from the first product in the cart
-        $retailer_id = $user_id;
-        if (!empty($cart_data['items'])) {
-            $first_item = $cart_data['items'][0];
-            $product = $this->General_model->getOne('retail_products', array('id' => $first_item->product_id));
-            if ($product && isset($product->user_id)) {
-                $retailer_id = (int) $product->user_id;
-            }
-        }
-
-        // Start transaction
-        $this->db->trans_start();
-
-        // Create main order record
-        $order_data = array(
-            'retailer_id'     => $retailer_id,
-            'user_id'         => $user_id,
-            'address_id'      => $address_id,
-            'order_number'    => $order_number,
-            'subtotal'        => $totals->subtotal,
-            'gst_amount'      => $totals->total_gst,
-            'delivery_charge' => $totals->delivery_charge,
-            'discount'        => $totals->discount,
-            'total_amount'    => $totals->grand_total,
-            'total_items'     => $totals->total_items_count,
-            'payment_method'  => $payment_method,
-            'payment_status'  => 'pending',
-            'status'          => 'pending',
-            'notes'           => $notes ?: null,
-            'created_at'      => date('Y-m-d H:i:s'),
-            'updated_at'      => date('Y-m-d H:i:s')
-        );
-
-        $order_id = $this->General_model->insert('retail_orders', $order_data);
-
-        // Add order items and deduct stock
-        foreach ($cart_data['items'] as $item) {
-            $this->General_model->insert('retail_order_items', array(
-                'order_id'      => $order_id,
-                'product_id'    => $item->product_id,
-                'product_name'  => $item->name,
-                'product_image' => $item->image,
-                'price'         => $item->price,
-                'gst_percent'   => $item->gst_percent,
-                'gst_amount'    => ($item->price * $item->gst_percent / 100),
-                'quantity'      => $item->quantity,
-                'subtotal'      => $item->line_subtotal,
-                'created_at'    => date('Y-m-d H:i:s')
-            ));
-
-            // Deduct stock
-            $new_stock = max(0, $item->stock_quantity - $item->quantity);
-            $this->General_model->update('retail_products', array('id' => $item->product_id), array('stock' => $new_stock));
-        }
-
-        // Add order history for pending status
-        $this->General_model->insert('retail_order_status_history', array(
-            'order_id'   => $order_id,
-            'status'     => 'pending',
-            'remarks'    => 'Order placed and pending confirmation.',
-            'changed_by' => 'retailer',
-            'created_at' => date('Y-m-d H:i:s')
-        ));
-
         // Branch by payment type
         if ($payment_method === 'cod') {
-            // Update order status directly to processing
-            $this->General_model->update('retail_orders', array('id' => $order_id), array(
-                'status'     => 'processing',
-                'updated_at' => date('Y-m-d H:i:s')
-            ));
+            // Generate unique order ID
+            $order_number = 'GMB-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 4));
+
+            // Get the retailer (seller) ID from the first product in the cart
+            $retailer_id = $user_id;
+            if (!empty($cart_data['items'])) {
+                $first_item = $cart_data['items'][0];
+                $product = $this->General_model->getOne('retail_products', array('id' => $first_item->product_id));
+                if ($product && isset($product->user_id)) {
+                    $retailer_id = (int) $product->user_id;
+                }
+            }
+
+            // Start transaction
+            $this->db->trans_start();
+
+            // Create main order record
+            $order_data = array(
+                'retailer_id'     => $retailer_id,
+                'user_id'         => $user_id,
+                'address_id'      => $address_id,
+                'order_number'    => $order_number,
+                'subtotal'        => $totals->subtotal,
+                'gst_amount'      => $totals->total_gst,
+                'delivery_charge' => $totals->delivery_charge,
+                'discount'        => $totals->discount,
+                'total_amount'    => $totals->grand_total,
+                'total_items'     => $totals->total_items_count,
+                'payment_method'  => 'cod',
+                'payment_status'  => 'pending',
+                'status'          => 'processing',
+                'notes'           => $notes ?: null,
+                'created_at'      => date('Y-m-d H:i:s'),
+                'updated_at'      => date('Y-m-d H:i:s')
+            );
+
+            $order_id = $this->General_model->insert('retail_orders', $order_data);
+
+            // Add order items and deduct stock
+            foreach ($cart_data['items'] as $item) {
+                $this->General_model->insert('retail_order_items', array(
+                    'order_id'      => $order_id,
+                    'product_id'    => $item->product_id,
+                    'product_name'  => $item->name,
+                    'product_image' => $item->image,
+                    'price'         => $item->price,
+                    'gst_percent'   => $item->gst_percent,
+                    'gst_amount'    => ($item->price * $item->gst_percent / 100),
+                    'quantity'      => $item->quantity,
+                    'subtotal'      => $item->line_subtotal,
+                    'created_at'    => date('Y-m-d H:i:s')
+                ));
+
+                // Deduct stock
+                $new_stock = max(0, $item->stock_quantity - $item->quantity);
+                $this->General_model->update('retail_products', array('id' => $item->product_id), array('stock' => $new_stock));
+            }
 
             // Log processing status in status history
             $this->General_model->insert('retail_order_status_history', array(
@@ -346,7 +346,7 @@ class Checkout extends CI_Controller
             if ($this->db->trans_status() === FALSE) {
                 $this->send_json_response(FALSE, 'Order database submission failed. Please try again.');
             } else {
-                // Sync B2B order to Shiprocket library
+                // Sync order to Shiprocket library
                 $this->sync_to_shiprocket($order_id);
 
                 $this->send_json_response(TRUE, 'Order placed successfully via COD.', array(
@@ -355,25 +355,28 @@ class Checkout extends CI_Controller
                 ));
             }
         } else {
-            // Online Payment via Razorpay
+            // Online Payment via Razorpay: create Razorpay order ONLY (do NOT create DB order until payment succeeds)
             $this->config->load('razorpay');
             $key_id     = config_item('razorpay_key_id');
             $key_secret = config_item('razorpay_key_secret');
 
-            // $amount_in_paise = (int) round($totals->grand_total * 100);
-            $amount_in_paise = 100; // TEMP: hardcoded to ₹1 for testing
+            $amount_in_paise = (int) round($totals->grand_total * 100);
+            if ($amount_in_paise < 100) {
+                $this->send_json_response(FALSE, 'Order amount must be at least ₹1.00 for online payment.');
+                return;
+            }
 
             $payload = array(
                 'amount'   => $amount_in_paise,
                 'currency' => 'INR',
-                'receipt'  => 'order_rcpt_' . $order_id,
+                'receipt'  => 'rcpt_' . $user_id . '_' . time(),
                 'notes'    => array(
-                    'order_id' => (string) $order_id,
-                    'user_id'  => (string) $user_id
+                    'user_id'    => (string) $user_id,
+                    'address_id' => (string) $address_id
                 )
             );
 
-            // Create Order via cURL
+            // Create Razorpay Order via cURL
             $ch = curl_init('https://api.razorpay.com/v1/orders');
             curl_setopt($ch, CURLOPT_USERPWD, $key_id . ':' . $key_secret);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -388,41 +391,36 @@ class Checkout extends CI_Controller
             $response_data = json_decode($result, true);
 
             if ($http_code !== 200 || empty($response_data['id'])) {
-                // Rollback database modifications
-                $this->db->trans_rollback();
                 $this->send_json_response(FALSE, 'Payment gateway initialization failed. Please try again later.');
                 return;
             }
 
-            // Save Razorpay order ID
-            $this->General_model->update('retail_orders', array('id' => $order_id), array(
+            // Store pending online checkout intent in session until payment is verified
+            $this->session->set_userdata('pending_online_checkout', array(
+                'user_id'           => $user_id,
+                'address_id'        => $address_id,
+                'notes'             => $notes ?: null,
                 'razorpay_order_id' => $response_data['id'],
-                'updated_at'        => date('Y-m-d H:i:s')
+                'created_at'        => time()
             ));
 
-            $this->db->trans_complete();
+            // Get customer data for prefill
+            $user = $this->General_model->getOne('retail_users', array('id' => $user_id));
 
-            if ($this->db->trans_status() === FALSE) {
-                $this->send_json_response(FALSE, 'Order database submission failed. Please try again.');
-            } else {
-                // Get customer data for prefill
-                $user = $this->General_model->getOne('retail_users', array('id' => $user_id));
-
-                $this->send_json_response(TRUE, 'Razorpay order created.', array(
-                    'payment_method'    => 'online',
-                    'razorpay_order_id' => $response_data['id'],
-                    'key_id'            => $key_id,
-                    'amount'            => $amount_in_paise,
-                    'currency'          => 'INR',
-                    'company_name'      => 'Ghanshyam Murti Bhandar',
-                    'description'       => 'Order ' . $order_number,
-                    'prefill'           => array(
-                        'name'    => $user->name,
-                        'email'   => $user->email,
-                        'contact' => $user->mobile
-                    )
-                ));
-            }
+            $this->send_json_response(TRUE, 'Razorpay order created.', array(
+                'payment_method'    => 'online',
+                'razorpay_order_id' => $response_data['id'],
+                'key_id'            => $key_id,
+                'amount'            => $amount_in_paise,
+                'currency'          => 'INR',
+                'company_name'      => 'Ghanshyam Murti Bhandar',
+                'description'       => 'Order Payment',
+                'prefill'           => array(
+                    'name'    => $user->name,
+                    'email'   => $user->email,
+                    'contact' => $user->mobile
+                )
+            ));
         }
     }
 
@@ -443,24 +441,24 @@ class Checkout extends CI_Controller
             return;
         }
 
-        // Fetch order
-        $order = $this->General_model->getOne('retail_orders', array('razorpay_order_id' => $razorpay_order_id, 'user_id' => $user_id));
-        if (!$order) {
-            $this->send_json_response(FALSE, 'Associated order details could not be found.');
-            return;
-        }
-
         $this->config->load('razorpay');
         $key_secret = config_item('razorpay_key_secret');
 
         // Signature verification (HMAC SHA256)
         $expected_signature = hash_hmac('sha256', $razorpay_order_id . '|' . $razorpay_payment_id, $key_secret);
 
-        if (hash_equals($expected_signature, $razorpay_signature)) {
+        if (!hash_equals($expected_signature, $razorpay_signature)) {
+            $this->send_json_response(FALSE, 'Signature mismatch. Payment verification failed.');
+            return;
+        }
+
+        // Check if an order already exists for this Razorpay order ID (e.g. retry_payment flow)
+        $existing_order = $this->General_model->getOne('retail_orders', array('razorpay_order_id' => $razorpay_order_id, 'user_id' => $user_id));
+
+        if ($existing_order) {
             $this->db->trans_start();
 
-            // Set order status to processing and payment to paid
-            $this->General_model->update('retail_orders', array('id' => $order->id), array(
+            $this->General_model->update('retail_orders', array('id' => $existing_order->id), array(
                 'status'              => 'processing',
                 'payment_status'      => 'paid',
                 'razorpay_payment_id' => $razorpay_payment_id,
@@ -468,32 +466,125 @@ class Checkout extends CI_Controller
                 'updated_at'          => date('Y-m-d H:i:s')
             ));
 
-            // Log processing status in status history
             $this->General_model->insert('retail_order_status_history', array(
-                'order_id'   => $order->id,
+                'order_id'   => $existing_order->id,
                 'status'     => 'processing',
                 'remarks'    => 'Online Payment verified successfully.',
                 'changed_by' => 'system',
                 'created_at' => date('Y-m-d H:i:s')
             ));
 
-            // Clear database cart
             $this->General_model->delete('retail_cart_items', array('user_id' => $user_id));
-
             $this->db->trans_complete();
 
             if ($this->db->trans_status() === FALSE) {
                 $this->send_json_response(FALSE, 'Failed to complete order submission.');
             } else {
-                // Sync B2B order to Shiprocket library
-                $this->sync_to_shiprocket($order->id);
-
+                $this->sync_to_shiprocket($existing_order->id);
                 $this->send_json_response(TRUE, 'Payment verification successful!', array(
                     'redirect' => site_url('profile?tab=orders')
                 ));
             }
+            return;
+        }
+
+        // New online checkout flow: create the order ONLY now after payment is verified
+        $pending = $this->session->userdata('pending_online_checkout');
+        if (empty($pending) || ($pending['razorpay_order_id'] ?? '') !== $razorpay_order_id || (int)($pending['user_id'] ?? 0) !== $user_id) {
+            $this->send_json_response(FALSE, 'Checkout session expired or mismatched. Please contact support if amount was debited.');
+            return;
+        }
+
+        $address_id = (int) $pending['address_id'];
+        $notes      = $pending['notes'] ?? null;
+
+        $address = $this->General_model->getOne('retail_user_addresses', array('id' => $address_id, 'user_id' => $user_id));
+        if (!$address) {
+            $this->send_json_response(FALSE, 'Shipping address could not be found.');
+            return;
+        }
+
+        $cart_data = $this->get_checkout_totals($address_id, 'online');
+        if (empty($cart_data['items'])) {
+            $this->send_json_response(FALSE, 'Your cart is empty.');
+            return;
+        }
+        $totals = $cart_data['totals'];
+
+        $order_number = 'GMB-' . date('Ymd') . '-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 4));
+
+        $retailer_id = $user_id;
+        $first_item = $cart_data['items'][0];
+        $product = $this->General_model->getOne('retail_products', array('id' => $first_item->product_id));
+        if ($product && isset($product->user_id)) {
+            $retailer_id = (int) $product->user_id;
+        }
+
+        $this->db->trans_start();
+
+        $order_data = array(
+            'retailer_id'         => $retailer_id,
+            'user_id'             => $user_id,
+            'address_id'          => $address_id,
+            'order_number'        => $order_number,
+            'subtotal'            => $totals->subtotal,
+            'gst_amount'          => $totals->total_gst,
+            'delivery_charge'     => $totals->delivery_charge,
+            'discount'            => $totals->discount,
+            'total_amount'        => $totals->grand_total,
+            'total_items'         => $totals->total_items_count,
+            'payment_method'      => 'online',
+            'payment_status'      => 'paid',
+            'status'              => 'processing',
+            'razorpay_order_id'   => $razorpay_order_id,
+            'razorpay_payment_id' => $razorpay_payment_id,
+            'razorpay_signature'  => $razorpay_signature,
+            'notes'               => $notes,
+            'created_at'          => date('Y-m-d H:i:s'),
+            'updated_at'          => date('Y-m-d H:i:s')
+        );
+
+        $order_id = $this->General_model->insert('retail_orders', $order_data);
+
+        foreach ($cart_data['items'] as $item) {
+            $this->General_model->insert('retail_order_items', array(
+                'order_id'      => $order_id,
+                'product_id'    => $item->product_id,
+                'product_name'  => $item->name,
+                'product_image' => $item->image,
+                'price'         => $item->price,
+                'gst_percent'   => $item->gst_percent,
+                'gst_amount'    => ($item->price * $item->gst_percent / 100),
+                'quantity'      => $item->quantity,
+                'subtotal'      => $item->line_subtotal,
+                'created_at'    => date('Y-m-d H:i:s')
+            ));
+
+            $new_stock = max(0, $item->stock_quantity - $item->quantity);
+            $this->General_model->update('retail_products', array('id' => $item->product_id), array('stock' => $new_stock));
+        }
+
+        $this->General_model->insert('retail_order_status_history', array(
+            'order_id'   => $order_id,
+            'status'     => 'processing',
+            'remarks'    => 'Online Payment verified and order placed successfully.',
+            'changed_by' => 'system',
+            'created_at' => date('Y-m-d H:i:s')
+        ));
+
+        $this->General_model->delete('retail_cart_items', array('user_id' => $user_id));
+        $this->session->unset_userdata('pending_online_checkout');
+
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === FALSE) {
+            $this->send_json_response(FALSE, 'Failed to complete order submission.');
         } else {
-            $this->send_json_response(FALSE, 'Signature mismatch. Payment verification failed.');
+            $this->sync_to_shiprocket($order_id);
+
+            $this->send_json_response(TRUE, 'Payment verification successful!', array(
+                'redirect' => site_url('profile?tab=orders')
+            ));
         }
     }
 

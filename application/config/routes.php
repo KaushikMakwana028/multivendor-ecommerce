@@ -85,6 +85,7 @@ $route['cart/update']                           = 'Cart/update';
 $route['cart/get_drawer_data']                  = 'Cart/get_drawer_data';
 $route['cart/remove/(:num)']                    = 'Cart/remove/$1';
 $route['cart/clear']                            = 'Cart/clear';
+$route['cart/set_delivery_address']             = 'Cart/set_delivery_address';
 $route['checkout']                              = 'Checkout/index';
 $route['checkout/place_order']                  = 'Checkout/place_order';
 $route['checkout/verify_payment']               = 'Checkout/verify_payment';

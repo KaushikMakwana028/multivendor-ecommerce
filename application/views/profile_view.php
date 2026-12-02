@@ -1,12 +1,11 @@
 <style>
-    /* --- B2B Dashboard Theme Custom Styles --- */
+    /* --- Dashboard Theme Custom Styles --- */
     .dashboard-bg {
-        background-color: var(--bg-dark) !important;
+        background-color: transparent !important;
         color: var(--text-primary) !important;
-        min-height: 80vh;
-        margin-top: -24px; /* offset standard padding */
-        padding-top: 40px;
-        padding-bottom: 60px;
+        min-height: 75vh;
+        padding-top: 28px;
+        padding-bottom: 50px;
     }
 
     .dashboard-container {
@@ -441,10 +440,28 @@
     .order-actions-row {
         display: flex;
         align-items: center;
-        gap: 10px;
+        flex-wrap: wrap;
+        gap: 8px;
         border-top: 1px solid #1f1f23;
-        padding-top: 15px;
-        margin-top: 15px;
+        padding-top: 14px;
+        margin-top: 14px;
+    }
+
+    @media (max-width: 767.98px) {
+        .content-card {
+            padding: 18px 16px;
+        }
+        .content-header-title {
+            font-size: 21px;
+            margin-bottom: 18px;
+        }
+        .order-card {
+            padding: 16px;
+        }
+        .btn-order-action {
+            font-size: 12px;
+            padding: 7px 11px;
+        }
     }
 
     .btn-order-action {
@@ -843,18 +860,18 @@
                         </form>
 
                         <h3 class="sidebar-username"><?php echo htmlspecialchars($user->name); ?></h3>
-                        <p class="sidebar-userrole"><?php echo ($user->role == 1) ? 'B2B Retailer' : 'Regular Customer'; ?></p>
+                        <p class="sidebar-userrole"><?php echo ($user->role == 1) ? 'Store Admin' : 'Customer'; ?></p>
                     </div>
 
                     <!-- Sidebar Tab Switchers Navigation -->
                     <div class="sidebar-nav">
-                        <button class="tab-btn-link <?php echo ($active_tab == 'profile') ? 'active' : ''; ?>" onclick="switchTab('profile')">
+                        <button class="tab-btn-link <?php echo ($active_tab == 'profile') ? 'active' : ''; ?>" data-tab="profile" onclick="switchTab('profile', this)">
                             <i class="fa-solid fa-user-circle"></i> Profile Info
                         </button>
-                        <button class="tab-btn-link <?php echo ($active_tab == 'addresses') ? 'active' : ''; ?>" onclick="switchTab('addresses')">
+                        <button class="tab-btn-link <?php echo ($active_tab == 'addresses') ? 'active' : ''; ?>" data-tab="addresses" onclick="switchTab('addresses', this)">
                             <i class="fa-solid fa-map-location-dot"></i> Saved Addresses
                         </button>
-                        <button class="tab-btn-link <?php echo ($active_tab == 'orders') ? 'active' : ''; ?>" onclick="switchTab('orders')">
+                        <button class="tab-btn-link <?php echo ($active_tab == 'orders') ? 'active' : ''; ?>" data-tab="orders" onclick="switchTab('orders', this)">
                             <i class="fa-solid fa-receipt"></i> My Orders
                         </button>
                         
@@ -1135,7 +1152,7 @@
 <!-- SweetAlert2 + Tab Switch + Forms handling JS -->
 <script>
     // Tab switching controller
-    function switchTab(tabId) {
+    function switchTab(tabId, triggerBtn) {
         // Toggle view containers
         document.querySelectorAll('.tab-content-panel').forEach(panel => {
             panel.classList.add('d-none');
@@ -1146,9 +1163,9 @@
         document.querySelectorAll('.tab-btn-link').forEach(btn => {
             btn.classList.remove('active');
         });
-        
-        // Find click trigger button
-        event.currentTarget.classList.add('active');
+
+        const activeBtn = triggerBtn || document.querySelector(`.tab-btn-link[data-tab="${tabId}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
 
         // Push state parameter to URL without reloading to support back button
         const url = new URL(window.location);
@@ -1160,7 +1177,7 @@
     function confirmSignout() {
         Swal.fire({
             title: 'Sign Out?',
-            text: 'Are you sure you want to end your retailer session?',
+            text: 'Are you sure you want to sign out of your account?',
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: '#dc2626',
@@ -1978,7 +1995,7 @@
                 cancelButtonText: '<i class="fa-solid fa-file-invoice-dollar me-1"></i> View Invoice',
                 reverseButtons: false,
                 customClass: {
-                    popup: 'border border-dark gold-glow'
+                    popup: 'border border-dark gold-glow order-details-swal-popup'
                 },
                 didOpen: () => {
                     const container = Swal.getHtmlContainer();

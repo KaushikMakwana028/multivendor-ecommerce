@@ -1,25 +1,24 @@
 <style>
     .success-bg {
-        background-color: #09090b !important;
+        background-color: transparent !important;
         color: #f4f4f5 !important;
-        min-height: 80vh;
-        margin-top: -24px;
-        padding-top: 60px;
-        padding-bottom: 60px;
+        min-height: 75vh;
+        padding: 40px 16px 60px;
         display: flex;
         align-items: center;
         justify-content: center;
     }
 
     .success-card {
-        background-color: #18181b;
-        border: 1px solid #27272a;
-        border-radius: 12px;
-        padding: 45px 30px;
+        background-color: var(--card-glass);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--gold-border);
+        border-radius: 18px;
+        padding: 38px 26px;
         max-width: 600px;
         width: 100%;
         text-align: center;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
     }
 
     .success-icon-wrap {
@@ -91,12 +90,24 @@
         background-color: transparent;
         border: 1px solid #27272a;
         color: #a1a1aa !important;
-        margin-left: 12px;
     }
 
     .btn-success-secondary:hover {
-        border-color: #3f3f46;
+        border-color: var(--gold);
         color: #f4f4f5 !important;
+    }
+
+    @media (max-width: 575.98px) {
+        .success-card {
+            padding: 28px 18px;
+        }
+        .success-actions-wrap {
+            flex-direction: column;
+        }
+        .success-actions-wrap .btn-success-action {
+            width: 100%;
+            justify-content: center;
+        }
     }
 </style>
 
@@ -107,7 +118,7 @@
         </div>
         
         <h1 class="success-heading">Order Confirmed!</h1>
-        <p class="text-secondary" style="font-size: 15px;">Thank you for shopping with Ghanshyam Murti Bhandar. Your B2B order has been recorded and is currently being processed.</p>
+        <p class="text-secondary" style="font-size: 15px;">Thank you for shopping with Ghanshyam Murti Bhandar. Your order has been recorded and is currently being processed.</p>
 
         <!-- Order Information Box -->
         <div class="order-details-box">
@@ -129,7 +140,7 @@
             </div>
         </div>
 
-        <div class="d-flex justify-content-center align-items-center mt-4">
+        <div class="d-flex justify-content-center align-items-center flex-wrap gap-3 mt-4 success-actions-wrap">
             <a href="<?php echo site_url('profile?tab=orders'); ?>" class="btn-success-action btn-success-primary">
                 <i class="fa-solid fa-receipt"></i> View My Orders
             </a>

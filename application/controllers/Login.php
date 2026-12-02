@@ -187,9 +187,9 @@ class Login extends CI_Controller
         $email     = trim($this->input->post('email', TRUE) ?? '');
         $mobile    = trim($this->input->post('mobile', TRUE) ?? '');
 
-        // Validation
-        if (empty($name) || empty($shop_name) || empty($email) || empty($mobile)) {
-            $this->send_json_response(FALSE, 'All fields are required.');
+        // Validation (shop_name is optional for customers)
+        if (empty($name) || empty($email) || empty($mobile)) {
+            $this->send_json_response(FALSE, 'Name, email, and mobile number are required.');
             return;
         }
 

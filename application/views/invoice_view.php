@@ -97,6 +97,20 @@
             font-size: 12px;
         }
 
+        /* Mobile responsiveness */
+        @media (max-width: 767.98px) {
+            body {
+                padding: 12px;
+            }
+            .invoice-box {
+                padding: 16px;
+            }
+            .summary-box {
+                float: none;
+                width: 100%;
+            }
+        }
+
         /* Print styles optimization */
         @media print {
             body {
@@ -139,7 +153,7 @@
 
         <!-- Meta Row & Bill To details -->
         <div class="row g-4 mb-4">
-            <div class="col-6">
+            <div class="col-12 col-md-6">
                 <div class="section-title">Bill To</div>
                 <strong style="font-size: 14px;"><?php echo htmlspecialchars($address->full_name ?? $user->name); ?></strong><br>
                 <?php if (!empty($user->shop_name)): ?>
@@ -156,7 +170,7 @@
                 </span>
             </div>
             
-            <div class="col-6">
+            <div class="col-12 col-md-6">
                 <div class="section-title">Invoice Information</div>
                 <table class="table table-sm table-borderless m-0" style="font-size: 12.5px;">
                     <tbody>
@@ -182,6 +196,7 @@
         </div>
 
         <!-- Products table list -->
+        <div class="table-responsive">
         <table class="table table-bordered table-products mt-4">
             <thead>
                 <tr>
@@ -214,16 +229,17 @@
                 <?php endif; ?>
             </tbody>
         </table>
+        </div>
 
         <!-- Summary details block -->
-        <div class="row mt-4">
-            <div class="col-6">
+        <div class="row mt-4 g-3">
+            <div class="col-12 col-md-6 order-2 order-md-1">
                 <div class="no-print mt-3">
                     <button onclick="window.print()" class="btn btn-danger btn-sm" style="background-color: #dc2626;"><i class="fas fa-print me-1"></i> Print Invoice</button>
                     <button onclick="window.close()" class="btn btn-secondary btn-sm ms-2">Close Page</button>
                 </div>
             </div>
-            <div class="col-6">
+            <div class="col-12 col-md-6 order-1 order-md-2">
                 <div class="summary-box">
                     <div class="summary-row">
                         <span class="text-secondary">Subtotal (Excl. GST):</span>

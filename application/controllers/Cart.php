@@ -96,19 +96,31 @@ class Cart extends CI_Controller
 
         $discount = ($total_mrp > $subtotal) ? ($total_mrp - $subtotal) : 0.00;
         
-        // Delivery Charge: Fetch dynamic rate from Shiprocket using default address
+        // Delivery Charge: Fetch dynamic rate from Shiprocket using selected/default address
         $delivery_charge = 0.00;
-        if ($user_id > 0) {
-            $default_addr = $this->db->where(array('user_id' => $user_id, 'is_default' => 1))->get('retail_user_addresses')->row();
-            if (!$default_addr) {
-                $default_addr = $this->db->where('user_id', $user_id)->order_by('id', 'DESC')->limit(1)->get('retail_user_addresses')->row();
+        $has_address = false;
+        $delivery_charge_calculated = false;
+        $selected_addr = null;
+
+        if ($user_id > 0 && !empty($items)) {
+            $session_addr_id = (int) $this->session->userdata('cart_address_id');
+            if ($session_addr_id > 0) {
+                $selected_addr = $this->db->get_where('retail_user_addresses', array('id' => $session_addr_id, 'user_id' => $user_id))->row();
             }
-            if ($default_addr && !empty($default_addr->pincode)) {
+            if (!$selected_addr) {
+                $selected_addr = $this->db->where(array('user_id' => $user_id, 'is_default' => 1))->get('retail_user_addresses')->row();
+            }
+            if (!$selected_addr) {
+                $selected_addr = $this->db->where('user_id', $user_id)->order_by('id', 'DESC')->limit(1)->get('retail_user_addresses')->row();
+            }
+
+            if ($selected_addr && !empty($selected_addr->pincode)) {
+                $has_address = true;
                 try {
                     $this->load->library('shiprocket');
                     $pickup_pincode = $this->config->item('shiprocket_pickup_pincode') ?: '360001';
-                    $result = $this->shiprocket->check_serviceability($pickup_pincode, $default_addr->pincode, $total_weight ?: 0.5, 0);
-                    
+                    $result = $this->shiprocket->check_serviceability($pickup_pincode, $selected_addr->pincode, $total_weight ?: 0.5, 0);
+
                     if (isset($result['data']['available_courier_companies']) && is_array($result['data']['available_courier_companies'])) {
                         $cheapest_rate = null;
                         foreach ($result['data']['available_courier_companies'] as $courier) {
@@ -121,6 +133,7 @@ class Cart extends CI_Controller
                         }
                         if ($cheapest_rate !== null) {
                             $delivery_charge = (float) $cheapest_rate;
+                            $delivery_charge_calculated = true;
                         }
                     }
                 } catch (Exception $e) {
@@ -128,18 +141,23 @@ class Cart extends CI_Controller
                 }
             }
         }
-        
+
         $grand_total = $subtotal + $total_gst + $delivery_charge;
 
         $totals = (object) array(
-            'total_items_count' => $total_items_count,
-            'total_weight'      => $total_weight,
-            'total_mrp'         => $total_mrp,
-            'subtotal'          => $subtotal,
-            'total_gst'         => $total_gst,
-            'discount'          => $discount,
-            'delivery_charge'   => $delivery_charge,
-            'grand_total'       => $grand_total
+            'total_items_count'          => $total_items_count,
+            'total_weight'               => $total_weight,
+            'total_mrp'                  => $total_mrp,
+            'subtotal'                   => $subtotal,
+            'total_gst'                  => $total_gst,
+            'discount'                   => $discount,
+            'delivery_charge'            => $delivery_charge,
+            'has_address'                => $has_address,
+            'delivery_charge_calculated' => $delivery_charge_calculated,
+            'selected_address_id'        => $selected_addr ? (int) $selected_addr->id : 0,
+            'delivery_city'              => $selected_addr ? (string) ($selected_addr->city ?? '') : '',
+            'delivery_pincode'           => $selected_addr ? (string) ($selected_addr->pincode ?? '') : '',
+            'grand_total'                => $grand_total
         );
 
         return array('items' => $items, 'totals' => $totals);
@@ -164,13 +182,46 @@ class Cart extends CI_Controller
         $cart_data = $this->get_cart_items_and_totals();
         $data['items'] = $cart_data['items'];
         $data['totals'] = $cart_data['totals'];
-        
+
         $user_id = $this->get_logged_in_user_id();
+        $data['addresses'] = array();
+        if ($user_id > 0) {
+            $data['addresses'] = $this->db
+                ->order_by('is_default', 'DESC')
+                ->order_by('id', 'DESC')
+                ->get_where('retail_user_addresses', array('user_id' => $user_id))
+                ->result();
+        }
+
         $data['cart_count'] = $cart_data['totals']->total_items_count;
 
         $this->load->view('header', $data);
         $this->load->view('cart_view', $data);
         $this->load->view('footer', $data);
+    }
+
+    public function set_delivery_address()
+    {
+        $user_id = $this->get_logged_in_user_id();
+        if ($user_id <= 0) {
+            $this->send_json_response(FALSE, 'Please login to select a delivery address.');
+            return;
+        }
+
+        $address_id = (int) $this->input->post('address_id');
+        $addr = $this->db->get_where('retail_user_addresses', array('id' => $address_id, 'user_id' => $user_id))->row();
+        if (!$addr) {
+            $this->send_json_response(FALSE, 'Selected address not found.');
+            return;
+        }
+
+        $this->session->set_userdata('cart_address_id', $address_id);
+        $cart_data = $this->get_cart_items_and_totals();
+
+        $this->send_json_response(TRUE, 'Delivery estimate updated.', array(
+            'totals'     => $cart_data['totals'],
+            'cart_count' => $cart_data['totals']->total_items_count
+        ));
     }
 
     public function add()

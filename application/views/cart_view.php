@@ -1,35 +1,38 @@
 <style>
-    /* --- B2B Cart Page Styling --- */
+    /* --- Cart Page Styling --- */
     .cart-bg {
-        background-color: var(--bg-dark) !important;
+        background-color: transparent !important;
         color: var(--text-primary) !important;
-        min-height: 80vh;
-        margin-top: -24px; /* offset standard padding */
-        padding-top: 40px;
-        padding-bottom: 60px;
+        min-height: 75vh;
+        padding-top: 28px;
+        padding-bottom: 50px;
     }
 
     .cart-card {
         background-color: var(--card-glass);
         backdrop-filter: blur(12px);
         border: 1px solid var(--border-dark);
-        border-radius: 12px;
-        padding: 24px;
+        border-radius: 16px;
+        padding: 20px;
         margin-bottom: 24px;
     }
 
     .cart-item-row {
-        background-color: rgba(9, 9, 11, 0.4);
+        background-color: rgba(255, 255, 255, 0.02);
         border: 1px solid var(--border-dark);
-        border-radius: 10px;
-        padding: 20px;
-        margin-bottom: 16px;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 15px;
+        gap: 14px;
         transition: all 0.25s;
+    }
+
+    .cart-item-row:last-child {
+        margin-bottom: 0;
     }
 
     .cart-item-row:hover {
@@ -39,8 +42,34 @@
     .cart-item-product {
         display: flex;
         align-items: center;
-        gap: 18px;
-        flex: 1 1 300px;
+        gap: 14px;
+        flex: 1 1 260px;
+        min-width: 0;
+    }
+
+    .cart-item-controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        justify-content: space-between;
+    }
+
+    @media (max-width: 575.98px) {
+        .cart-card {
+            padding: 14px;
+            border-radius: 14px;
+        }
+        .cart-item-row {
+            padding: 14px;
+        }
+        .cart-item-controls {
+            width: 100%;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-dark);
+        }
+        .cart-main-heading {
+            font-size: 24px !important;
+        }
     }
 
     .cart-item-img-wrap {
@@ -351,17 +380,21 @@
                                     
                                     <!-- Image and details -->
                                     <div class="cart-item-product">
-                                        <div class="cart-item-img-wrap">
+                                        <a href="<?php echo site_url('products/' . $item->product_id); ?>" class="cart-item-img-wrap">
                                             <?php if (!empty($item->image)): ?>
-                                                <img src="<?php echo base_url('uploads/products/' . $item->image); ?>" class="cart-item-img" alt="<?php echo htmlspecialchars($item->name); ?>">
+                                                <img src="<?php echo base_url('uploads/products/' . $item->image); ?>" class="cart-item-img" alt="<?php echo htmlspecialchars($item->name); ?>" onerror="this.src='<?php echo base_url('uploads/product_placeholder.png'); ?>'">
                                             <?php else: ?>
                                                 <img src="<?php echo base_url('uploads/product_placeholder.png'); ?>" class="cart-item-img" alt="Placeholder">
                                             <?php endif; ?>
-                                        </div>
-                                        <div class="cart-item-details">
-                                            <h4 class="cart-item-name"><?php echo htmlspecialchars($item->name); ?></h4>
+                                        </a>
+                                        <div class="cart-item-details" style="min-width: 0;">
+                                            <h4 class="cart-item-name">
+                                                <a href="<?php echo site_url('products/' . $item->product_id); ?>" class="text-white text-decoration-none">
+                                                    <?php echo htmlspecialchars($item->name); ?>
+                                                </a>
+                                            </h4>
                                             <div class="cart-item-weight">
-                                                <i class="fa-solid fa-scale-balanced text-secondary" style="font-size: 11px;"></i> 
+                                                <i class="fa-solid fa-scale-balanced text-secondary" style="font-size: 11px;"></i>
                                                 <span><?php echo floatval($item->weight); ?> kg</span>
                                             </div>
                                             <div class="cart-item-unit-price">
@@ -371,7 +404,7 @@
                                     </div>
 
                                     <!-- Quantity Input Controls -->
-                                    <div class="d-flex align-items-center gap-3">
+                                    <div class="cart-item-controls">
                                         <div class="cart-qty-group">
                                             <button type="button" onclick="changeQty(<?php echo $item->product_id; ?>, -1)" class="cart-qty-btn"><i class="fa-solid fa-minus"></i></button>
                                             <input type="number" 
@@ -415,12 +448,12 @@
 
                         <?php if ($totals->discount > 0): ?>
                             <div class="summary-row discount-row" id="summaryDiscountRow">
-                                <span>Discount (B2B Saving):</span>
+                                <span>Product Discount:</span>
                                 <span id="summaryDiscount">-₹<?php echo number_format($totals->discount, 2); ?></span>
                             </div>
                         <?php else: ?>
                             <div class="summary-row discount-row d-none" id="summaryDiscountRow">
-                                <span>Discount (B2B Saving):</span>
+                                <span>Product Discount:</span>
                                 <span id="summaryDiscount">-₹0.00</span>
                             </div>
                         <?php endif; ?>
@@ -440,10 +473,38 @@
                             <span id="summaryTotalWeight"><?php echo number_format($totals->total_weight, 2); ?> kg</span>
                         </div>
 
+                        <?php if ($this->session->userdata('retail_logged_in')): ?>
+                            <div class="mb-3 p-2 rounded-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-dark);">
+                                <?php if (!empty($addresses)): ?>
+                                    <label for="cartAddressSelect" class="d-block text-secondary mb-1" style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px;">
+                                        <i class="fa-solid fa-location-dot text-danger me-1"></i> Estimate Delivery For
+                                    </label>
+                                    <select id="cartAddressSelect" class="form-select form-select-sm bg-dark text-white border-secondary" style="font-size: 12.5px;" onchange="changeCartDeliveryAddress(this.value)">
+                                        <?php foreach ($addresses as $addr): ?>
+                                            <option value="<?php echo $addr->id; ?>" <?php echo ((int)$totals->selected_address_id === (int)$addr->id) ? 'selected' : ''; ?>>
+                                                <?php echo htmlspecialchars($addr->full_name . ' - ' . $addr->city . ' (' . $addr->pincode . ')'); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                <?php else: ?>
+                                    <div class="d-flex justify-content-between align-items-center" style="font-size: 12px;">
+                                        <span class="text-secondary"><i class="fa-solid fa-location-dot text-warning me-1"></i> No delivery address saved</span>
+                                        <a href="<?php echo site_url('profile?tab=addresses'); ?>" class="text-decoration-none fw-semibold" style="color: var(--gold);">Add Address</a>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+
                         <div class="summary-row">
                             <span>Delivery Charge (Shiprocket):</span>
                             <span id="summaryDeliveryCharge">
-                                <?php echo ($totals->delivery_charge == 0) ? '<span class="text-success fw-semibold">FREE</span>' : '₹' . number_format($totals->delivery_charge, 2); ?>
+                                <?php if (empty($totals->has_address) || empty($totals->delivery_charge_calculated)): ?>
+                                    <span class="text-warning fw-semibold">As per address</span>
+                                <?php elseif ($totals->delivery_charge == 0): ?>
+                                    <span class="text-success fw-semibold">FREE</span>
+                                <?php else: ?>
+                                    ₹<?php echo number_format($totals->delivery_charge, 2); ?>
+                                <?php endif; ?>
                             </span>
                         </div>
 
@@ -604,7 +665,9 @@
         document.getElementById('summaryGrandTotal').innerText = formatter.format(totals.grand_total);
         
         const deliveryChargeSpan = document.getElementById('summaryDeliveryCharge');
-        if (totals.delivery_charge == 0) {
+        if (!totals.has_address || !totals.delivery_charge_calculated) {
+            deliveryChargeSpan.innerHTML = '<span class="text-warning fw-semibold">As per address</span>';
+        } else if (totals.delivery_charge == 0) {
             deliveryChargeSpan.innerHTML = '<span class="text-success fw-semibold">FREE</span>';
         } else {
             deliveryChargeSpan.innerText = formatter.format(totals.delivery_charge);
@@ -616,6 +679,33 @@
             document.getElementById('summaryDiscount').innerText = '-' + formatter.format(totals.discount);
         } else {
             discountRow.classList.add('d-none');
+        }
+    }
+
+    async function changeCartDeliveryAddress(addressId) {
+        try {
+            const formData = new FormData();
+            formData.append('address_id', addressId);
+            formData.append(csrfName, csrfHash);
+
+            const response = await fetch("<?php echo site_url('cart/set_delivery_address'); ?>", {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            if (data.csrf_hash) {
+                csrfHash = data.csrf_hash;
+                document.querySelectorAll('input[name="' + data.csrf_name + '"]').forEach(inp => {
+                    inp.value = data.csrf_hash;
+                });
+            }
+
+            if (data.success && data.totals) {
+                updateSummaryLabels(data.totals);
+            }
+        } catch (e) {
+            console.error(e);
         }
     }
 

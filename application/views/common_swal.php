@@ -20,6 +20,11 @@
         font-family: inherit !important;
     }
 
+    .swal2-popup.order-details-swal-popup {
+        max-width: 860px !important;
+        width: 95% !important;
+    }
+
     .swal2-title.custom-swal-title,
     .swal2-title {
         color: #ffffff !important;

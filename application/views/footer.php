@@ -1,92 +1,167 @@
+    </main>
     <!-- Footer -->
     <?php
     $CI =& get_instance();
     $admin_info = null;
 
-    // 1. Check if retail_admins table exists and query it
     if ($CI->db->table_exists('retail_admins')) {
         $admin_info = $CI->db->order_by('id', 'ASC')->get('retail_admins')->row();
     }
-    
-    // 2. Fallback to retail_users role 1 (Admin/Retail Owner, NOT customer role 0)
     if (!$admin_info && $CI->db->table_exists('retail_users')) {
         $admin_info = $CI->db->get_where('retail_users', array('role' => 1))->row();
     }
-
-    // 3. Fallback to users role 1 (B2C Admin)
     if (!$admin_info && $CI->db->table_exists('users')) {
         $admin_info = $CI->db->get_where('users', array('role' => 1))->row();
     }
 
-    // Assign fallback constants if fields are empty
     $footer_address = !empty($admin_info->address) ? $admin_info->address : 'Rajkot, Gujarat, India';
     $footer_email   = !empty($admin_info->email) ? $admin_info->email : 'support@ghanshyammurtibhandar.com';
     $footer_phone   = !empty($admin_info->mobile) ? $admin_info->mobile : (!empty($admin_info->phone_number) ? $admin_info->phone_number : '+91 81603 48894');
     ?>
 
-    <footer class="footer-custom pt-5 pb-4 mt-5" style="border-top: 1px solid var(--border-dark); background-color: rgba(9, 9, 11, 0.95) !important;">
-        <div class="container text-center text-md-start">
-            <div class="row">
+    <footer class="footer-custom pt-5 pb-4 mt-5" style="border-top: 1px solid var(--border-dark); background: linear-gradient(180deg, rgba(13, 13, 16, 0.96) 0%, #070709 100%);">
+        <div class="container">
+            <div class="row g-4">
                 <!-- Brand details -->
-                <div class="col-md-4 col-lg-4 col-xl-4 mx-auto mt-3">
-                    <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar" class="mb-3" style="max-height: 40px;">
-                    <p class="text-secondary" style="font-size: 13.5px; line-height: 1.8;">
+                <div class="col-lg-4 col-md-6">
+                    <a href="<?php echo site_url('/'); ?>" class="d-inline-block mb-3">
+                        <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar" style="max-height: 40px;">
+                    </a>
+                    <p class="text-secondary mb-3" style="font-size: 13.5px; line-height: 1.75; max-width: 340px;">
                         Traditional murti craftsmanship, devotional essentials, and trusted service for homes, temples, and spiritual spaces. Fine art handcrafted in Rajkot, Gujarat, India.
                     </p>
-                </div>
-                <!-- Links -->
-                <div class="col-md-2 col-lg-2 col-xl-2 mx-auto mt-3">
-                    <h5 class="text-uppercase mb-4 font-weight-bold text-danger" style="font-size: 14px; letter-spacing: 1.5px; font-weight: 700; font-family: 'Outfit', sans-serif;">Explore</h5>
-                    <p><a href="<?php echo site_url('/'); ?>" class="text-secondary text-decoration-none hover-link" style="font-size: 13.5px;">Home</a></p>
-                    <p><a href="<?php echo site_url('categories'); ?>" class="text-secondary text-decoration-none hover-link" style="font-size: 13.5px;">Categories</a></p>
-                    <p><a href="<?php echo site_url('products'); ?>" class="text-secondary text-decoration-none hover-link" style="font-size: 13.5px;">Products</a></p>
-                </div>
-                <!-- Policies -->
-                <div class="col-md-3 col-lg-3 col-xl-3 mx-auto mt-3">
-                    <h5 class="text-uppercase mb-4 font-weight-bold text-danger" style="font-size: 14px; letter-spacing: 1.5px; font-weight: 700; font-family: 'Outfit', sans-serif;">Policies</h5>
-                    <p><a href="<?php echo site_url('privacy_policy'); ?>" class="text-secondary text-decoration-none hover-link" style="font-size: 13.5px;">Privacy Policy</a></p>
-                    <p><a href="<?php echo site_url('terms_conditions'); ?>" class="text-secondary text-decoration-none hover-link" style="font-size: 13.5px;">Terms & Conditions</a></p>
-                    <p><a href="<?php echo site_url('refund_policy'); ?>" class="text-secondary text-decoration-none hover-link" style="font-size: 13.5px;">Refund Policy</a></p>
-                </div>
-                <!-- Contact info -->
-                <div class="col-md-3 col-lg-3 col-xl-3 mx-auto mt-3">
-                    <h5 class="text-uppercase mb-4 font-weight-bold text-danger" style="font-size: 14px; letter-spacing: 1.5px; font-weight: 700; font-family: 'Outfit', sans-serif;">Contact Us</h5>
-                    <p class="text-secondary" style="font-size: 13.5px;"><i class="fas fa-home me-2"></i> <?php echo htmlspecialchars($footer_address); ?></p>
-                    <p class="text-secondary" style="font-size: 13.5px;"><i class="fas fa-envelope me-2"></i> <?php echo htmlspecialchars($footer_email); ?></p>
-                    <p class="text-secondary" style="font-size: 13.5px;"><i class="fas fa-phone me-2"></i> <?php echo htmlspecialchars($footer_phone); ?></p>
-                </div>
-            </div>
-            
-            <hr class="mb-4 bg-secondary" style="opacity: 0.15;">
-            
-            <div class="row align-items-center">
-                <div class="col-md-7 col-lg-8 text-md-start">
-                    <p class="text-secondary" style="font-size: 12px; margin: 0;">
-                        &copy; <?php echo date('Y'); ?> <strong>Ghanshyam Murti Bhandar</strong>. All rights reserved.
-                    </p>
-                </div>
-                <div class="col-md-5 col-lg-4 text-md-end mt-2 mt-md-0">
-                    <div class="d-inline-flex gap-3">
-                        <a href="#" class="text-secondary hover-icon" style="font-size: 16px;"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#" class="text-secondary hover-icon" style="font-size: 16px;"><i class="fab fa-twitter"></i></a>
-                        <a href="#" class="text-secondary hover-icon" style="font-size: 16px;"><i class="fab fa-instagram"></i></a>
-                        <a href="#" class="text-secondary hover-icon" style="font-size: 16px;"><i class="fab fa-youtube"></i></a>
+                    <div class="d-inline-flex gap-2">
+                        <a href="#" class="footer-social-btn" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="footer-social-btn" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="footer-social-btn" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
                     </div>
                 </div>
+
+                <!-- Links -->
+                <div class="col-6 col-md-3 col-lg-2">
+                    <h5 class="footer-heading">Explore</h5>
+                    <ul class="list-unstyled footer-links-list">
+                        <li><a href="<?php echo site_url('/'); ?>">Home</a></li>
+                        <li><a href="<?php echo site_url('categories'); ?>">Categories</a></li>
+                        <li><a href="<?php echo site_url('products'); ?>">All Products</a></li>
+                        <li><a href="<?php echo site_url('cart'); ?>">Shopping Cart</a></li>
+                    </ul>
+                </div>
+
+                <!-- Policies -->
+                <div class="col-6 col-md-3 col-lg-3">
+                    <h5 class="footer-heading">Policies</h5>
+                    <ul class="list-unstyled footer-links-list">
+                        <li><a href="<?php echo site_url('privacy_policy'); ?>">Privacy Policy</a></li>
+                        <li><a href="<?php echo site_url('terms_conditions'); ?>">Terms & Conditions</a></li>
+                        <li><a href="<?php echo site_url('refund_policy'); ?>">Refund Policy</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact info -->
+                <div class="col-lg-3 col-md-12">
+                    <h5 class="footer-heading">Contact Us</h5>
+                    <div class="footer-contact-list">
+                        <div class="footer-contact-item">
+                            <i class="fas fa-location-dot"></i>
+                            <span><?php echo htmlspecialchars($footer_address); ?></span>
+                        </div>
+                        <div class="footer-contact-item">
+                            <i class="fas fa-envelope"></i>
+                            <a href="mailto:<?php echo htmlspecialchars($footer_email); ?>"><?php echo htmlspecialchars($footer_email); ?></a>
+                        </div>
+                        <div class="footer-contact-item">
+                            <i class="fas fa-phone"></i>
+                            <a href="tel:<?php echo preg_replace('/[^0-9+]/', '', $footer_phone); ?>"><?php echo htmlspecialchars($footer_phone); ?></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4" style="border-color: var(--border-dark); opacity: 1;">
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 text-center text-md-start">
+                <p class="text-secondary m-0" style="font-size: 12.5px;">
+                    &copy; <?php echo date('Y'); ?> <strong class="text-white">Ghanshyam Murti Bhandar</strong>. All rights reserved.
+                </p>
+                <p class="text-muted m-0" style="font-size: 12px;">
+                    Handcrafted with devotion in Rajkot, India
+                </p>
             </div>
         </div>
     </footer>
 
     <!-- Bootstrap 5 JavaScript Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    
+
     <style>
-        .hover-link:hover {
-            color: var(--primary-red) !important;
-            text-decoration: underline !important;
+        .footer-heading {
+            font-family: 'Outfit', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 16px;
         }
-        .hover-icon:hover {
-            color: var(--gold) !important;
+        .footer-links-list li {
+            margin-bottom: 10px;
+        }
+        .footer-links-list a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13.5px;
+            transition: color 0.2s, padding-left 0.2s;
+        }
+        .footer-links-list a:hover {
+            color: var(--text-primary);
+            padding-left: 4px;
+        }
+        .footer-contact-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .footer-contact-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+        }
+        .footer-contact-item i {
+            color: var(--primary-red);
+            margin-top: 4px;
+            width: 14px;
+            flex-shrink: 0;
+        }
+        .footer-contact-item a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            word-break: break-word;
+            transition: color 0.2s;
+        }
+        .footer-contact-item a:hover {
+            color: var(--gold);
+        }
+        .footer-social-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-dark);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: all 0.25s;
+        }
+        .footer-social-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: rgba(212, 175, 55, 0.08);
+            transform: translateY(-2px);
         }
     </style>
 <?php $this->load->view('common_swal'); ?>

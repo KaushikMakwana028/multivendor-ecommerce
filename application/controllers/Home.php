@@ -128,6 +128,11 @@ class Home extends CI_Controller
 
     public function products()
     {
+        // Fetch all active categories for filtering
+        $this->db->where('is_active', 1);
+        $this->db->order_by('name', 'ASC');
+        $data['categories'] = $this->db->get('retail_categories')->result();
+
         // Fetch all active products and join with category name
         $this->db->select('rp.*, rc.name as category_name');
         $this->db->from('retail_products rp');
@@ -159,6 +164,28 @@ class Home extends CI_Controller
 
         $data['product'] = $product;
 
+        // Fetch gallery images if table exists
+        $data['gallery_images'] = array();
+        if ($this->db->table_exists('retail_product_images')) {
+            $data['gallery_images'] = $this->db
+                ->where('product_id', $id)
+                ->order_by('id', 'ASC')
+                ->get('retail_product_images')
+                ->result();
+        }
+
+        // Fetch related products in the same category
+        $this->db->select('rp.*, rc.name as category_name');
+        $this->db->from('retail_products rp');
+        $this->db->join('retail_categories rc', 'rp.category_id = rc.id', 'left');
+        $this->db->where('rp.category_id', $product->category_id);
+        $this->db->where('rp.id !=', $id);
+        $this->db->where('rp.is_active', 1);
+        $this->db->order_by('rp.id', 'DESC');
+        $this->db->limit(4);
+        $data['related_products'] = $this->db->get()->result();
+
+        $data['is_product_detail'] = true;
         $data['cart_count'] = $this->get_cart_count();
 
         $this->load->view('header', $data);

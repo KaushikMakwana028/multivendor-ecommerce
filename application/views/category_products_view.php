@@ -1,16 +1,15 @@
 <style>
     /* --- Category Products Page Premium Styles --- */
     .category-hero-header {
-        background: linear-gradient(180deg, rgba(201,162,75,0.05) 0%, transparent 100%), var(--bg-dark);
+        background: radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.09), transparent 65%), var(--bg-dark);
         border-bottom: 1px solid var(--border-dark);
-        padding: 60px 0;
+        padding: 44px 0 36px;
         text-align: center;
-        position: relative;
     }
 
     .category-hero-title {
         font-family: 'Outfit', sans-serif;
-        font-size: 38px;
+        font-size: clamp(1.75rem, 3.8vw, 2.5rem);
         font-weight: 800;
         color: var(--text-primary);
         margin-bottom: 8px;
@@ -18,21 +17,18 @@
 
     .category-hero-subtitle {
         color: var(--gold);
-        font-size: 13px;
+        font-size: 12px;
         letter-spacing: 2px;
         text-transform: uppercase;
         font-weight: 700;
-    }
-
-    .back-btn-wrap {
-        margin-bottom: 30px;
+        margin: 0;
     }
 
     .btn-back-link {
         color: var(--text-secondary);
         text-decoration: none;
         font-weight: 600;
-        font-size: 15px;
+        font-size: 14.5px;
         display: inline-flex;
         align-items: center;
         gap: 8px;
@@ -43,251 +39,50 @@
         color: var(--gold);
     }
 
-    /* Fluid Product Grid */
-    .fluid-product-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 24px;
-    }
-
-    .product-card {
-        background-color: var(--card-glass);
-        border: 1px solid var(--border-dark);
-        border-radius: 12px;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        position: relative;
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        max-width: 320px;
-        width: 100%;
-    }
-
-    .product-img-wrap {
-        position: relative;
-        padding-top: 100%;
-        background-color: #0d0d0e;
-        overflow: hidden;
-        border-bottom: 1px solid var(--border-dark);
-    }
-
-    .product-img {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform 0.5s ease;
-    }
-
-    /* Floating Add to Cart Touch Target >= 48px */
-    .quick-add-btn {
-        position: absolute;
-        bottom: 12px;
-        right: 12px;
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        background-color: var(--primary-red);
-        color: white;
-        border: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 16px;
-        z-index: 10;
-        box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);
-        transition: all 0.25s;
-    }
-
-    .quick-add-btn:hover {
-        background-color: var(--hover-red);
-        transform: scale(1.08);
-    }
-
-    .product-info-wrap {
-        padding: 20px;
-        flex-grow: 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-    }
-
-    .product-cat {
-        font-size: 11px;
-        color: var(--gold);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin-bottom: 6px;
-    }
-
-    .product-name-link {
-        font-family: 'Outfit', sans-serif;
-        text-decoration: none;
-        color: var(--text-primary);
-        font-weight: 600;
-        font-size: 16px;
-        line-height: 1.4;
-        transition: color 0.2s;
-    }
-
-    .product-name-link:hover {
-        color: var(--gold);
-    }
-
-    .product-price-row {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-        margin-top: 6px;
-    }
-
-    .product-price {
-        font-size: 18px;
-        font-weight: 700;
-        color: var(--primary-red);
-    }
-
-    .product-mrp {
-        font-size: 13.5px;
-        color: var(--text-secondary);
-        text-decoration: line-through;
-    }
-
-    /* Desktop Sidebar Filters */
     .sidebar-filter-card {
         background-color: var(--card-glass);
         border: 1px solid var(--border-dark);
-        border-radius: 12px;
-        padding: 24px;
+        border-radius: 14px;
+        padding: 22px;
         position: sticky;
-        top: 100px;
+        top: 86px;
     }
 
-    /* Mobile Sticky Filter Trigger Button */
-    .mobile-filter-bar {
-        position: fixed;
-        bottom: 24px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 1000;
-        width: calc(100% - 40px);
-        max-width: 360px;
-    }
-
-    .btn-filter-trigger {
+    .filter-input {
+        background-color: rgba(255, 255, 255, 0.03);
+        color: var(--text-primary);
+        border: 1px solid var(--border-dark);
+        padding: 11px 14px;
+        border-radius: 10px;
         width: 100%;
-        background-color: var(--primary-red);
-        color: white;
-        border: none;
-        font-family: 'Outfit', sans-serif;
-        font-weight: 700;
-        font-size: 15px;
-        padding: 14px 24px;
-        border-radius: 50px;
-        box-shadow: 0 10px 25px rgba(220, 38, 38, 0.45);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
+        font-size: 14px;
         transition: all 0.25s;
     }
 
-    .btn-filter-trigger:hover {
-        background-color: var(--hover-red);
-        transform: scale(1.02);
-    }
-
-    /* Mobile Filter Bottom Sheet */
-    .mobile-filter-sheet {
-        position: fixed;
-        bottom: -100%;
-        left: 0;
-        width: 100vw;
-        background-color: var(--card-glass);
-        backdrop-filter: blur(20px);
-        border-top: 1px solid var(--gold-border);
-        border-radius: 20px 20px 0 0;
-        z-index: 1100;
-        transition: bottom 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        padding: 24px;
-        box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
-    }
-
-    .mobile-filter-sheet.open {
-        bottom: 0;
-    }
-
-    .mobile-filter-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        background-color: rgba(0,0,0,0.6);
-        z-index: 1090;
-        display: none;
-    }
-
-    .mobile-filter-overlay.open {
-        display: block;
-    }
-
-    .sheet-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 1px solid var(--border-dark);
-        padding-bottom: 16px;
-        margin-bottom: 20px;
-    }
-
-    .btn-close-sheet {
-        background: none;
-        border: none;
-        color: var(--text-secondary);
-        font-size: 20px;
-        cursor: pointer;
-    }
-
-    /* Form controls styles */
-    .filter-input {
-        background-color: rgba(255,255,255,0.02);
-        color: var(--text-primary);
-        border: 1px solid var(--border-dark);
-        padding: 12px 14px;
-        border-radius: 8px;
-        width: 100%;
-        transition: all 0.3s;
+    .filter-input option {
+        background-color: #141418;
+        color: #f4f4f5;
     }
 
     .filter-input:focus {
-        background-color: rgba(255,255,255,0.04);
+        background-color: rgba(255, 255, 255, 0.05);
         color: var(--text-primary);
         border-color: var(--gold);
-        box-shadow: 0 0 12px rgba(201, 162, 75, 0.15);
+        box-shadow: 0 0 12px rgba(212, 175, 55, 0.14);
         outline: none;
     }
 
-    /* Media queries */
-    @media (hover: hover) {
-        .product-card:hover {
-            border-color: var(--gold-border);
-            transform: translateY(-6px);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-        }
-        .product-card:hover .product-img {
-            transform: scale(1.05);
-        }
+    .mobile-toolbar-card {
+        background: var(--card-glass);
+        border: 1px solid var(--border-dark);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 18px;
     }
 
-    @media (hover: none) {
-        .product-card {
-            border-color: var(--border-dark);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    @media (max-width: 767.98px) {
+        .category-hero-header {
+            padding: 28px 0 24px;
         }
     }
 </style>
@@ -295,33 +90,30 @@
 <!-- Hero header -->
 <div class="category-hero-header">
     <div class="container">
+        <p class="category-hero-subtitle mb-2">Premium Handcrafted Statue Collection</p>
         <h1 class="category-hero-title"><?php echo htmlspecialchars($category->name); ?></h1>
-        <p class="category-hero-subtitle">Premium Handcrafted Statue Collection</p>
     </div>
 </div>
 
-<div class="container py-5">
-    <!-- Back Button -->
-    <div class="back-btn-wrap">
+<div class="container py-4 py-md-5">
+    <div class="mb-4">
         <a href="<?php echo site_url('categories'); ?>" class="btn-back-link">
             <i class="fa-solid fa-arrow-left"></i> Back to Categories
         </a>
     </div>
 
-    <div class="row">
-        <!-- Desktop Sidebar Filter (Visible only on Large Screens) -->
+    <div class="row g-4">
+        <!-- Desktop Sidebar Filter -->
         <div class="col-lg-3 d-none d-lg-block">
             <div class="sidebar-filter-card">
-                <h4 class="fw-bold mb-4" style="font-family: 'Outfit'; border-bottom: 1px solid var(--border-dark); padding-bottom: 12px;">Refine Search</h4>
-                
-                <!-- Search Field -->
-                <div class="mb-4">
+                <h4 class="fw-bold mb-3 pb-2 fs-5" style="font-family: 'Outfit'; border-bottom: 1px solid var(--border-dark);">Refine Search</h4>
+
+                <div class="mb-3">
                     <label class="form-label text-secondary small fw-bold">Search Statues</label>
-                    <input type="text" id="desktopSearch" class="filter-input" placeholder="Search by name...">
+                    <input type="text" id="desktopSearch" class="filter-input" placeholder="Search by name or SKU...">
                 </div>
 
-                <!-- Sort Field -->
-                <div class="mb-4">
+                <div class="mb-2">
                     <label class="form-label text-secondary small fw-bold">Sort By</label>
                     <select id="desktopSort" class="filter-input">
                         <option value="popular">Featured Popularity</option>
@@ -334,57 +126,78 @@
 
         <!-- Products List Area -->
         <div class="col-lg-9 col-12">
-            <div class="fluid-product-grid" id="productsContainer">
+            <!-- Mobile Inline Search + Sort -->
+            <div class="mobile-toolbar-card d-lg-none">
+                <div class="row g-2">
+                    <div class="col-7">
+                        <input type="text" id="mobileSearch" class="filter-input" placeholder="Search statues...">
+                    </div>
+                    <div class="col-5">
+                        <select id="mobileSort" class="filter-input">
+                            <option value="popular">Featured</option>
+                            <option value="price_low_high">Price: Low-High</option>
+                            <option value="price_high_low">Price: High-Low</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="catalog-grid" id="productsContainer">
                 <?php if (!empty($products)): ?>
                     <?php foreach ($products as $prod): ?>
-                        <div class="product-card product-item-col" 
-                             data-name="<?php echo htmlspecialchars(strtolower($prod->name)); ?>"
+                        <?php
+                        $is_in_stock = !isset($prod->stock) || (int)$prod->stock > 0;
+                        $discount_pct = ($prod->mrp > $prod->price && $prod->mrp > 0) ? round((($prod->mrp - $prod->price) / $prod->mrp) * 100) : 0;
+                        ?>
+                        <div class="store-product-card product-item-col"
+                             data-name="<?php echo htmlspecialchars(strtolower($prod->name . ' ' . ($prod->sku ?? ''))); ?>"
                              data-price="<?php echo $prod->price; ?>">
-                            
-                            <!-- Image Wrap with floating quick add -->
-                            <div class="product-img-wrap">
-                                <a href="<?php echo site_url('products/' . $prod->id); ?>">
-                                    <?php if (!empty($prod->image)): ?>
-                                        <img src="<?php echo base_url('uploads/products/' . $prod->image); ?>" alt="<?php echo htmlspecialchars($prod->name); ?>" class="product-img" loading="lazy">
-                                    <?php else: ?>
-                                        <img src="<?php echo base_url('uploads/product_placeholder.png'); ?>" alt="Placeholder" class="product-img" loading="lazy">
-                                    <?php endif; ?>
-                                </a>
-                                
-                                <!-- Floating Quick Add -->
-                                <button onclick="event.preventDefault(); addToCart(<?php echo $prod->id; ?>);" class="quick-add-btn" title="Quick Add">
-                                    <i class="fa-solid fa-cart-plus"></i>
-                                </button>
-                            </div>
-                            
-                            <!-- Details info -->
-                            <div class="product-info-wrap">
+
+                            <a href="<?php echo site_url('products/' . $prod->id); ?>" class="store-product-img-wrap">
+                                <?php if ($discount_pct > 0): ?>
+                                    <span class="product-discount-pill"><?php echo $discount_pct; ?>% OFF</span>
+                                <?php endif; ?>
+                                <?php if (!$is_in_stock): ?>
+                                    <span class="product-stock-pill">Out of Stock</span>
+                                <?php endif; ?>
+                                <?php if (!empty($prod->image)): ?>
+                                    <img src="<?php echo base_url('uploads/products/' . $prod->image); ?>" alt="<?php echo htmlspecialchars($prod->name); ?>" class="store-product-img" loading="lazy" onerror="this.src='<?php echo base_url('uploads/product_placeholder.png'); ?>'">
+                                <?php else: ?>
+                                    <img src="<?php echo base_url('uploads/product_placeholder.png'); ?>" alt="Placeholder" class="store-product-img" loading="lazy">
+                                <?php endif; ?>
+                            </a>
+
+                            <div class="store-product-body">
                                 <div>
-                                    <span class="product-cat"><?php echo htmlspecialchars($prod->category_name ?? 'Collection'); ?></span>
-                                    <h4 class="mb-2" style="font-size: 16px;">
-                                        <a href="<?php echo site_url('products/' . $prod->id); ?>" class="product-name-link">
+                                    <span class="store-product-cat"><?php echo htmlspecialchars($prod->category_name ?? 'Collection'); ?></span>
+                                    <h4 class="store-product-title">
+                                        <a href="<?php echo site_url('products/' . $prod->id); ?>">
                                             <?php echo htmlspecialchars($prod->name); ?>
                                         </a>
                                     </h4>
-                                    
-                                    <div class="product-price-row">
-                                        <span class="product-price">₹<?php echo number_format($prod->price, 2); ?></span>
+                                    <div class="store-price-row">
+                                        <span class="store-price">₹<?php echo number_format($prod->price, 2); ?></span>
                                         <?php if ($prod->mrp > $prod->price): ?>
-                                            <span class="product-mrp">₹<?php echo number_format($prod->mrp, 2); ?></span>
+                                            <span class="store-mrp">₹<?php echo number_format($prod->mrp, 2); ?></span>
                                         <?php endif; ?>
                                     </div>
                                 </div>
+
+                                <button onclick="addToCart(<?php echo $prod->id; ?>)" class="btn-store-cart" <?php echo !$is_in_stock ? 'disabled' : ''; ?>>
+                                    <i class="fa-solid fa-cart-plus"></i>
+                                    <?php echo $is_in_stock ? 'Add to Cart' : 'Out of Stock'; ?>
+                                </button>
                             </div>
                         </div>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <div class="col-12 text-center py-5">
+                    <div class="text-center py-5" style="grid-column: 1 / -1;">
                         <i class="fa-solid fa-box-open text-muted mb-3" style="font-size: 48px;"></i>
                         <p class="text-secondary">No statues found inside this category.</p>
                     </div>
                 <?php endif; ?>
             </div>
-            
+
             <!-- Empty search result alert -->
             <div id="noProductsFound" class="text-center py-5 d-none">
                 <i class="fa-solid fa-circle-exclamation text-muted mb-3" style="font-size: 44px;"></i>
@@ -395,50 +208,8 @@
     </div>
 </div>
 
-<!-- Sticky mobile filter action trigger -->
-<div class="mobile-filter-bar d-lg-none">
-    <button onclick="openMobileFilters()" class="btn-filter-trigger">
-        <i class="fa-solid fa-sliders"></i> Filter & Sort
-    </button>
-</div>
-
-<!-- Mobile slide-up filter sheet -->
-<div id="mobileFilterSheet" class="mobile-filter-sheet">
-    <div class="sheet-header">
-        <h4 class="fw-bold m-0" style="font-family:'Outfit';">Filter & Sort</h4>
-        <button onclick="closeMobileFilters()" class="btn-close-sheet"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    
-    <div class="sheet-body">
-        <div class="mb-4">
-            <label class="form-label text-secondary small fw-bold">Search Statues</label>
-            <input type="text" id="mobileSearch" class="filter-input" placeholder="Search by name...">
-        </div>
-        
-        <div class="mb-4">
-            <label class="form-label text-secondary small fw-bold">Sort By</label>
-            <select id="mobileSort" class="filter-input">
-                <option value="popular">Featured Popularity</option>
-                <option value="price_low_high">Price: Low to High</option>
-                <option value="price_high_low">Price: High to Low</option>
-            </select>
-        </div>
-    </div>
-</div>
-<div id="mobileFilterOverlay" class="mobile-filter-overlay" onclick="closeMobileFilters()"></div>
-
 <!-- Add to Cart Script & Filters Logic -->
 <script>
-    function openMobileFilters() {
-        document.getElementById('mobileFilterSheet').classList.add('open');
-        document.getElementById('mobileFilterOverlay').classList.add('open');
-    }
-
-    function closeMobileFilters() {
-        document.getElementById('mobileFilterSheet').classList.remove('open');
-        document.getElementById('mobileFilterOverlay').classList.remove('open');
-    }
-
     document.addEventListener("DOMContentLoaded", function() {
         const desktopSearch = document.getElementById('desktopSearch');
         const desktopSort = document.getElementById('desktopSort');
@@ -472,15 +243,15 @@
         }
 
         function filterAndSort() {
-            const query = desktopSearch.value.trim().toLowerCase();
-            const sortBy = desktopSort.value;
-            
+            const query = (desktopSearch ? desktopSearch.value : mobileSearch.value).trim().toLowerCase();
+            const sortBy = desktopSort ? desktopSort.value : mobileSort.value;
+
             let visibleCount = 0;
 
             items.forEach(item => {
                 const name = item.getAttribute('data-name');
                 if (name.includes(query)) {
-                    item.style.display = 'block';
+                    item.style.display = '';
                     visibleCount++;
                 } else {
                     item.style.display = 'none';
@@ -496,7 +267,7 @@
             items.sort((a, b) => {
                 const priceA = parseFloat(a.getAttribute('data-price'));
                 const priceB = parseFloat(b.getAttribute('data-price'));
-                
+
                 if (sortBy === 'price_low_high') {
                     return priceA - priceB;
                 } else if (sortBy === 'price_high_low') {
@@ -533,7 +304,7 @@
                 toast: true,
                 position: 'top-end',
                 showConfirmButton: false,
-                timer: 3000,
+                timer: 2600,
                 timerProgressBar: true
             });
 

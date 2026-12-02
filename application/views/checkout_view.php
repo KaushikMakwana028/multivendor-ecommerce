@@ -2,23 +2,33 @@
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <style>
-    /* --- B2B Checkout Page Styling --- */
+    /* --- Checkout Page Styling --- */
     .checkout-bg {
-        background-color: var(--bg-dark) !important;
+        background-color: transparent !important;
         color: var(--text-primary) !important;
-        min-height: 85vh;
-        margin-top: -24px; /* offset standard padding */
-        padding-top: 40px;
-        padding-bottom: 60px;
+        min-height: 80vh;
+        padding-top: 28px;
+        padding-bottom: 50px;
     }
 
     .checkout-card {
         background-color: var(--card-glass);
         backdrop-filter: blur(12px);
         border: 1px solid var(--border-dark);
-        border-radius: 12px;
-        padding: 30px;
-        margin-bottom: 24px;
+        border-radius: 16px;
+        padding: 26px;
+        margin-bottom: 22px;
+    }
+
+    @media (max-width: 767.98px) {
+        .checkout-card {
+            padding: 18px 16px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+        }
+        .checkout-section-title {
+            font-size: 16.5px !important;
+        }
     }
 
     .checkout-section-title {
@@ -418,7 +428,7 @@
                         </div>
                         <?php if ($totals->discount > 0): ?>
                             <div class="summary-row text-success" style="display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 10px;">
-                                <span>Discount (B2B Saving):</span>
+                                <span>Product Discount:</span>
                                 <span>-₹<?php echo number_format($totals->discount, 2); ?></span>
                             </div>
                         <?php endif; ?>
@@ -437,7 +447,13 @@
                         <div class="summary-row" style="display: flex; justify-content: space-between; font-size: 13.5px; color: #a1a1aa; margin-bottom: 15px;">
                             <span>Delivery Charges:</span>
                             <span id="summary-delivery-charge">
-                                <?php echo ($totals->delivery_charge == 0) ? '<span class="text-success fw-semibold">FREE</span>' : '₹' . number_format($totals->delivery_charge, 2); ?>
+                                <?php if (empty($totals->has_address) || empty($totals->delivery_charge_calculated)): ?>
+                                    <span class="text-warning fw-semibold">As per address</span>
+                                <?php elseif ($totals->delivery_charge == 0): ?>
+                                    <span class="text-success fw-semibold">FREE</span>
+                                <?php else: ?>
+                                    ₹<?php echo number_format($totals->delivery_charge, 2); ?>
+                                <?php endif; ?>
                             </span>
                         </div>
 
@@ -704,7 +720,7 @@
                     });
                 } else {
                     // Launch Razorpay Checkout Overlay
-                    launchRazorpayOverlay(data);
+                    launchRazorpayOverlay(data, submitBtn, originalHtml);
                 }
             } else {
                 submitBtn.disabled = false;
@@ -730,7 +746,14 @@
     }
 
     // Launch Razorpay popup
-    function launchRazorpayOverlay(orderParams) {
+    function launchRazorpayOverlay(orderParams, submitBtn, originalHtml) {
+        const restorePlaceOrderBtn = () => {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalHtml;
+            }
+        };
+
         const options = {
             "key": orderParams.key_id,
             "amount": orderParams.amount,
@@ -781,34 +804,47 @@
                             window.location.href = verifyResult.redirect;
                         });
                     } else {
+                        restorePlaceOrderBtn();
                         Swal.fire({
                             icon: 'error',
                             title: 'Verification Failed',
                             text: verifyResult.message,
                             confirmButtonColor: '#dc2626'
-                        }).then(() => {
-                            location.reload();
                         });
                     }
                 } catch (e) {
                     console.error(e);
-                    location.reload();
+                    restorePlaceOrderBtn();
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Verification Error',
+                        text: 'Could not verify payment. Please try again.',
+                        confirmButtonColor: '#dc2626'
+                    });
                 }
             },
             "modal": {
                 "ondismiss": function() {
+                    restorePlaceOrderBtn();
                     Swal.fire({
                         icon: 'info',
                         title: 'Payment Cancelled',
-                        text: 'Online checkout payment flow was dismissed. Your order remains pending.',
+                        text: 'Payment was cancelled. No order was placed — you can review your checkout details and try again.',
                         confirmButtonColor: '#dc2626'
-                    }).then(() => {
-                        window.location.href = "<?php echo site_url('profile?tab=orders'); ?>";
                     });
                 }
             }
         };
         const rzp = new Razorpay(options);
+        rzp.on('payment.failed', function(response) {
+            restorePlaceOrderBtn();
+            Swal.fire({
+                icon: 'error',
+                title: 'Payment Failed',
+                text: (response && response.error && response.error.description) ? response.error.description : 'Payment could not be completed. Please try again.',
+                confirmButtonColor: '#dc2626'
+            });
+        });
         rzp.open();
     }
 </script>

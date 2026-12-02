@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Retailer Sign In - Ghanshyam Murti Bhandar</title>
+    <title>Customer Sign In - Ghanshyam Murti Bhandar</title>
     <!-- Bootstrap 5 CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome 6 CDN -->
@@ -11,7 +11,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -20,24 +20,26 @@
         }
 
         :root {
-            --primary-red: #E01020;
-            --dark-red: #C02020;
-            --black: #0F0F0F;
-            --dark-gray: #141414;
-            --card-bg: #1A1A1A;
-            --field-bg: #141414;
-            --white-text: #FFFFFF;
-            --muted-text: #a0aec0;
-            --border-color: #2D2D2D;
+            --primary-red: #dc2626;
+            --hover-red: #b91c1c;
+            --gold: #d4af37;
+            --gold-border: rgba(212, 175, 55, 0.28);
+            --bg-dark: #09090b;
+            --card-bg: rgba(20, 20, 24, 0.94);
+            --field-bg: rgba(12, 12, 16, 0.9);
+            --white-text: #f4f4f5;
+            --muted-text: #a1a1aa;
+            --border-color: rgba(255, 255, 255, 0.09);
         }
 
         body {
-            background:
-                radial-gradient(circle at 15% 10%, rgba(224, 16, 32, 0.14) 0%, transparent 45%),
-                radial-gradient(circle at 85% 90%, rgba(192, 32, 32, 0.12) 0%, transparent 45%),
-                linear-gradient(135deg, var(--dark-gray) 0%, var(--black) 100%);
-            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(circle at 18% 12%, rgba(212, 175, 55, 0.1) 0%, transparent 45%),
+                radial-gradient(circle at 82% 88%, rgba(220, 38, 38, 0.1) 0%, transparent 45%);
+            font-family: 'Inter', sans-serif;
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -47,26 +49,17 @@
             padding: 24px 16px;
         }
 
-        /* faint dot grid texture */
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-            background-size: 26px 26px;
-            pointer-events: none;
-            z-index: 0;
+        h1, h2, h3, h4, .portal-badge, .btn-login {
+            font-family: 'Outfit', sans-serif;
         }
 
-        /* soft floating glow orbs for extra depth */
         .glow-orb {
             position: fixed;
             border-radius: 50%;
-            filter: blur(70px);
+            filter: blur(80px);
             pointer-events: none;
             z-index: 0;
-            opacity: 0.55;
-            animation: floatOrb 9s ease-in-out infinite;
+            opacity: 0.45;
         }
 
         .glow-orb.one {
@@ -74,62 +67,49 @@
             height: 260px;
             top: -80px;
             left: -80px;
-            background: rgba(224, 16, 32, 0.35);
+            background: rgba(212, 175, 55, 0.28);
         }
 
         .glow-orb.two {
-            width: 220px;
-            height: 220px;
+            width: 240px;
+            height: 240px;
             bottom: -70px;
             right: -70px;
-            background: rgba(192, 32, 32, 0.3);
-            animation-delay: 2.5s;
-        }
-
-        @keyframes floatOrb {
-            0%, 100% { transform: translate(0, 0); }
-            50% { transform: translate(14px, -14px); }
+            background: rgba(220, 38, 38, 0.26);
         }
 
         .login-wrapper {
             width: 100%;
-            max-width: 420px;
+            max-width: 430px;
             position: relative;
             z-index: 1;
         }
 
         .login-card {
             background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid var(--border-color);
-            border-top: none;
             border-radius: 20px;
-            padding: 48px 34px 34px;
-            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
-            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 36px 32px 30px;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+            animation: slideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1);
             position: relative;
             overflow: hidden;
         }
 
-        /* decorative gradient accent bar on top of the card */
         .login-card::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, transparent, var(--primary-red), var(--dark-red), var(--primary-red), transparent);
-            background-size: 200% 100%;
-            animation: shimmerBar 4s linear infinite;
-        }
-
-        @keyframes shimmerBar {
-            0% { background-position: 0% 0%; }
-            100% { background-position: 200% 0%; }
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--gold), var(--primary-red), var(--gold), transparent);
         }
 
         @keyframes slideUp {
-            from { opacity: 0; transform: translateY(26px); }
+            from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -139,45 +119,50 @@
         }
 
         .logo-ring {
-            margin: 0 auto 18px;
+            margin: 0 auto 14px;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
         .logo-ring img {
-            max-width: 220px;
+            max-width: 195px;
             width: 100%;
             height: auto;
             object-fit: contain;
-            filter: drop-shadow(0 4px 16px rgba(224, 16, 32, 0.25));
         }
 
         .portal-badge {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 6px 16px;
-            background: linear-gradient(135deg, var(--primary-red) 0%, var(--dark-red) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            color: #fff;
+            padding: 5px 14px;
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid var(--gold-border);
+            color: var(--gold);
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1.6px;
-            border-radius: 20px;
-            margin-bottom: 18px;
-            box-shadow: 0 6px 18px rgba(224, 16, 32, 0.35);
+            letter-spacing: 1.5px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .login-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--white-text);
+            margin-bottom: 4px;
         }
 
         .login-logo p {
-            font-size: 13px;
+            font-size: 13.5px;
             color: var(--muted-text);
             margin: 0;
         }
 
         .form-group {
-            margin-bottom: 22px;
+            margin-bottom: 20px;
         }
 
         .form-group label {
@@ -185,9 +170,9 @@
             font-size: 11.5px;
             font-weight: 600;
             color: var(--muted-text);
-            margin-bottom: 9px;
+            margin-bottom: 8px;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 0.9px;
         }
 
         .input-group {
@@ -196,24 +181,23 @@
             align-items: center;
             background: var(--field-bg);
             border: 1px solid var(--border-color);
-            border-radius: 10px;
-            padding: 0 4px;
-            transition: border-color 0.3s, box-shadow 0.3s;
+            border-radius: 12px;
+            padding: 0 6px;
+            transition: border-color 0.25s, box-shadow 0.25s;
         }
 
         .input-group.focused {
-            border-color: var(--primary-red);
-            box-shadow: 0 0 0 3px rgba(224, 16, 32, 0.12);
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
         }
 
         .form-control {
             background-color: transparent !important;
             border: none;
             border-radius: 0;
-            padding: 13px 4px 13px 34px;
-            font-size: 16px;
+            padding: 13px 8px 13px 36px;
+            font-size: 15.5px;
             color: var(--white-text) !important;
-            transition: color 0.3s;
             width: 100%;
         }
 
@@ -229,7 +213,7 @@
         }
 
         .form-control[readonly] {
-            opacity: 0.55;
+            opacity: 0.6;
         }
 
         .form-control:-webkit-autofill,
@@ -237,9 +221,8 @@
         .form-control:-webkit-autofill:focus,
         .form-control:-webkit-autofill:active {
             -webkit-text-fill-color: var(--white-text) !important;
-            -webkit-box-shadow: 0 0 0 1000px var(--field-bg) inset !important;
-            box-shadow: 0 0 0 1000px var(--field-bg) inset !important;
-            background-color: var(--field-bg) !important;
+            -webkit-box-shadow: 0 0 0 1000px #0c0c10 inset !important;
+            box-shadow: 0 0 0 1000px #0c0c10 inset !important;
             caret-color: var(--white-text);
             transition: background-color 9999s ease-in-out 0s, color 9999s ease-in-out 0s;
         }
@@ -256,53 +239,44 @@
 
         .input-icon {
             position: absolute;
-            left: 12px;
-            color: #6b6b6b;
+            left: 14px;
+            color: #71717a;
             font-size: 14px;
             pointer-events: none;
             z-index: 2;
-            transition: color 0.3s;
-            display: flex;
-            align-items: center;
+            transition: color 0.25s;
         }
 
         .input-group.focused .input-icon {
-            color: var(--primary-red);
+            color: var(--gold);
         }
 
         #otp {
             letter-spacing: 6px;
-            font-weight: 600;
+            font-weight: 700;
             font-variant-numeric: tabular-nums;
         }
 
         .btn-login {
-            background: linear-gradient(135deg, var(--primary-red) 0%, var(--dark-red) 100%);
-            background-size: 200% 100%;
-            background-position: 0% 0%;
+            background: linear-gradient(135deg, var(--primary-red), var(--hover-red));
             color: #fff;
             border: none;
-            padding: 15px 20px;
-            font-size: 13.5px;
+            padding: 14px 20px;
+            font-size: 14px;
             font-weight: 700;
-            border-radius: 10px;
+            border-radius: 12px;
             width: 100%;
             cursor: pointer;
             text-transform: uppercase;
-            letter-spacing: 1.2px;
-            margin-top: 6px;
-            box-shadow: 0 8px 24px rgba(224, 16, 32, 0.3);
-            transition: background-position 0.5s, transform 0.25s, box-shadow 0.25s, opacity 0.25s;
+            letter-spacing: 1px;
+            margin-top: 4px;
+            box-shadow: 0 8px 22px rgba(220, 38, 38, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
         }
 
         .btn-login:hover:not(:disabled) {
-            background-position: 100% 0%;
             transform: translateY(-2px);
-            box-shadow: 0 12px 32px rgba(224, 16, 32, 0.48);
-        }
-
-        .btn-login:active:not(:disabled) {
-            transform: translateY(0);
+            box-shadow: 0 10px 28px rgba(220, 38, 38, 0.45);
         }
 
         .btn-login:disabled {
@@ -313,40 +287,40 @@
 
         .alert {
             border-radius: 10px;
-            padding: 12px 15px;
+            padding: 12px 14px;
             font-size: 13px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             display: flex;
-            align-items: flex-start;
+            align-items: center;
         }
 
         .alert-danger {
-            background: rgba(244, 67, 54, 0.1);
-            color: #ff8a80;
-            border: 1px solid rgba(244, 67, 54, 0.3);
+            background: rgba(220, 38, 38, 0.12);
+            color: #fca5a5;
+            border: 1px solid rgba(220, 38, 38, 0.3);
         }
 
         .alert-success {
-            background: rgba(76, 175, 80, 0.1);
-            color: #81c784;
-            border: 1px solid rgba(76, 175, 80, 0.3);
+            background: rgba(22, 163, 74, 0.12);
+            color: #86efac;
+            border: 1px solid rgba(22, 163, 74, 0.3);
         }
 
         .login-footer {
             text-align: center;
-            margin-top: 28px;
-            padding-top: 22px;
+            margin-top: 24px;
+            padding-top: 18px;
             border-top: 1px solid var(--border-color);
         }
 
         .login-footer p {
-            font-size: 13px;
+            font-size: 13.5px;
             color: var(--muted-text);
             margin: 0;
         }
 
         .login-footer a {
-            color: var(--primary-red);
+            color: var(--gold);
             text-decoration: none;
             font-weight: 600;
         }
@@ -362,37 +336,35 @@
             justify-content: center;
             gap: 6px;
             margin-top: 16px;
-            font-size: 11px;
-            color: #6b6b6b;
-            letter-spacing: 0.3px;
+            font-size: 11.5px;
+            color: #71717a;
         }
 
         .trust-note i {
-            color: #4caf50;
-            font-size: 11px;
+            color: #4ade80;
+            font-size: 11.5px;
         }
 
         .otp-group {
             max-height: 0;
             opacity: 0;
             overflow: hidden;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .otp-group.show {
             max-height: 150px;
             opacity: 1;
             margin-top: 2px;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
         }
 
         .input-group-append-link {
-            color: var(--primary-red);
+            color: var(--gold);
             font-size: 12px;
             font-weight: 600;
             text-decoration: none;
             cursor: pointer;
-            transition: color 0.2s;
         }
 
         .input-group-append-link:hover {
@@ -405,9 +377,15 @@
         }
 
         @media (max-width: 480px) {
+            body {
+                padding: 16px 12px;
+            }
             .login-card {
-                padding: 38px 24px 26px;
+                padding: 28px 20px 24px;
                 border-radius: 16px;
+            }
+            .logo-ring img {
+                max-width: 170px;
             }
         }
     </style>
@@ -419,11 +397,14 @@
     <div class="login-wrapper">
         <div class="login-card">
             <div class="login-logo">
-                <span class="portal-badge"><i class="fas fa-shopping-bag"></i> Retailer Portal</span>
                 <div class="logo-ring">
-                    <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar">
+                    <a href="<?= site_url('/') ?>">
+                        <img src="<?php echo base_url('uploads/ghanshyam-murti-logo-dark-bg.png'); ?>" alt="Ghanshyam Murti Bhandar">
+                    </a>
                 </div>
-                <p>Sign in to manage your retailer account</p>
+                <span class="portal-badge"><i class="fas fa-gem"></i> Customer Sign In</span>
+                <h1 class="login-title">Welcome Back</h1>
+                <p>Sign in with your mobile number to view orders &amp; checkout faster</p>
             </div>
 
             <?php if ($this->session->flashdata('success')): ?>
@@ -455,7 +436,7 @@
                             name="mobile_no_field"
                             id="mobile"
                             class="form-control"
-                            placeholder="Enter your 10-digit mobile"
+                            placeholder="Enter 10-digit mobile number"
                             maxlength="10"
                             pattern="[0-9]{10}"
                             autocomplete="off"
@@ -472,7 +453,7 @@
                         <input type="text" inputmode="numeric" name="otp_code_field" id="otp" class="form-control" placeholder="000000" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" data-lpignore="true" data-1p-ignore>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mt-2">
-                        <span id="timerText" style="font-size: 12px; color: #a0aec0 !important;"></span>
+                        <span id="timerText" style="font-size: 12px; color: #a1a1aa !important;"></span>
                         <a href="javascript:void(0)" id="resendBtn" onclick="resendOtp()" class="d-none input-group-append-link">Resend OTP</a>
                     </div>
                 </div>
@@ -484,12 +465,12 @@
 
             <div class="trust-note">
                 <i class="fas fa-shield-alt"></i>
-                <span>Secured login with OTP verification</span>
+                <span>Quick &amp; secure OTP verification</span>
             </div>
 
             <div class="login-footer">
-                <p>Don't have an account? <a href="<?= site_url('register') ?>">Register here</a></p>
-                <p class="mt-2"><a href="<?= site_url('/') ?>" class="text-secondary"><i class="fa-solid fa-arrow-left me-1"></i> Back to Catalog</a></p>
+                <p>New to Ghanshyam Murti Bhandar? <a href="<?= site_url('register') ?>">Create an account</a></p>
+                <p class="mt-2"><a href="<?= site_url('/') ?>" class="text-secondary"><i class="fa-solid fa-arrow-left me-1"></i> Back to Store</a></p>
             </div>
         </div>
     </div>
@@ -498,7 +479,6 @@
         let otpSent = false;
         let countdownTimer;
 
-        // focus/blur ring highlight for the underline-style inputs
         document.querySelectorAll('.input-group').forEach(function(group) {
             const input = group.querySelector('.form-control');
             if (!input) return;
@@ -508,9 +488,7 @@
 
         function showAlert(type, message) {
             const flashAlert = document.getElementById('flashSuccessAlert');
-            if (flashAlert) {
-                flashAlert.classList.add('d-none');
-            }
+            if (flashAlert) flashAlert.classList.add('d-none');
 
             const alertDiv = document.getElementById('alertMsg');
             alertDiv.className = `alert alert-${type}`;
@@ -524,6 +502,18 @@
 
         function updateCsrf(csrfHash) {
             document.getElementById('csrfToken').value = csrfHash;
+        }
+
+        function getRedirectUrl(defaultUrl) {
+            const params = new URLSearchParams(window.location.search);
+            const redirectTarget = params.get('redirect');
+            if (redirectTarget === 'checkout') {
+                return '<?= site_url("checkout") ?>';
+            }
+            if (redirectTarget === 'profile') {
+                return '<?= site_url("profile") ?>';
+            }
+            return defaultUrl;
         }
 
         async function handleLogin(e) {
@@ -562,7 +552,7 @@
                     if (data.success) {
                         if (data.direct_login) {
                             if (data.redirect) {
-                                window.location.href = data.redirect;
+                                window.location.href = getRedirectUrl(data.redirect);
                                 return;
                             }
                             submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i> Signing In...`;
@@ -576,7 +566,7 @@
                             document.getElementById('changeMobileBtn').classList.remove('d-none');
 
                             submitBtn.disabled = false;
-                            submitBtn.innerHTML = `<i class="fas fa-sign-in-alt me-2"></i> Verify & Sign In`;
+                            submitBtn.innerHTML = `<i class="fas fa-sign-in-alt me-2"></i> Verify &amp; Sign In`;
 
                             showAlert('success', data.message);
                             startTimer();
@@ -627,8 +617,8 @@
                 if (data.success) {
                     showAlert('success', data.message);
                     setTimeout(() => {
-                        window.location.href = data.redirect;
-                    }, 1000);
+                        window.location.href = getRedirectUrl(data.redirect);
+                    }, 900);
                 } else {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = originalBtnHtml;
